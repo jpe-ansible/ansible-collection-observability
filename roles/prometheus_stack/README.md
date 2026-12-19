@@ -33,7 +33,7 @@ and labels each target with its inventory guest name. `dcgm_exporter` remains a
 separate job for GPU hardware metrics.
 
 Prometheus also loads every `rules/*.yml` file from the pinned
-[`dryvist/prometheus-homelab-rules`](https://github.com/dryvist/prometheus-homelab-rules)
+[`jpe-siem-observability/prometheus-homelab-rules`](https://github.com/jpe-siem-observability/prometheus-homelab-rules)
 checkout. The role validates each file with `promtool check rules` in the
 Prometheus image before a rules update can trigger the lifecycle reload. The
 checkout commit is `prometheus_stack_rules_version` in `defaults/main.yml`.

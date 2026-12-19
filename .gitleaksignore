@@ -1,0 +1,25 @@
+# The DOCS-IF MIB object identifiers contain the digits 10.127.1.x. They are SNMP OIDs, not addresses.
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:76
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:78
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:80
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:82
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:83
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:84
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:85
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:87
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:89
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:90
+# 192.168.100.1 is the vendor-default management address of cable modems and Starlink dishes, documented by the
+# vendors. It is not a site address; the roles use it as the default probe target and inventories override it.
+roles/network_quality/README.md:dryvist-rfc1918-nondoc:54
+roles/network_quality/defaults/main.yml:dryvist-rfc1918-nondoc:39
+roles/prometheus_stack/README.md:dryvist-rfc1918-nondoc:22
+roles/prometheus_stack/README.md:dryvist-rfc1918-nondoc:63
+roles/prometheus_stack/defaults/main/00-core.yml:dryvist-rfc1918-nondoc:60
+roles/netmon/README.md:dryvist-rfc1918-nondoc:32
+roles/netmon/README.md:dryvist-rfc1918-nondoc:44
+roles/netmon/README.md:dryvist-rfc1918-nondoc:46
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:65
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:68
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:93
+roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:95

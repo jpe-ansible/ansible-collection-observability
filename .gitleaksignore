@@ -23,3 +23,5 @@ roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:65
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:68
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:93
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:95
+# An earlier commit of this branch wrote the address in a comment of this file; the next commit removed it.
+5d65c48179d06b88ef5742bb074282ff65781c83:.gitleaksignore:dryvist-rfc1918-nondoc:12

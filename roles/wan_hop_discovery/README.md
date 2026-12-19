@@ -70,7 +70,7 @@ host within the run:
   become: true
   gather_facts: false
   roles:
-    - role: wan_hop_discovery
+    - role: jacobpevans.observability.wan_hop_discovery
 ```
 
 Consumers reference `wan_hop_discovery_isp_hops | default([])`, so a scoped run that

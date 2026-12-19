@@ -80,7 +80,7 @@ Or include the role directly against the prober group:
   hosts: netmon_group
   become: true
   roles:
-    - role: netmon
+    - role: jacobpevans.observability.netmon
 ```
 
 ## Handlers

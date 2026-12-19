@@ -119,7 +119,7 @@ Or include the role directly against the metrics host:
   hosts: prometheus_group
   become: true
   roles:
-    - role: prometheus_stack
+    - role: jacobpevans.observability.prometheus_stack
 ```
 
 ## Handlers

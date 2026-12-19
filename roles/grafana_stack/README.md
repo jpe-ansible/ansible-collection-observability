@@ -128,7 +128,7 @@ collection; not installed standalone. Add it to a play's `roles:` list.
 ```yaml
 - hosts: grafana_group
   roles:
-    - grafana_stack
+    - jacobpevans.observability.grafana_stack
 ```
 
 ## Dashboard metric sources

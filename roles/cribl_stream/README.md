@@ -35,7 +35,7 @@ All variables in `defaults/main.yml` are user-configurable.
 - name: Deploy Cribl Stream
   hosts: cribl_stream_group
   roles:
-    - cribl_stream
+    - jacobpevans.observability.cribl_stream
 ```
 
 ### Focused converges

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.0...v0.1.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **cribl_stream:** keep Claude delegation and history events on the Splunk leg ([#5](https://github.com/jpe-ansible/ansible-collection-observability/issues/5)) ([197fb96](https://github.com/jpe-ansible/ansible-collection-observability/commit/197fb963d86dc4e2004eede8891095ec14e75948))
+
 ## 0.1.0 (2026-12-19)
 
 

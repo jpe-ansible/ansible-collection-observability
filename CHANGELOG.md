@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.1...v0.1.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **roles:** sync shared roles with the source ([#8](https://github.com/jpe-ansible/ansible-collection-observability/issues/8)) ([19846bb](https://github.com/jpe-ansible/ansible-collection-observability/commit/19846bbb09f1cc02e9d004ad60ac3f2889350b39))
+
 ## [0.1.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.0...v0.1.1) (2026-12-20)
 
 

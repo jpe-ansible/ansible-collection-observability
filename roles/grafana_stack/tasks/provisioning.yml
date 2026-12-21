@@ -99,6 +99,8 @@
     - rules
     - rules-ai-telemetry
     - rules-pve-load
+    - rules-pve-headroom
+    - rules-smart-health
     - rules-capacity
     - rules-hindsight
     - rules-phoenix

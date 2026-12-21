@@ -18,6 +18,13 @@ inputs:
       - token: "{{ cribl_stream_nautobot_drift_hec_token }}"
         description: Nautobot drift
 {% endif %}
+{% if cribl_stream_agent_evals_hec_token | default('') | trim | length > 0 %}
+      - token: "{{ cribl_stream_agent_evals_hec_token }}"
+        description: Agent evals
+        metadata:
+          - name: index
+            value: "'agent_evals'"
+{% endif %}
     pipeline: ansi_csi_strip
     sendToRoutes: false
     connections:
@@ -107,6 +114,8 @@ inputs:
 {% endif %}
       - output: splunk_hec
         pipeline: force_splunk_meta
+      - output: victoriametrics_rw
+        pipeline: agent_launch_to_metrics
       # Additional fan-out, same forwarded stream: the UDW's firewall syslog
       # (sourcetype ubiquiti:firewall, already stamped at Edge — see the
       # note above) arrives here too. unifi_syslog_to_metrics drops every
@@ -207,6 +216,10 @@ inputs:
 {% else %}
       - output: splunk_hec
         pipeline: ai_stamp
+{% endif %}
+{% if name == 'claude_code' %}
+      - output: victoriametrics_rw
+        pipeline: agent_launch_to_metrics
 {% endif %}
 {% if name == 'hermes_agent' %}
       # Additional metrics copy: the existing ai_stamp connection continues

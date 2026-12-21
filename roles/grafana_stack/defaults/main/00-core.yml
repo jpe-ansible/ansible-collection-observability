@@ -34,6 +34,10 @@ grafana_stack_provisioning_subdirs:
 grafana_stack_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['grafana_web']
      | default(3000) }}
+# Grafana refuses connections while it loads plugins after a restart; the
+# window (retries x delay seconds) must outlast a cold plugin load.
+grafana_stack_health_retries: 36
+grafana_stack_health_delay: 5
 grafana_stack_vm_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['victoriametrics']
      | default(8428) }}
@@ -47,6 +51,7 @@ grafana_stack_vm_stream_aggr_config_container_path: /etc/stream-aggregation.yml
 grafana_stack_vm_stream_aggr_metrics:
   - "llm_span_.*"
   - agent_runs
+  - agent_launch_events
 grafana_stack_vm_extra_flags:
   - "-opentelemetry.usePrometheusNaming"
   - "-search.latencyOffset=1s"
@@ -134,11 +139,13 @@ grafana_stack_clickhouse_port: >-
 grafana_stack_clickhouse_user: grafana
 grafana_stack_clickhouse_database: default
 
-# Dashboard JSON source: a release of jpe-siem-observability/grafana-dashboards. The role
-# extracts its dashboards/*.json into the provisioned dashboard directory.
-grafana_stack_dashboards_version: "v1"
+# Dashboard JSON source: a release of
+# jpe-siem-observability/grafana-dashboards. The role extracts its dashboards/*.json
+# into the provisioned dashboard directory.
+grafana_stack_dashboards_version: "v1.60.1"
 grafana_stack_dashboards_url: >-
-  https://github.com/dryvist/grafana-dashboards/archive/refs/tags/{{ grafana_stack_dashboards_version }}.tar.gz
+  {{ 'https://github.com/jpe-siem-observability/grafana-dashboards/archive/refs/tags/'
+     ~ grafana_stack_dashboards_version ~ '.tar.gz' }}
 # The alert rule files deployed from the pinned release, in one list:
 # tasks/provisioning.yml unpacks these (plus the contact point) and
 # playbooks/verify-grafana-dashboards.yml asserts every rule in them is loaded.
@@ -151,6 +158,7 @@ grafana_stack_release_alert_rule_files:
   - postgres-resilience.yml
   - openhands-event-delivery.yml
   - openhands-automation-runs.yml
+  - container-health.yml
 
 # Community dashboards fetched from grafana.com by ID at a PINNED revision.
 # Only dashboards whose metrics are already scraped are listed — importing one
@@ -227,9 +235,21 @@ grafana_stack_alert_disk_levels:
   - {pct: 80, uid: disk-usage-warning, title: Disk usage warning, severity: info}
   - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: warning}
   - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: critical}
+# A filesystem alerts when its free space, extrapolated from the trend of the
+# last `window`, reaches zero inside `horizon_days`. Filesystems under
+# `min_size_bytes` (boot and ESP partitions) are ignored.
+grafana_stack_alert_disk_fill:
+  horizon_days: 7
+  window: 24h
+  for: 2h
+  min_size_bytes: 1000000000
 grafana_stack_alert_secret_age_days: 47
 grafana_stack_alert_workstation_load5: 24
 grafana_stack_alert_pve_load_per_core_ratio: 2.0
+# A PVE node alerts when its free RAM or CPU share stays below this ratio for
+# the duration (the 25% headroom law).
+grafana_stack_alert_pve_headroom_min_free_ratio: 0.25
+grafana_stack_alert_pve_headroom_for: 15m
 # Last successful Git mirror sync age before a warning fires.
 grafana_stack_alert_git_mirror_max_age_seconds: 1800
 # Expected Hindsight replica count — derived from the hindsight-tagged

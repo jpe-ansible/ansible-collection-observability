@@ -2,7 +2,7 @@
 # Dashboard JSON source: a release of
 # jpe-siem-observability/grafana-dashboards. The role extracts its dashboards/*.json
 # into the provisioned dashboard directory.
-grafana_stack_dashboards_version: "v1.66.0"
+grafana_stack_dashboards_version: "v1.67.0"
 grafana_stack_dashboards_url: >-
   {{ 'https://github.com/jpe-siem-observability/grafana-dashboards/archive/refs/tags/'
      ~ grafana_stack_dashboards_version ~ '.tar.gz' }}
@@ -27,3 +27,4 @@ grafana_stack_release_alert_rule_files:
   - zfs-quota-and-replica-freshness.yml
   - trace-destinations.yml
   - service-server-errors.yml
+  - internet-lines.yml

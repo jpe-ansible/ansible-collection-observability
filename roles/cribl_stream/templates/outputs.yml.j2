@@ -194,7 +194,7 @@ outputs:
     type: prometheus
     disabled: false
     url: "{{ cribl_stream_victoriametrics_rw_url }}"
-    # Prometheus names have no dots. Colons stay: recording rules use them.
+    # The remote-write format accepts no period in a metric name; a colon is valid.
     metricRenameExpr: name.replace(/\./g, '_')
     concurrency: 5
     maxPayloadSizeKB: 4096

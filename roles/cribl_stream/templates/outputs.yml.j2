@@ -7,6 +7,10 @@ outputs:
 {% include 'outputs/otel_collector.yml.j2' %}
 
 {% endif %}
+{% if cribl_stream_trace_archive_enabled | default(false) | bool %}
+{% include 'outputs/trace_archive.yml.j2' %}
+
+{% endif %}
   splunk_hec:
     id: splunk_hec
     type: splunk_hec
@@ -152,13 +156,22 @@ outputs:
     authType: basic
     username: "{{ cribl_stream_langfuse_public_key }}"
     password: "{{ cribl_stream_langfuse_secret_key }}"
-    # WHAT: a secondary sink dropping must not gate in_otel admission.
-    onBackpressure: drop
-    pqEnabled: true
+    # Cribl repeats 5xx answers by itself, but drops a request that times out.
+    timeoutRetrySettings:
+      timeoutRetry: true
+      initialBackoff: 1000
+      backoffRate: 2
+      maxBackoff: 60000
+    # Every trace goes through the disk queue, so a slow or absent Langfuse
+    # delays traces instead of losing them. Only a full queue drops new events,
+    # so this secondary sink never gates in_otel admission.
+    onBackpressure: queue
+    pqMode: always
+    pqOnBackpressure: drop
     pqPath: "$CRIBL_HOME/state/queues"
-    pqMaxFileSize: "1 GB"
+    pqMaxFileSize: "100 MB"
     pqMaxSize: "5 GB"
-    pqCompress: none
+    pqCompress: gzip
 
 {% if cribl_stream_unifi_insights_syslog_host | length > 0 %}
   # UniFi gateway syslog to the UniFi Insights VM, over UDP. The
@@ -181,6 +194,8 @@ outputs:
     type: prometheus
     disabled: false
     url: "{{ cribl_stream_victoriametrics_rw_url }}"
+    # Prometheus names have no dots. Colons stay: recording rules use them.
+    metricRenameExpr: name.replace(/\./g, '_')
     concurrency: 5
     maxPayloadSizeKB: 4096
     maxPayloadEvents: 0

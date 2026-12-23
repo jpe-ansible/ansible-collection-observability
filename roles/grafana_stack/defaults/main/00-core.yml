@@ -139,27 +139,6 @@ grafana_stack_clickhouse_port: >-
 grafana_stack_clickhouse_user: grafana
 grafana_stack_clickhouse_database: default
 
-# Dashboard JSON source: a release of
-# jpe-siem-observability/grafana-dashboards. The role extracts its dashboards/*.json
-# into the provisioned dashboard directory.
-grafana_stack_dashboards_version: "v1.60.1"
-grafana_stack_dashboards_url: >-
-  {{ 'https://github.com/jpe-siem-observability/grafana-dashboards/archive/refs/tags/'
-     ~ grafana_stack_dashboards_version ~ '.tar.gz' }}
-# The alert rule files deployed from the pinned release, in one list:
-# tasks/provisioning.yml unpacks these (plus the contact point) and
-# playbooks/verify-grafana-dashboards.yml asserts every rule in them is loaded.
-grafana_stack_release_alert_rule_files:
-  - accelerator-underutilized.yml
-  - pay-per-token-spend.yml
-  - hermes-cron-jobs.yml
-  - runner-guest-blocked.yml
-  - tracker-exporter-health.yml
-  - postgres-resilience.yml
-  - openhands-event-delivery.yml
-  - openhands-automation-runs.yml
-  - container-health.yml
-
 # Community dashboards fetched from grafana.com by ID at a PINNED revision.
 # Only dashboards whose metrics are already scraped are listed — importing one
 # with no matching exporter yields a dashboard of empty panels that reports a
@@ -243,6 +222,8 @@ grafana_stack_alert_disk_fill:
   window: 24h
   for: 2h
   min_size_bytes: 1000000000
+# Free space on a Cribl Stream disk below which waiting output files need a look.
+grafana_stack_alert_cribl_min_free_bytes: 15000000000
 grafana_stack_alert_secret_age_days: 47
 grafana_stack_alert_workstation_load5: 24
 grafana_stack_alert_pve_load_per_core_ratio: 2.0

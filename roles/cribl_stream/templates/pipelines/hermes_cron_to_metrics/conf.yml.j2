@@ -22,16 +22,16 @@ functions:
       add:
         - name: hermes_host
           value: >-
-            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+([^\s]+)\s+(?:hermes-file|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*(.*)$/.exec(_raw) || [])[1] || 'unknown'
+            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+([^\s]+)\s+(?:hermes-file|hermes:(?:agent|errors)|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*(.*)$/.exec(_raw) || [])[1] || 'unknown'
         - name: hermes_source
           value: >-
-            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(hermes-file|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*.*$/.exec(_raw) || [])[1] || 'unknown'
+            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(hermes-file|hermes:(?:agent|errors)|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*.*$/.exec(_raw) || [])[1] || 'unknown'
         - name: hermes_timestamp
           value: >-
-            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(?:hermes-file|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3})\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*.*$/.exec(_raw) || [])[1] || ''
+            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(?:hermes-file|hermes:(?:agent|errors)|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3})\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*.*$/.exec(_raw) || [])[1] || ''
         - name: hermes_message
           value: >-
-            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(?:hermes-file|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*(.*)$/.exec(_raw) || [])[1] || ''
+            (/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+[^\s]+\s+(?:hermes-file|hermes:(?:agent|errors)|hermes-profile(?:-[A-Za-z0-9_.-]+)?|hermes(?:\[\d+\])?:)\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\s+[^:]+:\s*(.*)$/.exec(_raw) || [])[1] || ''
   - id: eval
     filter: "true"
     disabled: false
@@ -44,7 +44,7 @@ functions:
         - name: agent
           value: >-
             hermes_host + '/' + (profile || (/^hermes-profile-(.+)$/.exec(hermes_source) || [])[1] ||
-            (hermes_source === 'hermes-file' ? 'root' : 'unknown'))
+            (/^hermes(?:-file|:agent|:errors)$/.test(hermes_source) ? 'root' : 'unknown'))
         - name: job_name
           value: >-
             ((/^Running job '([^']+)' \(ID: [0-9a-f]{12}\)$/.exec(hermes_message) || [])[1]) ||
@@ -114,7 +114,7 @@ functions:
       hermes_metric_event !== 'profile' && hermes_metric_event !== 'model_call' &&
       hermes_metric_event !== 'hindsight_failure' &&
       hermes_metric_event !== 'delivery_suppressed') ||
-      (hermes_source !== 'hermes-file' && !/^hermes-profile/.test(hermes_source))
+      !/^hermes(?:-file$|:agent$|:errors$|-profile)/.test(hermes_source)
     disabled: false
     conf: {}
   - id: suppress

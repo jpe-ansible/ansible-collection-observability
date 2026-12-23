@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.2...v0.1.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* start timers after a slow boot as well ([#12](https://github.com/jpe-ansible/ansible-collection-observability/issues/12)) ([f0c4555](https://github.com/jpe-ansible/ansible-collection-observability/commit/f0c45557c12d0269b3410c2a4fbc4ebbb40ef98d))
+
 ## [0.1.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.1...v0.1.2) (2026-12-21)
 
 

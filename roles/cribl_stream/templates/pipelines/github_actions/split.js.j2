@@ -1,0 +1,42 @@
+        const payload = __e.github_payload || {};
+        const repository = payload.data && payload.data.repository;
+        const parts = [];
+        const seenSuites = new Set();
+        const addPart = fields => parts.push({
+          data: { repository: Object.assign({ name: repository.name, owner: repository.owner }, fields) },
+        });
+        const newSuites = commit => {
+          const suites = [];
+          for (const suite of (commit && commit.checkSuites && commit.checkSuites.nodes) || []) {
+            if (!suite.workflowRun || seenSuites.has(suite.databaseId)) continue;
+            if (suite.status === 'COMPLETED' && Date.parse(suite.workflowRun.updatedAt) < cutoff) continue;
+            seenSuites.add(suite.databaseId);
+            suites.push(suite);
+          }
+          return suites;
+        };
+
+        if (repository) {
+          addPart({ pullRequests: repository.pullRequests || { nodes: [] } });
+          for (const pullRequest of (repository.activePullRequests && repository.activePullRequests.nodes) || []) {
+            for (const node of (pullRequest.commits && pullRequest.commits.nodes) || []) {
+              for (const suite of newSuites(node.commit)) {
+                const commits = { nodes: [{ commit: { checkSuites: { nodes: [suite] } } }] };
+                addPart({ activePullRequests: { nodes: [Object.assign({}, pullRequest, { commits })] } });
+              }
+            }
+          }
+          for (const branch of [repository.defaultBranchRef, repository.developRef]) {
+            for (const commit of (branch && branch.target && branch.target.history && branch.target.history.nodes) || []) {
+              for (const suite of newSuites(commit)) {
+                const nodes = [{ oid: commit.oid, checkSuites: { nodes: [suite] } }];
+                addPart({ defaultBranchRef: { name: branch.name, target: { history: { nodes } } } });
+              }
+            }
+          }
+        } else {
+          parts.push(payload);
+        }
+        delete __e._raw;
+        delete __e.github_payload;
+        __e.__ghaParts = parts;

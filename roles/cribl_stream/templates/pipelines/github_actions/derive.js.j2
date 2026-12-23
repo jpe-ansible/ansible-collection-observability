@@ -154,7 +154,7 @@
             ? repository.pullRequests.nodes : [];
           const seenPullRequests = new Set();
 
-          if (owner && repoName) {
+          if (owner && repoName && repository.pullRequests) {
             metricRows.push({
               metric: 'github_pr_open_count',
               value: pullRequests.length,

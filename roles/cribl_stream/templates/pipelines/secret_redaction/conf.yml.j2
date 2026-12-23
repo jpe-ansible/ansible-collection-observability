@@ -51,8 +51,7 @@ functions:
 {% endfor %}
         };
         for (var attribute in attributes) {
-        if (!Object.prototype.hasOwnProperty.call(allowedAttributes, attribute)) {
-        delete attributes[attribute]; } }
+        if (allowedAttributes[attribute] !== 1) { delete attributes[attribute]; } }
         __e.attributes = attributes;
   - id: mask
     filter: "true"

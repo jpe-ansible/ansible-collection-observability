@@ -13,6 +13,20 @@ functions:
       type: json
       srcField: _raw
       dstField: github_payload
+  # Cribl allows a Code function 5,000 loops and calls per event, so each workflow run becomes its own event.
+  - id: code
+    filter: "true"
+    disabled: false
+    conf:
+      code: |
+        const cutoff = Date.now() - ({{ cribl_stream_github_actions_lookback_seconds }} * 1000);
+        {% include "split.js.j2" %}{{ '\n' }}
+  - id: unroll
+    filter: "true"
+    disabled: false
+    conf:
+      srcExpr: __ghaParts
+      dstField: github_payload
   - id: code
     filter: "true"
     disabled: false
@@ -26,6 +40,11 @@ functions:
     conf:
       srcExpr: __ghaRows
       dstField: __ghaMetric
+  # Unroll passes an event with an empty list on unchanged.
+  - id: drop
+    filter: "!__e.__ghaMetric"
+    disabled: false
+    conf: {}
   - id: code
     filter: "true"
     disabled: false

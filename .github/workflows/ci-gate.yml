@@ -22,8 +22,22 @@ jobs:
     with:
       molecule: false
 
+  tests:
+    name: Role Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14"
+      - run: pip install pyyaml==6.0.4 jinja2==3.1.6 pytest==9.2.0
+      - run: python -m pytest -q tests
+
   gate:
-    needs: [ci]
+    needs: [ci, tests]
     # Always runs, even on cancellation, so a failed or cancelled job fails `gate / Merge Gate`.
     if: ${{ always() }}
     permissions:

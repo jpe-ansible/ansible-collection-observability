@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **status_stack:** add the status page role ([#26](https://github.com/jpe-ansible/ansible-collection-observability/issues/26)) ([e30ddef](https://github.com/jpe-ansible/ansible-collection-observability/commit/e30ddefa0b2f585b3938b0c46e04eb6599624c50))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 

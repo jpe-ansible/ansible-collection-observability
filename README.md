@@ -20,6 +20,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.prometheus_pve_exporter` | prometheus-pve-exporter (Docker-in-LXC), co-located with prometheus_stack |
 | `jacobpevans.observability.prometheus_stack` | Prometheus + blackbox_exporter as a single Docker-in-LXC compose stack (one project,... |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |
+| `jacobpevans.observability.status_stack` | Status page (Gatus) and uptime monitors (Uptime Kuma), built from the service catalog |
 | `jacobpevans.observability.syslog_forwarder` | Forward host + service logs to the central syslog pipeline (HAProxy VIP -> Cribl Edge... |
 | `jacobpevans.observability.unifi_insights_docker` | UniFi Insights: one Docker container (UniFi-Insights-Plus) for UniFi log analytics,... |
 | `jacobpevans.observability.unifi_metrics` | Full UniFi controller telemetry into Splunk |

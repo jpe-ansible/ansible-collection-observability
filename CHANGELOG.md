@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-ac855a680598ed3b ([1e1bcfb](https://github.com/jpe-ansible/ansible-collection-observability/commit/1e1bcfb68bcb516529e16a82dfc35ef38a97f699))
+* **grafana_stack:** install the internet line alerts ([#24](https://github.com/jpe-ansible/ansible-collection-observability/issues/24)) ([87d9cbf](https://github.com/jpe-ansible/ansible-collection-observability/commit/87d9cbf4c4d7723d30ac2c418363cea5455d7f02))
+* **ntfy_docker:** take over the role from ansible-proxmox-apps ([#22](https://github.com/jpe-ansible/ansible-collection-observability/issues/22)) ([1e1bcfb](https://github.com/jpe-ansible/ansible-collection-observability/commit/1e1bcfb68bcb516529e16a82dfc35ef38a97f699))
+
+
+### Bug Fixes
+
+* **cribl_stream:** count Hermes log lines under their new source tags ([#23](https://github.com/jpe-ansible/ansible-collection-observability/issues/23)) ([9d7d6ef](https://github.com/jpe-ansible/ansible-collection-observability/commit/9d7d6ef3a14f182e1422cdd833ac03e9a4658bdb))
+* **cribl_stream:** send GitHub data for repositories of every size ([#19](https://github.com/jpe-ansible/ansible-collection-observability/issues/19)) ([2b449f5](https://github.com/jpe-ansible/ansible-collection-observability/commit/2b449f56f1a873c1a401443f1fbb6a7ea2286051))
+* **cribl_stream:** use one lookup form in the attribute filters ([#20](https://github.com/jpe-ansible/ansible-collection-observability/issues/20)) ([dee9230](https://github.com/jpe-ansible/ansible-collection-observability/commit/dee923093c354deac7ccda35a9a73e72cca97506))
+
 ## [0.2.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.1.3...v0.2.0) (2026-12-23)
 
 

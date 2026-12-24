@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* **cribl_stream:** record GitHub jobs that their time limit ended ([#32](https://github.com/jpe-ansible/ansible-collection-observability/issues/32)) ([048158c](https://github.com/jpe-ansible/ansible-collection-observability/commit/048158ce1e2140a7264fcf66ba20b98489ec49bd))
+
 ## [0.6.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 

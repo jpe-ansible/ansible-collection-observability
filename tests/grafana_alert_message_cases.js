@@ -90,6 +90,11 @@ const wide = run({ alerts: Array.from({ length: 5 }, (_, index) => alert({
 })) });
 assert.ok(bytes(wide) <= 3500 && wide.message.split('\n').length === 7);
 
+for (const char of ['x', 'é', '金', '🔥']) {
+  const cut = run({ alerts: [alert({ annotations: { summary: char.repeat(300) }, values: {} })] }).message.split('• ')[1];
+  assert.ok(Buffer.byteLength(cut) <= 200 && Buffer.byteLength(cut) > 195, char);
+}
+
 const critical = { alertname: 'Recovered', severity: 'critical' };
 const over = run({ status: 'resolved', alerts: [alert({ status: 'resolved', labels: critical })] });
 assert.deepEqual([over.message.split('\n')[0].startsWith('🟢 recovered'), over.tags, over.priority],
@@ -100,7 +105,8 @@ const noData = run({ status: 'firing', alerts: [alert({
 assert.deepEqual([noData.title, noData.priority], ['Grafana check without data', 4]);
 assert.ok(noData.message.endsWith('• Router spend'));
 
-for (const generatorURL of [undefined, 'javascript:alert(1)', 'https://grafana.example.test/<@everyone>']) {
+for (const generatorURL of [undefined, 'javascript:alert(1)', 'https://grafana.example.test/<@everyone>',
+  'https://grafana.example.test/a b']) {
   assert.equal(run({ alerts: [alert({ generatorURL })] }).click, 'https://logs.example.test/search');
 }
 assert.ok(run({ alerts: [alert({ annotations: { summary: 'for <@everyone>' } })] }).message.includes('for &lt;@everyone&gt;'));

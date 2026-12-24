@@ -47,7 +47,7 @@ functions:
               if (bytes(chars.join('')) <= max) return chars.join('');
               let text = '';
               for (const char of chars) {
-                if (bytes(text + char) >= max) break;
+                if (bytes(text + char + '…') > max) break;
                 text += char;
               }
               return text + '…';

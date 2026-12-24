@@ -49,6 +49,10 @@ routing is implemented as a criticality split by endpoint group: `keystone`/
 `status_stack_ntfy_priority_urgent`), everything else to
 `status_stack_ntfy_topic_degraded`.
 
+An HTTP entry in `monitor_targets` may carry `alerts`, a list of Gatus alert
+settings. Gatus sends them in addition to the default alert, for example with
+a longer `failure-threshold` and another topic in `provider-override`.
+
 Evaluation guest health probes use the existing `guest` group, the same
 non-paging route as their ICMP checks. This keeps their notifications on the
 degraded topic without adding or changing an alert override.

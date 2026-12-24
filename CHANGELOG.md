@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **grafana_stack:** add quiet hours for named critical alerts ([#29](https://github.com/jpe-ansible/ansible-collection-observability/issues/29)) ([bf08f46](https://github.com/jpe-ansible/ansible-collection-observability/commit/bf08f46e3d40b5b25bd45752e79279b2a7b1f36b))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 

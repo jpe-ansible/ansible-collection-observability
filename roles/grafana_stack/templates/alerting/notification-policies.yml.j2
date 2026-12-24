@@ -42,3 +42,18 @@ policies:
           - ["severity", "=", "critical"]
         group_interval: 15m
         repeat_interval: {{ grafana_stack_alert_critical_repeat_interval }}
+{% if grafana_stack_alert_quiet_hours %}
+        # Same receiver and intervals as the critical route, silent at the set hours.
+        routes:
+{% for quiet in grafana_stack_alert_quiet_hours %}
+          - object_matchers: {{ quiet.matchers | to_json }}
+            mute_time_intervals: [{{ quiet.name | to_json }}]
+{% endfor %}
+
+muteTimes:
+{% for quiet in grafana_stack_alert_quiet_hours %}
+  - orgId: 1
+    name: {{ quiet.name | to_json }}
+    time_intervals: {{ quiet.time_intervals | to_json }}
+{% endfor %}
+{% endif %}

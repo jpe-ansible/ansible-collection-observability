@@ -1,0 +1,105 @@
+---
+# Argument specification for the network_quality role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run continuous ICMP latency-distribution probes as a Docker Compose stack
+    description:
+      - Renders a compose project that runs the smokeping_prober exporter,
+        which pings every target about once per second and exposes per-host
+        latency-distribution histograms and loss on its metrics endpoint,
+        the loss/latency-distribution leg a binary up/down probe does not
+        provide.
+      - The role renders the prober configuration and the compose file,
+        brings the stack up on host networking so the probes egress the
+        container host's own uplink, and verifies that the container runs
+        and serves the prober's metrics.
+      - The metrics scrape job for the prober is wired into the metrics
+        store through the inventory group variables rather than by this
+        role.
+    options:
+      network_quality_smokeping_image:
+        description: >-
+          Container image the prober runs, pinned to a specific release and
+          content digest.
+        type: str
+        default: >-
+          quay.io/superq/smokeping-prober:v0.12.0@sha256:2524b895bdae244984e937ecb8fdd755baedbf2bb108204bd1a1dc6732706303
+
+      network_quality_smokeping_container_name:
+        description: >-
+          Name the prober container is given, which fixes it across
+          redeploys instead of letting the compose tool assign one.
+        type: str
+        default: smokeping-prober
+
+      network_quality_data_dir:
+        description: >-
+          Directory that holds the rendered prober configuration and the
+          compose file, and is named as the project source for every
+          compose operation, including the restart handler.
+        type: path
+        default: /opt/network-quality
+
+      network_quality_smokeping_port:
+        description: >-
+          TCP port the prober listens on and serves its metrics endpoint
+          on, taken from the published inventory's service-ports constant
+          with the exporter's default port as the fallback, and polled
+          after the stack is brought up.
+        type: int
+
+      network_quality_network_mode:
+        description: >-
+          Network mode of the prober container; host makes the probes
+          egress the container host's own uplink so the per-WAN source
+          routing governs the path and raw sockets can be opened.
+        type: str
+        default: host
+
+      network_quality_smokeping_cap_add:
+        description: >-
+          Linux capabilities added to the prober container; NET_RAW lets
+          the prober open the raw sockets the native ICMP method needs.
+        type: list
+        elements: str
+        default:
+          - NET_RAW
+
+      network_quality_modem_ip:
+        description: >-
+          Address of the cable-modem diagnostic endpoint, probed with ICMP
+          only and folded into the probe target list; the deploying
+          repository sets the value.
+        type: str
+
+      network_quality_anycast_targets:
+        description: >-
+          Public anycast resolver addresses used as stable probe targets.
+        type: list
+        elements: str
+        default:
+          - "1.1.1.1"
+          - "8.8.8.8"
+
+      network_quality_smokeping_targets:
+        description: >-
+          Full list of hosts the prober pings; the role folds the modem
+          address, the live ISP-path hops discovered earlier in the play
+          (empty when discovery did not run, degrading safely to the modem
+          and anycast targets) and the public anycast targets into one
+          list.
+        type: list
+        elements: str
+
+      network_quality_smokeping_interval:
+        description: >-
+          Interval between the probe packets sent to each target.
+        type: str
+        default: "1s"
+
+      network_quality_ip_protocol:
+        description: >-
+          IP protocol version the probes run over.
+        type: str
+        default: ip4

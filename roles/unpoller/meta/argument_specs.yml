@@ -1,0 +1,94 @@
+---
+# Argument specification for the unpoller role: rendered by ansible-doc and
+# type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Install the UniFi controller poller as a pinned-version systemd service.
+    description: >-
+      Stages the pinned release tarball on the Ansible controller, copies it
+      to the managed host, unpacks it under the install directory, installs
+      the binary, writes the service environment file from the controller
+      connection variables, and starts the systemd service, which then
+      exposes a Prometheus metrics endpoint.
+    options:
+      unpoller_version:
+        type: str
+        required: true
+        description: >-
+          Pinned upstream release to install; required by the tasks and
+          supplied from the inventory group variables, since the role keeps
+          no default for it.
+      unpoller_metrics_port:
+        type: int
+        required: true
+        description: >-
+          TCP port the Prometheus metrics endpoint listens on; required by
+          the tasks and supplied from the inventory group variables shared
+          with the scraper role's scrape configuration.
+      unpoller_arch:
+        type: str
+        description: >-
+          Release architecture name; derived from the managed host's
+          architecture fact rather than set directly.
+      unpoller_release:
+        type: str
+        description: >-
+          Versioned release name used for the staged tarball and the unpack
+          directory, derived from the pinned version and the architecture.
+      unpoller_download_url:
+        type: str
+        description: >-
+          URL of the release tarball, derived from the pinned version and
+          the architecture; fetched once on the Ansible controller.
+      unpoller_checksums_url:
+        type: str
+        description: >-
+          URL of the upstream checksums manifest, derived from the pinned
+          version and passed to the download task to verify the tarball.
+      unpoller_install_dir:
+        type: path
+        default: /opt/unpoller
+        description: >-
+          Directory that holds the staged tarball and the unpacked release;
+          the binary is installed from a versioned subdirectory of it.
+      unpoller_user:
+        type: str
+        default: unpoller
+        description: >-
+          System account without a login shell that the service runs as and
+          that owns the environment file.
+      unpoller_listen_address:
+        type: str
+        default: localhost
+        description: >-
+          Address the Prometheus metrics endpoint binds to; the default
+          keeps the endpoint on the loopback interface only.
+      unpoller_controller_url:
+        type: str
+        description: >-
+          API URL of the controller to poll; derived from the apps-domain
+          secrets prefetch and mandatory there, and the tasks require a
+          hostname-based URL rather than a bare address.
+      unpoller_controller_user:
+        type: str
+        default: unpoller
+        description: >-
+          Username of the read-only account the poller authenticates with on
+          the controller.
+      unpoller_controller_password:
+        type: str
+        no_log: true
+        description: >-
+          Password of the read-only poller account; derived from the
+          apps-domain secrets prefetch and mandatory there.
+      unpoller_controller_verify_ssl:
+        type: bool
+        default: false
+        description: >-
+          Whether to verify the controller's TLS certificate; disabled by
+          default because the controller presents a self-signed certificate.
+      unpoller_sites:
+        type: str
+        default: "all"
+        description: >-
+          Sites to poll; the default polls every site on the controller.

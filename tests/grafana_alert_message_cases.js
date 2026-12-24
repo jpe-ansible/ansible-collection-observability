@@ -65,5 +65,53 @@ for (const bad of ['not json', '{}', { alerts: [] }, { alerts: [null] }]) {
   const event = run(bad);
   assert.deepEqual([event.title, event.priority, event.tags], ['Grafana alert could not be read', 4, ['warning']]);
 }
-assert.deepEqual(run({ status: 'resolved', alerts: [null, alert({ status: 'resolved' })] }).tags, ['warning']);
+const partly = run({ status: 'resolved', alerts: [null, alert({ status: 'resolved' })] });
+assert.deepEqual([partly.tags, partly.message.split('\n').pop()], [['warning'], '1 entries could not be read']);
+for (const bad of ['{"alerts":[', { alerts: [null] }]) {
+  const event = run(bad);
+  assert.equal(event.click, 'https://logs.example.test/search');
+  assert.ok(!event.message.includes('alerts'));
+}
+
+// The hub cuts off a message above 4096 bytes; the title counts too.
+const bytes = (event) => Buffer.byteLength(event.message + event.title, 'utf8');
+const many = run({ alerts: Array.from({ length: 14 }, (_, index) => alert({
+  labels: { alertname: 'Many', severity: 'warning', instance: 'entity-' + index },
+  annotations: { summary: 'finding-' + index + '-' + 'b'.repeat(2700) },
+})) });
+assert.ok(bytes(many) <= 3500 && many.message.includes('• entity-4: finding-4-') && many.message.endsWith('+9 more'));
+const unicode = run({ alerts: [alert({ annotations: { summary: '火🔥é'.repeat(1600) } })] });
+assert.ok(bytes(unicode) <= 3500 && unicode.message.includes('…') && !/\uFFFD|[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(unicode.message));
+
+const wide = run({ alerts: Array.from({ length: 5 }, (_, index) => alert({
+  labels: { alertname: '火'.repeat(200), severity: 'critical', guest: index + '火'.repeat(90), host: index + '水'.repeat(90),
+    service: index + '木'.repeat(90) },
+  annotations: { summary: '金'.repeat(300), runbook_url: 'https://docs.example.test/' + '土'.repeat(200) },
+})) });
+assert.ok(bytes(wide) <= 3500 && wide.message.split('\n').length === 7);
+
+for (const char of ['x', 'é', '金', '🔥']) {
+  const cut = run({ alerts: [alert({ annotations: { summary: char.repeat(300) }, values: {} })] }).message.split('• ')[1];
+  assert.ok(Buffer.byteLength(cut) <= 200 && Buffer.byteLength(cut) > 195, char);
+}
+
+const critical = { alertname: 'Recovered', severity: 'critical' };
+const over = run({ status: 'resolved', alerts: [alert({ status: 'resolved', labels: critical })] });
+assert.deepEqual([over.message.split('\n')[0].startsWith('🟢 recovered'), over.tags, over.priority],
+  [true, ['white_check_mark'], 3]);
+
+const noData = run({ status: 'firing', alerts: [alert({
+  labels: { alertname: 'DatasourceNoData', severity: 'critical', rulename: 'Router spend' }, annotations: {} })] });
+assert.deepEqual([noData.title, noData.priority], ['Grafana check without data', 4]);
+assert.ok(noData.message.endsWith('• Router spend'));
+
+for (const generatorURL of [undefined, 'javascript:alert(1)', 'https://grafana.example.test/<@everyone>',
+  'https://grafana.example.test/a b']) {
+  assert.equal(run({ alerts: [alert({ generatorURL })] }).click, 'https://logs.example.test/search');
+}
+assert.ok(run({ alerts: [alert({ annotations: { summary: 'for <@everyone>' } })] }).message.includes('for &lt;@everyone&gt;'));
+
+for (const [severity, priority] of [[undefined, 4], ['info', 3]]) {
+  assert.equal(run({ alerts: [alert({ labels: { alertname: 'Level', severity } })] }).priority, priority);
+}
 console.log('all cases pass');

@@ -1,0 +1,72 @@
+---
+argument_specs:
+  main:
+    short_description: Timer-driven liveness watchdog for keystone SPOF services
+    description: >-
+      Deploys a validator script and systemd timer that probe each configured
+      keystone service every cycle and report to the deadman receivers,
+      publishing to ntfy when a check breaches or recovers.
+    options:
+      service_deadman_interval:
+        description: Cadence of the validator timer, as a systemd OnUnitActiveSec duration.
+        type: str
+        default: "60s"
+      service_deadman_ntfy_url:
+        description: >-
+          Full ntfy URL that the validator publishes breach and recovery alerts
+          to, derived from the ingress domain and the alert topic.
+        type: str
+      service_deadman_ntfy_topic:
+        description: ntfy topic that the validator publishes its alerts to.
+        type: str
+        default: keystone
+      service_deadman_ntfy_remind_minutes:
+        description: Minutes between repeat alerts while a check stays breached.
+        type: int
+        default: 360
+      service_deadman_state_dir:
+        description: Directory holding the per-check breach markers that gate the repeat alerts.
+        type: path
+        default: /var/lib/service-deadman
+      service_deadman_runbook_url:
+        description: >-
+          Runbook URL that every alert names as its next step and sends as its
+          click action.
+        type: str
+      service_deadman_gatus_url:
+        description: >-
+          Base URL of the Gatus instance that receives the external endpoint
+          reports, derived from the ingress domain.
+        type: str
+      service_deadman_kuma_url:
+        description: >-
+          Base URL of the Uptime Kuma instance that receives the push monitor
+          reports, derived from the ingress domain.
+        type: str
+      service_deadman_hc_url:
+        description: >-
+          Base URL of the self-hosted healthchecks receiver, derived from the
+          ingress domain when that service is in the published ingress table
+          and empty otherwise.
+        type: str
+      service_deadman_hc_ping_key:
+        description: >-
+          Ping key that the healthchecks receiver authenticates with, read from
+          the OpenBao monitoring secrets; empty skips the ping.
+        type: str
+        no_log: true
+      service_deadman_offsite_hc_url:
+        description: >-
+          Off-site deadman ping URL, read whole from the OpenBao monitoring
+          secrets because its unique id is the credential; empty skips the
+          ping.
+        type: str
+        no_log: true
+      service_deadman_script_path:
+        description: Path of the validator script that the timer runs.
+        type: path
+        default: /usr/local/bin/service-deadman-validate.sh
+      service_deadman_service_name:
+        description: Base name of the validator systemd service and timer units.
+        type: str
+        default: service-deadman-validate

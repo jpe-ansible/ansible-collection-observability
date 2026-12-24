@@ -1,0 +1,277 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the ntfy push notification server as a Docker container
+    description: >-
+      Runs the ntfy server as a Docker container and deploys the alert hub
+      around it: a per-topic Slack fan-out, a Zammad ticket subscriber, an
+      end-to-end canary, and an optional publish-only ai-jobs publisher.
+    options:
+      ntfy_docker_image:
+        description: Container image, with tag, that the Docker Compose file runs for the ntfy server.
+        type: str
+        default: "binwiederhier/ntfy:v2.38.4"
+      ntfy_docker_container_name:
+        description: Name of the ntfy container; the public base URL is derived from it.
+        type: str
+        default: ntfy
+      ntfy_docker_http_port:
+        description: Host port that the Docker Compose file publishes the server on; the health check polls it.
+        type: int
+        default: 8080
+      ntfy_docker_data_dir:
+        description: Host directory that holds the ntfy cache, configuration and the Docker Compose file.
+        type: path
+        default: /opt/ntfy
+      ntfy_docker_cache_duration:
+        description: How long the server keeps messages for reconnecting clients, as an ntfy duration.
+        type: str
+        default: "5m"
+      ntfy_docker_attachment_cache_dir:
+        description: Directory where the server stores message attachments.
+        type: path
+        default: /var/cache/ntfy/attachments
+      ntfy_docker_base_url:
+        description: >-
+          Public HTTPS URL that clients reach the server on, derived from the
+          container name and the PROXMOX_SUBDOMAIN environment variable.
+        type: str
+      ntfy_docker_topics:
+        description: >-
+          Every topic the alert hub carries; every topic except the
+          informational ones forwards to Slack and is a Zammad candidate.
+        type: list
+        elements: str
+        default:
+          - keystone
+          - secrets-security
+          - observability
+          - network
+          - proxmox
+          - ai
+          - ai-jobs
+          - openbao
+          - media
+          - hardware
+          - router-budget
+          - status
+          - youtrack
+          - critical
+      ntfy_docker_slack_alerts_key:
+        description: >-
+          Key into the Slack webhook map that selects the all-alerts channel,
+          derived from the platform collection's alerts webhook key variable.
+        type: str
+      ntfy_docker_slack_routes:
+        description: >-
+          Topics that post only to their own Slack channel instead of the
+          all-alerts channel; each needs a seeded webhook.
+        type: list
+        elements: str
+        default:
+          - critical
+      ntfy_docker_inform_topics:
+        description: >-
+          Informational topics that post only to their own Slack channel and
+          never forward to the all-alerts channel or Zammad.
+        type: list
+        elements: str
+        default:
+          - status
+          - youtrack
+      ntfy_docker_slack_optional_inform_topics:
+        description: >-
+          Informational topics whose Slack route is skipped instead of failing
+          the run while their webhook is unseeded.
+        type: list
+        elements: str
+        default:
+          - youtrack
+      ntfy_docker_slack_webhooks:
+        description: >-
+          Slack incoming webhook URLs keyed by webhook key, read from the
+          OpenBao ntfy secrets.
+        type: dict
+        no_log: true
+      ntfy_docker_slack_alerts_template:
+        description: >-
+          Go template that formats the all-alerts Slack post from the topic,
+          title, truncated message and click link.
+        type: str
+      ntfy_docker_to_slack_version:
+        description: Release version of the ntfy-to-slack forwarder that the role downloads and installs.
+        type: str
+        default: v3.0.0
+      ntfy_docker_to_slack_arch:
+        description: Release architecture of the ntfy-to-slack binary that the role downloads.
+        type: str
+        default: Linux-x86_64
+      ntfy_docker_to_slack_release_base:
+        description: >-
+          Base URL of the ntfy-to-slack release download, derived from the
+          configured version.
+        type: str
+      ntfy_docker_to_slack_asset:
+        description: >-
+          File name of the ntfy-to-slack release tarball, derived from the
+          configured architecture.
+        type: str
+      ntfy_docker_to_slack_checksums_url:
+        description: >-
+          URL of the release checksums file that the tarball download is
+          verified against, derived from the release base.
+        type: str
+      ntfy_docker_to_slack_install_dir:
+        description: Directory that the ntfy-to-slack binary is installed to.
+        type: path
+        default: /usr/local/bin
+      ntfy_docker_to_slack_env_dir:
+        description: Directory that holds one environment file per ntfy-to-slack instance.
+        type: path
+        default: /etc/ntfy-to-slack
+      ntfy_docker_zammad_topics:
+        description: >-
+          Topics the Zammad subscriber listens to, derived by removing the
+          informational topics from the full topic list.
+        type: list
+        elements: str
+      ntfy_docker_zammad_priority_filter:
+        description: Message priorities the subscriber acts on; lower priorities stay Slack-only.
+        type: str
+        default: "default,high,urgent"
+      ntfy_docker_zammad_apt_keyring:
+        description: File that the ntfy release signing key is installed to for the CLI apt repository.
+        type: path
+        default: /etc/apt/keyrings/ntfy.gpg
+      ntfy_docker_zammad_client_config:
+        description: Path of the ntfy CLI client configuration that the subscriber service reads.
+        type: path
+        default: /etc/ntfy/client.yml
+      ntfy_docker_zammad_env_file:
+        description: >-
+          Environment file that the subscriber service loads for the Zammad
+          connection and bridge settings.
+        type: path
+        default: /etc/ntfy-zammad/ntfy-zammad.env
+      ntfy_docker_zammad_script_path:
+        description: >-
+          Path of the bridge script that each matching message invokes to open
+          or update a Zammad ticket.
+        type: path
+        default: /usr/local/bin/ntfy-zammad
+      ntfy_docker_zammad_state_dir:
+        description: Directory where the bridge keeps its ticket spool and repeat state.
+        type: path
+        default: /var/lib/ntfy-zammad
+      ntfy_docker_zammad_repeat_interval_seconds:
+        description: >-
+          Seconds an unchanged firing is suppressed before the next article is
+          appended; zero appends every firing.
+        type: int
+        default: 3600
+      ntfy_docker_zammad_close_denylist:
+        description: Zammad ticket numbers the bridge never closes, even when it owns them.
+        type: list
+        elements: str
+        default:
+          - "1000854"
+      ntfy_docker_zammad_failure_threshold:
+        description: >-
+          Consecutive Zammad API failures before the subscriber stops opening
+          tickets and pages the keystone topic directly.
+        type: int
+        default: 3
+      ntfy_docker_zammad_keystone_topic:
+        description: >-
+          Topic the subscriber publishes to when it gives up on the Zammad API
+          after repeated failures.
+        type: str
+        default: keystone
+      ntfy_docker_zammad_topic_groups:
+        description: >-
+          Maps each alert topic to the Zammad group that files its tickets;
+          unmapped topics fall back to the catch-all group.
+        type: dict
+        default:
+          secrets-security: Homelab Infrastructure
+          observability: Homelab Infrastructure
+          network: Homelab Infrastructure
+          proxmox: Homelab Infrastructure
+          ai: AI/LLM Serving
+          media: Media
+          hardware: Homelab Infrastructure
+          keystone: Incidents
+          critical: Incidents
+          openbao: Homelab Infrastructure
+          ai-jobs: AI/LLM Serving
+      ntfy_docker_zammad_api_url:
+        description: >-
+          Zammad API base URL that the subscriber talks to, derived from the
+          subdomain environment variable.
+        type: str
+      ntfy_docker_zammad_api_token:
+        description: >-
+          API token that the subscriber authenticates to Zammad with, read
+          from the OpenBao apps secrets.
+        type: str
+        no_log: true
+      ntfy_docker_zammad_manage_subscriber:
+        description: >-
+          Whether the role deploys and starts the Zammad subscriber; leave off
+          when no live Zammad token exists.
+        type: bool
+        default: true
+      ntfy_docker_canary_topic:
+        description: >-
+          Topic the end-to-end canary publishes to and reads back from; it
+          reaches neither Slack nor Zammad.
+        type: str
+        default: canary
+      ntfy_docker_canary_interval:
+        description: How often the canary timer runs, as a systemd timer interval.
+        type: str
+        default: 5min
+      ntfy_docker_canary_script_path:
+        description: Path of the canary script that the timer runs.
+        type: path
+        default: /usr/local/bin/ntfy-canary
+      ntfy_docker_canary_offsite_url:
+        description: >-
+          Off-site deadman ping URL that the canary contacts after a successful
+          round trip, read from the OpenBao monitoring secrets; empty skips the
+          ping.
+        type: str
+        no_log: true
+      ntfy_docker_canary_check_name:
+        description: Name that the off-site ping uses for the canary check.
+        type: str
+        default: ntfy-canary
+      ntfy_docker_ai_jobs_enabled:
+        description: >-
+          Whether the role provisions the publish-only ai-jobs publisher user,
+          its topic access and its access token.
+        type: bool
+        default: false
+      ntfy_docker_ai_jobs_topic:
+        description: Topic that the publish-only ai-jobs user may write to.
+        type: str
+        default: ai-jobs
+      ntfy_docker_ai_jobs_user:
+        description: Name of the publish-only ntfy user that the role creates for the ai-jobs topic.
+        type: str
+        default: ai-jobs-publisher
+      ntfy_docker_ai_jobs_token_label:
+        description: Label on the access token that the role creates for the publish-only user.
+        type: str
+        default: ai-jobs-dispatcher
+      ntfy_docker_auth_dir:
+        description: >-
+          Host directory that persists the ntfy auth database across container
+          recreations, derived from the data directory.
+        type: path
+      ntfy_docker_auth_file:
+        description: >-
+          Auth database file that the server configuration points at when the
+          ai-jobs publisher is enabled.
+        type: path
+        default: /var/lib/ntfy/user.db

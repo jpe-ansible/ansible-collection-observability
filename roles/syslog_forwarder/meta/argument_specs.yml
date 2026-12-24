@@ -1,0 +1,97 @@
+---
+# Argument specifications for the syslog_forwarder role: ansible-doc reads
+# these and Ansible type-checks the role's variables when the role starts.
+argument_specs:
+  main:
+    short_description: Forward host logs to the central syslog pipeline
+    description:
+      - Installs the syslog daemon, drops in an override that lets it start in
+        an unprivileged container, and adds a validated forward rule that ships
+        the journal and all ingested logs to the central receiver.
+      - Optional file inputs tail file-only loggers into the same pipeline.
+    options:
+      syslog_forwarder_target_host:
+        description: >-
+          Host that receives this host's logs, derived from the subdomain
+          environment variable; the role aborts when the value is empty.
+        type: str
+      syslog_forwarder_target_port:
+        description: >-
+          Port of the central receiver, taken from the infrastructure
+          constants; the role aborts when the value is empty.
+        type: raw
+      syslog_forwarder_protocol:
+        description: >-
+          Transport protocol the forward rule uses to reach the receiver; tcp
+          is reliable, udp drops under load.
+        type: str
+        default: "tcp"
+      syslog_forwarder_config_path:
+        description: >-
+          File where the role writes its forward-rule drop-in for the syslog
+          daemon.
+        type: path
+        default: "/etc/rsyslog.d/10-forward-cribl.conf"
+      syslog_forwarder_queue_max_disk_space:
+        description: >-
+          Maximum disk space the forward queue may use while buffering logs
+          during a receiver outage.
+        type: str
+        default: "256m"
+      syslog_forwarder_keepalive:
+        description: >-
+          Whether the forward rule probes idle connections so a stale socket
+          is detected; set to on or off.
+        type: str
+        default: "on"
+      syslog_forwarder_keepalive_probes:
+        description: >-
+          Number of unanswered keepalive probes before the connection is
+          declared dead.
+        type: int
+        default: 3
+      syslog_forwarder_keepalive_interval:
+        description: >-
+          Seconds between successive keepalive probes.
+        type: int
+        default: 30
+      syslog_forwarder_keepalive_time:
+        description: >-
+          Seconds an idle connection may stay quiet before the first keepalive
+          probe.
+        type: int
+        default: 120
+      syslog_forwarder_max_message_size:
+        description: >-
+          Largest log message the daemon accepts; the built-in default
+          truncates larger records silently.
+        type: str
+        default: "64k"
+      syslog_forwarder_program_routes:
+        description: >-
+          Per-program forwarding rules derived from the configured program
+          names and the infrastructure routing constants; each entry pairs a
+          program name with a port.
+        type: list
+        elements: dict
+      syslog_forwarder_imfile_inputs:
+        description: >-
+          File inputs that tail file-only loggers into the daemon; each entry
+          needs a file path and a tag that becomes the program name, plus any
+          extra input parameters.
+        type: list
+        elements: dict
+        default: []
+      syslog_forwarder_imfile_work_directory:
+        description: >-
+          Working directory the file inputs use, restated in the drop-in
+          because the standalone configuration check cannot see the base
+          configuration.
+        type: path
+        default: "/var/spool/rsyslog"
+      syslog_forwarder_limit_nofile:
+        description: >-
+          Open-file limit for the syslog daemon unit, rendered as a systemd
+          drop-in only where set; unset by default.
+        type: int
+        default: null

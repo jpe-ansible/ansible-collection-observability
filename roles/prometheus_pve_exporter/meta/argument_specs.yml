@@ -1,0 +1,60 @@
+---
+# Argument specifications for the prometheus_pve_exporter role: ansible-doc
+# reads these and Ansible type-checks the role's variables when the role starts.
+argument_specs:
+  main:
+    short_description: Deploy a read-only metrics exporter for the virtualization cluster API
+    description:
+      - Deploys the exporter as a container next to the monitoring stack,
+        renders its API-token configuration, and verifies that the metrics
+        endpoint answers.
+      - The role skips deployment entirely while no API token is provisioned.
+    options:
+      prometheus_pve_exporter_image:
+        description: >-
+          Container image for the exporter that serves the virtualization
+          cluster API metrics.
+        type: str
+        default: "prompve/prometheus-pve-exporter:3.12.0"
+      prometheus_pve_exporter_container_name:
+        description: >-
+          Name of the exporter container in the compose file.
+        type: str
+        default: "pve-exporter"
+      prometheus_pve_exporter_port:
+        description: >-
+          Host port that publishes the exporter's endpoint; the post-deploy
+          health check queries this port.
+        type: int
+        default: 9221
+      prometheus_pve_exporter_data_dir:
+        description: >-
+          Directory where the role renders the exporter configuration and the
+          compose file and deploys the stack from.
+        type: path
+        default: "/opt/prometheus-pve-exporter"
+      prometheus_pve_exporter_uid:
+        description: >-
+          Numeric user id the exporter container runs as and that group-owns
+          the rendered configuration file.
+        type: str
+        default: "101"
+      prometheus_pve_exporter_token_id:
+        description: >-
+          Identity string of the read-only cluster API token, taken from the
+          secrets store with an environment fallback; the role skips deployment
+          while it is empty.
+        type: str
+        no_log: true
+      prometheus_pve_exporter_token_secret:
+        description: >-
+          Secret value of the read-only cluster API token, taken from the
+          secrets store with an environment fallback; the role skips deployment
+          while it is empty.
+        type: str
+        no_log: true
+      prometheus_pve_exporter_verify_ssl:
+        description: >-
+          Whether the exporter verifies the cluster API's TLS certificate.
+        type: bool
+        default: false

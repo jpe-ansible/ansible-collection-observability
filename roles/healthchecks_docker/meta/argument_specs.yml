@@ -1,0 +1,169 @@
+---
+# Argument specification for the healthchecks_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run the self-hosted Healthchecks deadman-switch service as a Docker container
+    description:
+      - Renders a single-container compose project that runs the self-hosted
+        Healthchecks service on a SQLite data directory, with Docker itself
+        installed by the dependency declared in the role metadata.
+      - The role generates the web framework signing key through the secrets
+        store on the first run and persists it, waits until the login page
+        answers, optionally creates an admin superuser and bootstraps an
+        idempotent ntfy notification channel for missed-check alerts.
+    options:
+      healthchecks_docker_image:
+        description: >-
+          Container image the service runs, pinned to a specific release.
+        type: str
+        default: "healthchecks/healthchecks:v5.0.3"
+
+      healthchecks_docker_container_name:
+        description: >-
+          Name the container is given, which the role also uses to run the
+          management commands inside it.
+        type: str
+        default: healthchecks
+
+      healthchecks_docker_http_port:
+        description: >-
+          Host port published to the container's HTTP port, which the role
+          waits for and verifies the login page on.
+        type: int
+        default: 8000
+
+      healthchecks_docker_data_dir:
+        description: >-
+          Directory that holds the rendered compose file, the data directory,
+          the signing-key file and the bootstrap script, and is named as the
+          project source for every compose operation, including the restart
+          handler.
+        type: path
+        default: /opt/healthchecks
+
+      healthchecks_docker_db_path:
+        description: >-
+          Path of the SQLite database inside the container, matching the data
+          directory mount.
+        type: str
+        default: /data/hc.sqlite
+
+      healthchecks_docker_allowed_hosts:
+        description: >-
+          Host names the web interface accepts requests for; the wildcard
+          default suits an internal-only deployment and should be tightened
+          when exposed beyond it.
+        type: str
+        default: "*"
+
+      healthchecks_docker_site_root:
+        description: >-
+          Base URL the web interface puts in ping links, built by the role
+          from the target's own hostname fact, the published domain and the
+          HTTP port.
+        type: str
+
+      healthchecks_docker_site_name:
+        description: >-
+          Name the web interface shows in its title and in the alert mails it
+          sends.
+        type: str
+        default: "Healthchecks (homelab)"
+
+      healthchecks_docker_email_host:
+        description: >-
+          SMTP host the alert mail is sent through, built by the role from
+          the published domain; override per inventory to use a real mail
+          server.
+        type: str
+
+      healthchecks_docker_email_port:
+        description: >-
+          TCP port of the SMTP host.
+        type: int
+        default: 1025
+
+      healthchecks_docker_email_use_tls:
+        description: >-
+          Whether the connection to the SMTP host uses TLS.
+        type: bool
+        default: false
+
+      healthchecks_docker_email_host_user:
+        description: >-
+          Username of the SMTP account, empty for a server that needs no
+          authentication.
+        type: str
+        default: ""
+
+      healthchecks_docker_email_host_password:
+        description: >-
+          Password of the SMTP account, empty for a server that needs no
+          authentication.
+        type: str
+        default: ""
+        no_log: true
+
+      healthchecks_docker_default_from_email:
+        description: >-
+          Sender address the alert mail carries.
+        type: str
+        default: "healthchecks@homelab.example.local"
+
+      healthchecks_docker_secret_key:
+        description: >-
+          Signing key of the web application, empty by default; the role then
+          generates one through the secrets store, persists it under the data
+          directory and fails when the persisted file disagrees with the
+          stored value.
+        type: str
+        default: ""
+        no_log: true
+
+      healthchecks_docker_admin_email:
+        description: >-
+          Email of the admin superuser the role creates; the creation step is
+          skipped while this or the password is empty.
+        type: str
+        default: ""
+
+      healthchecks_docker_admin_password:
+        description: >-
+          Password of the admin superuser the role creates; the creation step
+          is skipped while this or the email is empty.
+        type: str
+        default: ""
+        no_log: true
+
+      healthchecks_docker_ntfy_url:
+        description: >-
+          Address of the notification hub the channel publishes to, built by
+          the role from the shared ingress domain fact.
+        type: str
+
+      healthchecks_docker_ntfy_topic:
+        description: >-
+          Notification topic the missed-check alerts publish to.
+        type: str
+        default: observability
+
+      healthchecks_docker_ntfy_token:
+        description: >-
+          Access token for the notification hub account, empty for a hub that
+          needs no authentication.
+        type: str
+        default: ""
+        no_log: true
+
+      healthchecks_docker_ntfy_priority:
+        description: >-
+          Notification priority carried by the missed-check alerts.
+        type: int
+        default: 3
+
+      healthchecks_docker_ntfy_priority_up:
+        description: >-
+          Notification priority carried by the recovered-check alerts.
+        type: int
+        default: 3

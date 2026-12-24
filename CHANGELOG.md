@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.0...v0.10.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **node_exporter:** render the architecture without gathered facts ([#57](https://github.com/jpe-ansible/ansible-collection-observability/issues/57)) ([b20b591](https://github.com/jpe-ansible/ansible-collection-observability/commit/b20b591ebb30651c59feac6a0e5a5ad67a7a2ced))
+
 ## [0.10.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 

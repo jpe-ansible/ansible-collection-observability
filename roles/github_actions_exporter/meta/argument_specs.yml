@@ -1,0 +1,59 @@
+---
+# Argument specification for the github_actions_exporter role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run the CI runner metrics exporter as a pinned Docker container
+    description:
+      - Renders a single-container compose project that runs the
+        github-actions-runner-exporter, which provides workflow-job queue
+        histograms labelled by workflow, job, runner and runner label, plus
+        online and busy gauges for the registered runners.
+      - The role renders the root-only environment file and the compose
+        file, brings the stack up and waits until the health endpoint
+        answers; it skips deployment entirely while no token is
+        provisioned.
+    options:
+      github_actions_exporter_image:
+        description: >-
+          Container image the exporter runs, pinned to an immutable release
+          tag.
+        type: str
+        default: "ghcr.io/drumandbytes/github-actions-runner-exporter:v1.4.1"
+
+      github_actions_exporter_container_name:
+        description: >-
+          Name the exporter container is given.
+        type: str
+        default: github-actions-runner-exporter
+
+      github_actions_exporter_port:
+        description: >-
+          TCP port the exporter listens on and publishes, used for both the
+          metrics endpoint and the health check the role waits for.
+        type: int
+        default: 9222
+
+      github_actions_exporter_data_dir:
+        description: >-
+          Directory that holds the compose file and the root-only
+          environment file, and is named as the project source for every
+          compose operation, including the restart handler.
+        type: path
+        default: /opt/github-actions-runner-exporter
+
+      github_actions_exporter_org:
+        description: >-
+          Name of the CI organization whose runners and workflow jobs are
+          exported; supplied from inventory, and the role refuses to deploy
+          while a token is provisioned and this is empty.
+        type: str
+        default: ""
+
+      github_actions_exporter_token:
+        description: >-
+          Read-only API token the exporter authenticates with; the role
+          takes it from the secrets store with the environment variable as
+          the fallback, and skips deployment entirely while it is empty.
+        type: str
+        no_log: true

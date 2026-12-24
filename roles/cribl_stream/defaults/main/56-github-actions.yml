@@ -13,6 +13,9 @@ cribl_stream_github_actions_runners_org: dryvist
 cribl_stream_github_actions_api_base_url: https://api.github.com
 cribl_stream_github_actions_graphql_url: "{{ cribl_stream_github_actions_api_base_url }}/graphql"
 cribl_stream_github_actions_schedule: "3-59/10 * * * *"
+# GitHub charges five times as much for the reason of a cancelled job, so it is asked twice an hour.
+cribl_stream_github_actions_cut_schedule: "8-59/30 * * * *"
+cribl_stream_github_actions_cut_lookback_seconds: 7200
 # The runner list is one cheap request, so it is read more often than the job times.
 cribl_stream_github_actions_runner_schedule: "3-59/5 * * * *"
 # Finished runs and jobs are sent for this long, which covers one missed poll.

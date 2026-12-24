@@ -1,5 +1,5 @@
-{% for owner in cribl_stream_github_actions_owners %}
-github_actions_{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
+{% for owner, cut in cribl_stream_github_actions_owners | product([false, true]) %}
+github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
   type: collection
   workerAffinity: true
   collector:
@@ -34,6 +34,22 @@ github_actions_{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
       collectUrl: "{{ cribl_stream_github_actions_graphql_url }}"
       collectMethod: post_with_body
       collectBody: >-
+{% if cut %}
+        `{"query":"query($owner:String!,$name:String!){
+        cut:repository(owner:$owner,name:$name){
+        name owner{login}
+        defaultBranchRef{target{...History}}
+        developRef:ref(qualifiedName:\\"refs/heads/develop\\"){target{...History}}
+        pullRequests(first:{{ cribl_stream_github_actions_active_pr_page_size }},states:OPEN,
+        orderBy:{field:UPDATED_AT,direction:DESC}){nodes{commits(last:1){nodes{commit{...Suites}}}}}
+        }} fragment History on Commit{
+        history(first:{{ cribl_stream_github_actions_commit_page_size }}){nodes{...Suites}}}
+        fragment Suites on Commit{
+        checkSuites(last:{{ cribl_stream_github_actions_suite_page_size }}){nodes{
+        workflowRun{databaseId workflow{name}}
+        checkRuns(first:3,filterBy:{conclusions:[CANCELLED]}){nodes{
+        databaseId name completedAt annotations(last:3){nodes{message}}}}}}}",
+{% else %}
         `{"query":"query($owner:String!,$name:String!){
         repository(owner:$owner,name:$name){
         name owner{login}
@@ -55,6 +71,7 @@ github_actions_{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
         workflowRun{databaseId id runAttempt event createdAt updatedAt workflow{name}}
         checkRuns(first:{{ cribl_stream_github_actions_check_run_page_size }}){nodes{
         databaseId id name status conclusion startedAt completedAt}}}",
+{% endif %}
         "variables":{"owner":"{{ owner }}","name":"${name}"}}`
       collectRequestHeaders:
         - name: Accept
@@ -88,11 +105,13 @@ github_actions_{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
     connections:
       - output: splunk_hec_github_actions
         pipeline: github_actions
+{% if not cut %}
       - output: victoriametrics_rw
         pipeline: github_actions_metrics
+{% endif %}
   schedule:
     enabled: {{ cribl_stream_github_actions_enabled | lower }}
-    cronSchedule: "{{ cribl_stream_github_actions_schedule }}"
+    cronSchedule: "{{ cribl_stream_github_actions_cut_schedule if cut else cribl_stream_github_actions_schedule }}"
     timezone: UTC
     run:
       mode: run

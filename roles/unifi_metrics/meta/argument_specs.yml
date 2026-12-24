@@ -84,6 +84,13 @@ argument_specs:
           controller ships a self-signed certificate by default.
         type: bool
         default: false
+      unifi_metrics_sites:
+        description: >-
+          Sites the poller queries; the value "all" polls every site on the
+          controller.
+        type: list
+        elements: str
+        default: ["all"]
       unifi_metrics_cribl_host:
         description: >-
           Host that receives the forwarded batches, derived from the first

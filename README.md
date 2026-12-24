@@ -7,7 +7,6 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | Role | Purpose |
 | --- | --- |
 | `jacobpevans.observability.cadvisor` | cAdvisor container-metrics exporter on Docker-in-LXC/VM guests |
-| `jacobpevans.observability.cribl_docker_stack` | Deploy Cribl Edge and Stream on Docker Swarm with HA |
 | `jacobpevans.observability.cribl_stream` | cribl stream |
 | `jacobpevans.observability.github_actions_exporter` | Deploy the pinned GitHub Actions Prometheus exporter beside the metrics store, with... |
 | `jacobpevans.observability.grafana_stack` | Grafana OSS + VictoriaMetrics single-node as a single Docker-in-LXC compose stack (one... |

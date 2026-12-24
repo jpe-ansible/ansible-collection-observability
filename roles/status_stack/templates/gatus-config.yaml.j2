@@ -181,6 +181,9 @@ endpoints:
       - "[STATUS] == 200"
     alerts:
       - type: ntfy
+{% if probe.alert_description is defined %}
+        description: "{{ probe.alert_description }}"
+{% endif %}
 {% endif %}
 {% endfor %}
 {% endfor %}

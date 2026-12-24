@@ -9,6 +9,16 @@ roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:85
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:87
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:89
 roles/netmon/defaults/main.yml:dryvist-rfc1918-nondoc:90
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:166
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:168
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:170
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:172
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:173
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:174
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:175
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:177
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:179
+roles/netmon/meta/argument_specs.yml:dryvist-rfc1918-nondoc:180
 # The vendor-default management address of cable modems and Starlink dishes, documented by the
 # vendors. It is not a site address; the roles use it as the default probe target and inventories override it.
 roles/network_quality/README.md:dryvist-rfc1918-nondoc:54

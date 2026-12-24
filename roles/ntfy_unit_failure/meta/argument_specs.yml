@@ -1,0 +1,32 @@
+---
+argument_specs:
+  main:
+    short_description: Page the ntfy alert hub when a systemd unit fails
+    description: >-
+      Wires an OnFailure= drop-in for each opted-in systemd service so that any
+      unit entering a failed state publishes an alert to ntfy.
+    options:
+      ntfy_unit_failure_services:
+        description: >-
+          Names of the systemd services that get the OnFailure= hook; a role or
+          play opts in by appending its unit names to the list.
+        type: list
+        elements: str
+        default: []
+      ntfy_unit_failure_topic:
+        description: ntfy topic that the failure alert is published to.
+        type: str
+        default: keystone
+      ntfy_unit_failure_ntfy_url:
+        description: >-
+          Full ntfy URL that the failure alert unit publishes to, derived from
+          the subdomain environment variable and the alert topic.
+        type: str
+      ntfy_unit_failure_priority:
+        description: ntfy priority that the failure alert is published with.
+        type: str
+        default: high
+      ntfy_unit_failure_tags:
+        description: ntfy tags set on the failure alert.
+        type: str
+        default: warning

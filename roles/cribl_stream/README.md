@@ -253,12 +253,15 @@ describes that lifecycle.
 
 Grafana posts unified-alerting envelopes to the Stream HEC raw endpoint with
 `sourcetype=grafana:alert`. JSON Unroll emits one Splunk event per alert while
-retaining the webhook's top-level fields, and the same HEC input sends a
-compact, byte-bounded summary through `grafana_alerts_ntfy` to the existing
-`observability` ntfy hub. The hub owns the
-existing Slack and Zammad fan-out. Large notifications become numbered
-continuations; the formatter retains every alert record and source link in the
-summary.
+retaining the webhook's top-level fields, and the same HEC input sends one
+readable message per notification through `grafana_alerts_ntfy` to the existing
+`observability` ntfy hub. The hub owns the existing Slack and Zammad fan-out.
+The title of the message is the name of the alert, so the ticket bridge of the
+hub finds the ticket by it; checks that Grafana could not run share one title
+per folder. The body holds the state, the place and the summary
+of up to five alerts, the start or recovery time, the runbook link and one link
+to the alert. A notification in which every alert recovered carries the tag
+`white_check_mark`, which closes the ticket.
 
 While `cribl_stream_grafana_ntfy_cutover_verified` is false (the default), the
 ntfy leg receives canaries and Grafana alerts carrying `ntfy: "true"`; the

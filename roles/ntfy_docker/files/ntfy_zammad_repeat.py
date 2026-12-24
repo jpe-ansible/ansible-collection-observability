@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -48,6 +49,33 @@ def build_search_query(key, states=OPEN_STATES):
         escape_lucene_phrase(key),
         " OR ".join(states),
     )
+
+
+def remembered_ticket(base, token, key, record, now, zammad_call):
+    """Return the alert's ticket read directly by the id stored in its repeat record."""
+    ticket_id = record.get("ticket_id")
+    if ticket_id is None:
+        return None
+    try:
+        ticket = zammad_call(base, token, "tickets/%s?expand=true" % ticket_id)
+    except urllib.error.HTTPError as exc:
+        # Only a missing ticket is a miss. Any other error propagates: the
+        # caller spools the message and replays it later.
+        if exc.code == 404:
+            return None
+        raise
+    if not isinstance(ticket, dict) or ticket.get("id") is None:
+        return None
+    if _ticket_key(ticket) != key:
+        return None
+
+    state = ticket_state_name(ticket)
+    if state == "closed":
+        return ticket if closed_within_reopen_window(ticket, now) else None
+    if state == "merged":
+        return None
+    # A pending ticket is still this alert's open ticket.
+    return ticket
 
 
 def find_ticket(base, token, key, zammad_call):
@@ -204,12 +232,13 @@ def save_repeat_state(state_dir, state, key, record):
             os.remove(temp_path)
 
 
-def remember_article(state_dir, records, key, current_state, now):
+def remember_article(state_dir, records, key, current_state, now, ticket_id=None):
     save_repeat_state(state_dir, records, key, {
         "state": current_state,
         "last_article_at": now,
         "suppressed_count": 0,
         "suppressed_since": None,
+        "ticket_id": ticket_id,
     })
 
 
@@ -251,7 +280,7 @@ def handle_existing(
                 ),
             }, method="PUT",
         )
-        remember_article(state_dir, records, key, current_state, now)
+        remember_article(state_dir, records, key, current_state, now, existing["id"])
         return True
 
     if is_resolved(tags):
@@ -268,7 +297,7 @@ def handle_existing(
                 zammad_base, zammad_token, "tickets/%s" % existing["id"],
                 payload=payload, method="PUT",
             )
-            remember_article(state_dir, records, key, current_state, now)
+            remember_article(state_dir, records, key, current_state, now, existing["id"])
         return True
 
     if existing:
@@ -284,7 +313,7 @@ def handle_existing(
                 record.get("suppressed_count", 0), record.get("suppressed_since"),
             )}, method="PUT",
         )
-        remember_article(state_dir, records, key, current_state, now)
+        remember_article(state_dir, records, key, current_state, now, existing["id"])
         return True
 
     return False

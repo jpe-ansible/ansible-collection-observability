@@ -1,6 +1,6 @@
 # Grafana HEC events keep their full independent Splunk copy. This pipeline
-# renders a readable ntfy hub message and unrolls bounded continuations so the
-# existing hub can fan them out to Slack and Zammad without JSON attachments.
+# renders one readable ntfy hub message per notification, so the hub can fan it
+# out to Slack and Zammad.
 ---
 output: default
 streamtags: []
@@ -34,198 +34,94 @@ functions:
     disabled: false
     conf:
       code: |
-        try {
-        const byteLength = (value) => {
-          const encoded = C.Encode.base64(String(value));
-          const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
-          return (encoded.length / 4) * 3 - padding;
-        };
-        const escapeSlack = (value) => String(value)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/[\\_*~`]/g, '\\$&')
-          .replace(/[\u0000-\u001f\u007f]/g, (char) => {
-            if (char === '\n') return '\\n';
-            if (char === '\r') return '\\r';
-            if (char === '\t') return '\\t';
-            return '';
-          });
-        const boundedText = (value, maxBytes) => {
-          const escaped = escapeSlack(value);
-          if (byteLength(escaped) <= maxBytes) return escaped;
-          const suffix = '… [shortened; full event link below]';
-          let prefix = '';
-          for (const char of Array.from(escaped)) {
-            if (byteLength(prefix + char + suffix) > maxBytes) break;
-            prefix += char;
-          }
-          return prefix + suffix;
-        };
-        const splunkSearchUrl = "{{ cribl_stream_alerts_splunk_search_url }}";
-        const entityKeys = [
-          'instance', 'job', 'mountpoint', 'path', 'api_key_alias',
-          'requested_model', 'stream', 'host', 'node', 'service',
-        ];
-        const sourceLinks = (alert) => {
-          const annotations = alert.annotations || {};
-          return [
-            ['source', alert.generatorURL],
-            ['dashboard', alert.dashboardURL],
-            ['panel', alert.panelURL],
-            ['silence', alert.silenceURL],
-            ['runbook', annotations.runbook_url],
-          ].filter((item) => typeof item[1] === 'string' && /^https?:\/\//i.test(item[1]));
-        };
-        const entitiesText = (labels) => entityKeys.filter((key) => labels[key] !== undefined && labels[key] !== null)
-          .map((key) => key + '=' + boundedText(labels[key], 64))
-          .join(', ');
-        const valuesText = (alert) => {
-          if (alert.valueString !== undefined && alert.valueString !== null && alert.valueString !== '') {
-            return boundedText(alert.valueString, 160);
-          }
-          const values = alert.values && typeof alert.values === 'object' ? alert.values : {};
-          const valueKeys = Object.keys(values).sort();
-          const parts = valueKeys.slice(0, 5).map((key) => {
-            const item = values[key];
-            const value = item && typeof item === 'object' && 'value' in item ? item.value : item;
-            return boundedText(key, 20) + '=' +
-              (value === null || value === undefined ? 'null' : boundedText(value, 48));
-          });
-          if (valueKeys.length > 5) parts.push('+' + (valueKeys.length - 5) + ' more; see full event');
-          return parts.length > 0 ? parts.join(', ') : '(not provided)';
-        };
-        let parsed;
-        try {
-          parsed = JSON.parse(__e._raw);
-        } catch (err) {
-          parsed = null;
-        }
-
-        const valid = parsed && Array.isArray(parsed.alerts);
-        const alerts = valid ? parsed.alerts : [];
-        const status = valid
-          ? String(parsed.status || (alerts[0] && alerts[0].status) || 'unknown').toUpperCase()
-          : 'INVALID';
-        const records = [];
-        if (!valid) {
-          records.push('Notification: state=INVALID; alert_count=0\n' +
-            'Grafana alert payload could not be parsed; retained event search: ' + splunkSearchUrl);
-        } else if (alerts.length === 0) {
-          const reason = parsed.message || parsed.title || '(no reason supplied)';
-          records.push('Notification: state=' + boundedText(status, 80) + '; alert_count=0\n' +
-            'No alert instances; reason=' + boundedText(reason, 300) + '\n' +
-            'Full event search: ' + splunkSearchUrl);
-        } else {
-          for (let index = 0; index < alerts.length; index += 1) {
-            const alert = alerts[index];
-            if (!alert || typeof alert !== 'object' || Array.isArray(alert)) {
-              records.push('[UNKNOWN] severity=unknown alert=malformed alert entry ' +
-                (index + 1) + '\nFull event search: ' + splunkSearchUrl);
-              continue;
-            }
-            const labels = alert.labels || {};
-            const annotations = alert.annotations || {};
-            const severity = String(labels.severity || 'unknown').toLowerCase();
-            const alertStatus = String(alert.status || parsed.status || 'unknown').toUpperCase();
-            const lines = [
-              '[' + boundedText(alertStatus, 32) + '] severity=' + boundedText(severity, 32) +
-                ' alert=' + boundedText(labels.alertname || 'unnamed', 100),
-            ];
-            const entities = entitiesText(labels);
-            if (entities) lines.push('Entity: ' + entities);
-            lines.push('Value: ' + valuesText(alert));
-            const reason = annotations.grafana_state_reason || annotations.description ||
-              annotations.reason || annotations.summary;
-            lines.push('Reason: ' + boundedText(reason || '(not provided)', 300));
-            lines.push('Summary: ' + boundedText(annotations.summary || '(not provided)', 450));
-            const links = sourceLinks(alert);
-            if (links.length > 0) {
-              for (const link of links) {
-                lines.push('Evidence (' + link[0] + '): `' + boundedText(link[1], 180) + '`');
+          try {
+            const search = "{{ cribl_stream_alerts_splunk_search_url }}";
+            const clean = (value, max) => {
+              const chars = Array.from(String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim())
+                .map((char) => char.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'));
+              if (chars.join('').length <= max) return chars.join('');
+              let text = '';
+              for (const char of chars) {
+                if (text.length + char.length >= max) break;
+                text += char;
               }
-            } else {
-              lines.push('Evidence: no source URL in this alert.');
-            }
-            lines.push('Full event search: ' + splunkSearchUrl);
-            records.push(lines.join('\n'));
-          }
-        }
+              return text + '…';
+            };
+            const short = (value) => {
+              const size = Math.abs(value);
+              if (size < 10) return String(Math.round(value * 10) / 10);
+              if (size < 1000) return String(Math.round(value));
+              const step = Math.min(4, Math.floor(Math.log10(size) / 3));
+              return Number((value / Math.pow(1000, step)).toPrecision(2)) + ['', 'k', 'm', 'b', 't'][step];
+            };
+            const clock = (time) => new Date(time).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+            const times = (list, field) => list.map((alert) => Date.parse(alert[field])).filter(Number.isFinite);
 
-        const maxMessageBytes = 3500;
-        const contentBudget = 3300;
-        const chunks = [];
-        let chunkRecords = [];
-        let chunkBytes = 0;
-        for (const record of records) {
-          const recordBytes = byteLength(record);
-          if (recordBytes > contentBudget) {
-            throw new Error('A compact Grafana alert record exceeds the notification byte budget');
-          }
-          const separatorBytes = chunkRecords.length > 0 ? 2 : 0;
-          if (chunkBytes + separatorBytes + recordBytes > contentBudget) {
-            chunks.push(chunkRecords.join('\n\n'));
-            chunkRecords = [];
-            chunkBytes = 0;
-          }
-          chunkRecords.push(record);
-          chunkBytes += (chunkRecords.length > 1 ? 2 : 0) + recordBytes;
-        }
-        if (chunkRecords.length > 0 || chunks.length === 0) chunks.push(chunkRecords.join('\n\n'));
+            const payload = JSON.parse(__e._raw);
+            const alerts = payload.alerts.filter((alert) => alert && typeof alert === 'object');
+            const unread = payload.alerts.length - alerts.length;
+            const isResolved = (alert) => String(alert.status || payload.status).toLowerCase() === 'resolved';
+            const firing = alerts.filter((alert) => !isResolved(alert));
+            const recovered = alerts.filter(isResolved);
+            const resolved = firing.length === 0 && unread === 0;
+            const shown = firing.length > 0 ? firing : recovered;
+            const labels = shown[0].labels || {};
 
-        const conservative = !valid || alerts.some((alert) => {
-          if (!alert || typeof alert !== 'object' || Array.isArray(alert)) return true;
-          const severity = String((alert.labels || {}).severity || 'unknown').toLowerCase();
-          return severity !== 'warning' && severity !== 'info';
-        });
-        const links = [];
-        for (const alert of alerts) {
-          if (alert && typeof alert === 'object' && !Array.isArray(alert)) {
-            for (const link of sourceLinks(alert)) links.push(link);
+            // Grafana names these two itself when a rule cannot be evaluated; the rule's own text is empty then.
+            const failedCheck = labels.alertname === 'DatasourceError' ? 'Grafana check failed'
+              : labels.alertname === 'DatasourceNoData' ? 'Grafana check without data' : '';
+            const places = ['rulename', 'guest', 'nodename', 'instance', 'host', 'node', 'service', 'job', 'mountpoint', 'path',
+              'accelerator', 'api_key_alias', 'requested_model', 'stream'];
+            const where = (alert) => places.map((name) => (alert.labels || {})[name])
+              .filter((value, index, all) => value && all.indexOf(value) === index)
+              .slice(0, 3).map((value) => clean(value, 60)).join(', ');
+            const line = (alert) => {
+              const notes = alert.annotations || {};
+              const text = failedCheck || resolved ? '' : clean(notes.summary || notes.description, 200);
+              const value = (alert.values || {}).A;
+              const amount = text && !/\d/.test(text) && typeof value === 'number' ? ' (' + short(value) + ')' : '';
+              return [where(alert), text].filter(Boolean).join(': ') + amount;
+            };
+
+            const levels = shown.map((alert) => String((alert.labels || {}).severity || 'unknown').toLowerCase());
+            const severity = levels.find((level) => level !== 'warning' && level !== 'info') ||
+              (levels.includes('warning') ? 'warning' : 'info');
+            const since = times(firing, 'startsAt');
+            const until = times(recovered, 'endsAt');
+            const head = resolved
+              ? '🟢 recovered' + (until.length > 0 ? ' at ' + clock(Math.max(...until)) : '')
+              : '🔴 ' + firing.length + ' firing' + (recovered.length > 0 ? ', ' + recovered.length + ' recovered' : '') +
+                ', ' + clean(severity, 20) + (since.length > 0 ? ', since ' + clock(Math.min(...since)) : '');
+            // Five lines of at most 390 characters stay below the hub's message limit.
+            const lines = shown.slice(0, 5).map(line).filter(Boolean).map((text) => '• ' + text);
+            if (shown.length > 5) lines.push('+' + (shown.length - 5) + ' more');
+            if (unread > 0) lines.push(unread + ' entries could not be read');
+            const isLink = (url) => typeof url === 'string' && /^https?:\/\//i.test(url);
+            const runbook = (shown[0].annotations || {}).runbook_url;
+            if (!resolved && isLink(runbook)) lines.push('What to do: ' + clean(runbook, 300));
+            // The Slack fan-out cuts a link after 120 characters.
+            const link = [shown[0].panelURL, shown[0].dashboardURL, shown[0].generatorURL]
+              .find((url) => isLink(url) && url.length <= 120);
+
+            Object.assign(__e, {
+              // The ticket bridge finds the ticket by this title, so it holds nothing that changes. Grafana sends the
+              // failed checks of each folder on their own, so the folder keeps their tickets apart.
+              title: failedCheck ? failedCheck + (labels.grafana_folder ? ' in ' + clean(labels.grafana_folder, 100) : '')
+                : clean(labels.alertname || payload.title || 'Grafana alert', 140),
+              message: [head].concat(lines).join('\n'),
+              priority: resolved || severity === 'warning' || severity === 'info' ? 3 : 4,
+              // The ticket bridge closes the ticket on the first tag.
+              tags: resolved ? ['white_check_mark'] : [severity === 'info' ? 'information_source' : 'warning'],
+              click: link || search,
+            });
+          } catch (err) {
+            const search = "{{ cribl_stream_alerts_splunk_search_url }}";
+            Object.assign(__e, {
+              title: 'Grafana alert could not be read',
+              message: 'The stored event has the details.',
+              priority: 4,
+              tags: ['warning'],
+              click: search,
+            });
           }
-        }
-        __e.ntfy_parts = chunks.map((body, index) => {
-          const message = 'Grafana alert report (part ' + (index + 1) + '/' + chunks.length + ')\n' + body;
-          const title = 'Grafana alerts';
-          if (byteLength(message) + byteLength(title) > maxMessageBytes) {
-            throw new Error('Grafana alert continuation exceeds the notification byte budget');
-          }
-          return {
-            title,
-            message,
-            priority: conservative ? 4 : 3,
-            tags: conservative ? ['warning'] : ['information_source'],
-            click: splunkSearchUrl,
-          };
-        });
-        } catch (err) {
-          const fallbackUrl = "{{ cribl_stream_alerts_splunk_search_url }}";
-          __e.ntfy_parts = [{
-            title: 'Grafana alerts',
-            message: 'Grafana alert formatter failed; inspect the retained full event: ' + fallbackUrl,
-            priority: 4,
-            tags: ['warning'],
-            click: fallbackUrl,
-          }];
-        }
-  - id: unroll
-    filter: >-
-      sourcetype === 'grafana:alert:canary' ||
-      {{ "sourcetype === 'grafana:alert'" if cribl_stream_grafana_ntfy_cutover_verified | bool
-         else "(sourcetype === 'grafana:alert' && github_actions_ntfy)" }}
-    disabled: false
-    conf:
-      srcExpr: ntfy_parts
-      dstField: ntfy_part
-  - id: code
-    filter: >-
-      sourcetype === 'grafana:alert:canary' ||
-      {{ "sourcetype === 'grafana:alert'" if cribl_stream_grafana_ntfy_cutover_verified | bool
-         else "(sourcetype === 'grafana:alert' && github_actions_ntfy)" }}
-    disabled: false
-    conf:
-      code: |
-        if (__e.ntfy_part) Object.assign(__e, __e.ntfy_part);
-        delete __e.github_actions_ntfy;
-        delete __e.ntfy_part;
-        delete __e.ntfy_parts;
+          delete __e.github_actions_ntfy;

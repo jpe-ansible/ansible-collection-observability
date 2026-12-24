@@ -1,0 +1,232 @@
+---
+# Argument specification for the netmon role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run per-WAN network-diagnosis probes as a Docker Compose stack
+    description:
+      - Renders a compose project that runs one Telegraf agent per prober,
+        executing native active probes (ping, DNS query and HTTP response)
+        on every uplink kind, and ships the results in event-collector
+        format to the edge collector, which stamps them into the netmon
+        index.
+      - Per-uplink device telemetry is selected by the uplink kind, where
+        cable probers poll the DOCSIS cable modem over SNMP, satellite
+        probers run a satellite-dish exporter sidecar that the agent
+        scrapes, and generic probers run the active probes only; a
+        separately deployed speed-test exporter can be folded into the
+        stream.
+    options:
+      netmon_telegraf_image:
+        description: >-
+          Container image the prober agent runs, pinned to a specific
+          release.
+        type: str
+        default: "telegraf:1.41.0-alpine"
+
+      netmon_telegraf_container_name:
+        description: >-
+          Name the prober agent container is given; the running check and
+          the failure diagnostics filter on it.
+        type: str
+        default: telegraf
+
+      netmon_starlink_exporter_image:
+        description: >-
+          Container image the off-the-shelf satellite-dish exporter
+          sidecar runs, deployed only on satellite probers.
+        type: str
+        default: "ghcr.io/danopstech/starlink_exporter:v0.0.5"
+
+      netmon_starlink_exporter_container_name:
+        description: >-
+          Name the satellite-dish exporter sidecar container is given.
+        type: str
+        default: starlink-exporter
+
+      netmon_data_dir:
+        description: >-
+          Directory that holds the rendered agent configuration and the
+          compose file, and is named as the project source for every
+          compose operation, including the restart handler.
+        type: path
+        default: /opt/netmon
+
+      netmon_telegraf_interval:
+        description: >-
+          Collection and flush interval the prober agent runs at, an
+          exception to the slower baseline for the latency probes.
+        type: str
+        default: "10s"
+
+      netmon_docker_storage_driver:
+        description: >-
+          Docker storage driver pinned through the shared
+          daemon-configuration renderer declared in the role metadata;
+          fuse-overlayfs is required for Docker on a ZFS-backed system
+          container and the nested test setup overrides it to vfs.
+        type: str
+        default: fuse-overlayfs
+
+      netmon_telegraf_network_mode:
+        description: >-
+          Network mode of the agent container; host is required so the
+          probes egress the container host's uplink and the native ping
+          method can open raw sockets, while the nested test setup
+          overrides it to bridge.
+        type: str
+        default: host
+
+      netmon_telegraf_cap_add:
+        description: >-
+          Linux capabilities added to the agent container; NET_RAW lets
+          the native ping method open raw sockets.
+        type: list
+        elements: str
+        default:
+          - NET_RAW
+          - NET_ADMIN
+
+      netmon_uplink_kind:
+        description: >-
+          Uplink kind of this prober, which selects the device-telemetry
+          inputs (cable, satellite, lte or generic); the role derives it
+          from the prober's inventory hostname and host variables override
+          it for probers whose name does not encode the uplink.
+        type: str
+
+      netmon_ping_targets:
+        description: >-
+          Addresses the ping probe measures latency, loss and jitter
+          against.
+        type: list
+        elements: str
+        default:
+          - "1.1.1.1"
+          - "8.8.8.8"
+          - "9.9.9.9"
+
+      netmon_dns_servers:
+        description: >-
+          DNS servers the DNS-resolution probe queries.
+        type: list
+        elements: str
+        default:
+          - "1.1.1.1"
+          - "8.8.8.8"
+
+      netmon_dns_domains:
+        description: >-
+          Domain names the DNS-resolution probe resolves to measure lookup
+          round-trip times.
+        type: list
+        elements: str
+        default:
+          - "example.com"
+
+      netmon_http_targets:
+        description: >-
+          URLs the HTTP-response probe fetches to measure response times.
+        type: list
+        elements: str
+        default:
+          - "https://1.1.1.1"
+          - "https://www.google.com"
+
+      netmon_docsis_modem_host:
+        description: >-
+          Address of the cable-modem SNMP agent polled for DOCSIS channel
+          telemetry on cable probers; the deploying repository sets the
+          value.
+        type: str
+
+      netmon_docsis_snmp_version:
+        description: >-
+          SNMP protocol version used to poll the modem.
+        type: int
+        default: 2
+
+      netmon_docsis_snmp_community:
+        description: >-
+          Community string the SNMP poll authenticates with; the role
+          takes it from the environment and falls back to the read-only
+          public value.
+        type: str
+        no_log: true
+
+      netmon_docsis_snmp_tables:
+        description: >-
+          DOCSIS channel and status tables polled from the modem; each
+          entry names a table, gives its base object identifier and lists
+          the fields to read, tuned to the modem's supported MIB.
+        type: list
+        elements: dict
+        default:
+          - name: "docsis_downstream"
+            oid: "1.3.6.1.2.1.10.127.1.1.1"
+            fields:
+              - { name: "power_tenthdbmv", oid: "1.3.6.1.2.1.10.127.1.1.1.1.6" }
+          - name: "docsis_signal_quality"
+            oid: "1.3.6.1.2.1.10.127.1.1.4"
+            fields:
+              - { name: "snr_tenthdb", oid: "1.3.6.1.2.1.10.127.1.1.4.1.5" }
+              - { name: "unerroreds", oid: "1.3.6.1.2.1.10.127.1.1.4.1.6" }
+              - { name: "correcteds", oid: "1.3.6.1.2.1.10.127.1.1.4.1.7" }
+              - { name: "uncorrectables", oid: "1.3.6.1.2.1.10.127.1.1.4.1.8" }
+          - name: "docsis_cm_status"
+            oid: "1.3.6.1.2.1.10.127.1.2.4"
+            fields:
+              - { name: "t3_timeouts", oid: "1.3.6.1.2.1.10.127.1.2.4.1.10" }
+              - { name: "t4_timeouts", oid: "1.3.6.1.2.1.10.127.1.2.4.1.11" }
+
+      netmon_starlink_dish_address:
+        description: >-
+          Address of the satellite-dish gRPC endpoint the exporter sidecar
+          reads telemetry from; the deploying repository sets the value.
+        type: str
+
+      netmon_starlink_exporter_port:
+        description: >-
+          TCP port the satellite-dish exporter sidecar listens on and the
+          agent scrapes, taken from the published inventory's
+          service-ports constant with the exporter's default port as the
+          fallback.
+        type: int
+
+      netmon_starlink_exporter_args:
+        description: >-
+          Command-line arguments passed to the satellite-dish exporter
+          sidecar; the role builds them from the exporter listen port and
+          the dish gRPC endpoint.
+        type: list
+        elements: str
+
+      netmon_speedtest_exporter_url:
+        description: >-
+          Metrics URL of a separately deployed speed-test exporter; when
+          set the role folds its throughput measurements into the prober
+          stream, and empty skips it.
+        type: str
+        default: ""
+
+      netmon_cribl_host:
+        description: >-
+          Address of the edge collector the metrics ship to; the role
+          derives it from the first member of the edge-collector inventory
+          group and leaves it empty when that group has no members.
+        type: str
+
+      netmon_hec_url:
+        description: >-
+          Event-collector endpoint the agent posts its metric batches to;
+          the role builds it from the edge-collector host and the shared
+          event-collector input port, which defaults to 8088.
+        type: str
+
+      netmon_hec_token:
+        description: >-
+          Optional token that authenticates the push to the event
+          collector, taken from the environment; empty means
+          unauthenticated pushes.
+        type: str
+        no_log: true

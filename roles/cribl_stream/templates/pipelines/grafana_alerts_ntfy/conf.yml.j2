@@ -37,9 +37,15 @@ functions:
           try {
             const search = "{{ cribl_stream_alerts_splunk_search_url }}";
             const clean = (value, max) => {
-              const chars = Array.from(String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim());
-              return (chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join(''))
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const chars = Array.from(String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim())
+                .map((char) => char.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'));
+              if (chars.join('').length <= max) return chars.join('');
+              let text = '';
+              for (const char of chars) {
+                if (text.length + char.length >= max) break;
+                text += char;
+              }
+              return text + '…';
             };
             const short = (value) => {
               const size = Math.abs(value);
@@ -62,10 +68,8 @@ functions:
             const labels = shown[0].labels || {};
 
             // Grafana names these two itself when a rule cannot be evaluated; the rule's own text is empty then.
-            const failedCheck = {
-              DatasourceError: 'Grafana check failed',
-              DatasourceNoData: 'Grafana check without data',
-            }[labels.alertname];
+            const failedCheck = labels.alertname === 'DatasourceError' ? 'Grafana check failed'
+              : labels.alertname === 'DatasourceNoData' ? 'Grafana check without data' : '';
             const places = ['rulename', 'guest', 'nodename', 'instance', 'host', 'node', 'service', 'job', 'mountpoint', 'path',
               'accelerator', 'api_key_alias', 'requested_model', 'stream'];
             const where = (alert) => places.map((name) => (alert.labels || {})[name])
@@ -79,7 +83,9 @@ functions:
               return [where(alert), text].filter(Boolean).join(': ') + amount;
             };
 
-            const severity = String(labels.severity || 'unknown').toLowerCase();
+            const levels = shown.map((alert) => String((alert.labels || {}).severity || 'unknown').toLowerCase());
+            const severity = levels.find((level) => level !== 'warning' && level !== 'info') ||
+              (levels.includes('warning') ? 'warning' : 'info');
             const since = times(firing, 'startsAt');
             const until = times(recovered, 'endsAt');
             const head = resolved
@@ -98,8 +104,10 @@ functions:
               .find((url) => isLink(url) && url.length <= 120);
 
             Object.assign(__e, {
-              // The ticket bridge finds the ticket by this title, so it holds nothing that changes.
-              title: failedCheck || clean(labels.alertname || payload.title || 'Grafana alert', 140),
+              // The ticket bridge finds the ticket by this title, so it holds nothing that changes. Grafana sends the
+              // failed checks of each folder on their own, so the folder keeps their tickets apart.
+              title: failedCheck ? failedCheck + (labels.grafana_folder ? ' in ' + clean(labels.grafana_folder, 100) : '')
+                : clean(labels.alertname || payload.title || 'Grafana alert', 140),
               message: [head].concat(lines).join('\n'),
               priority: resolved || severity === 'warning' || severity === 'info' ? 3 : 4,
               // The ticket bridge closes the ticket on the first tag.

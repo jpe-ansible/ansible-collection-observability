@@ -257,7 +257,8 @@ retaining the webhook's top-level fields, and the same HEC input sends one
 readable message per notification through `grafana_alerts_ntfy` to the existing
 `observability` ntfy hub. The hub owns the existing Slack and Zammad fan-out.
 The title of the message is the name of the alert, so the ticket bridge of the
-hub finds the ticket by it. The body holds the state, the place and the summary
+hub finds the ticket by it; checks that Grafana could not run share one title
+per folder. The body holds the state, the place and the summary
 of up to five alerts, the start or recovery time, the runbook link and one link
 to the alert. A notification in which every alert recovered carries the tag
 `white_check_mark`, which closes the ticket.

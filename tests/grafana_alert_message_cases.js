@@ -42,10 +42,10 @@ assert.ok(mixed.message.includes('• a:9100, /tank: Full in 3 days &amp; &lt; 1
 assert.ok(mixed.message.includes('+1 more\nWhat to do: https://docs.example.test/disk'));
 
 const failed = run({ status: 'firing', alerts: [alert({
-  labels: { alertname: 'DatasourceError', rulename: 'Fallback rate high', ref_id: 'A' },
+  labels: { alertname: 'DatasourceError', grafana_folder: 'Router', rulename: 'Fallback rate high', ref_id: 'A' },
   annotations: { summary: 'Model group [no value] fallback rate [no value]/s' },
 })] });
-assert.equal(failed.title, 'Grafana check failed');
+assert.equal(failed.title, 'Grafana check failed in Router');
 assert.ok(failed.message.endsWith('• Fallback rate high'));
 
 const long = run({ alerts: [alert({
@@ -53,6 +53,13 @@ const long = run({ alerts: [alert({
 })] });
 assert.ok(long.message.length < 280 && long.message.endsWith('… (2)'));
 assert.equal(long.click, 'https://logs.example.test/search');
+
+const symbols = run({ alerts: [alert({ annotations: { summary: '&'.repeat(200) } })] });
+assert.ok(symbols.message.length < 280 && symbols.message.includes('&amp;…'));
+
+const levels = run({ alerts: [alert(), alert({ labels: { alertname: 'Spend above 50 cents', severity: 'critical' } })] });
+assert.equal(levels.priority, 4);
+assert.ok(levels.message.startsWith('🔴 2 firing, critical'));
 
 for (const bad of ['not json', '{}', { alerts: [] }, { alerts: [null] }]) {
   const event = run(bad);

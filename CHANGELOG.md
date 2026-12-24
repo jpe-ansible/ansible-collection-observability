@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.2...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* **cribl_stream:** keep the home alarm, availability and power metrics for Splunk ([#65](https://github.com/jpe-ansible/ansible-collection-observability/issues/65)) ([8c49152](https://github.com/jpe-ansible/ansible-collection-observability/commit/8c49152d4afc9ce1848f03161b458cbd0e713891))
+
 ## [0.10.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.1...v0.10.2) (2026-12-24)
 
 

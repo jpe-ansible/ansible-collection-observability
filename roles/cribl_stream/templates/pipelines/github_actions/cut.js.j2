@@ -12,8 +12,9 @@
           }
           for (const commit of cutCommits) {
             for (const suite of suitesFor(commit)) {
-              for (const job of (suite.workflowRun && suite.checkRuns.nodes) || []) {
-                const message = job.annotations.nodes.map(note => note.message).find(text => reason.test(text));
+              for (const job of (suite.workflowRun && suite.checkRuns && suite.checkRuns.nodes) || []) {
+                const notes = (job.annotations && job.annotations.nodes) || [];
+                const message = notes.map(note => note.message).find(text => reason.test(text));
                 if (!message || seenJobs.has(job.databaseId) || Date.parse(job.completedAt) < oldest) continue;
                 seenJobs.add(job.databaseId);
                 eventRows.push({

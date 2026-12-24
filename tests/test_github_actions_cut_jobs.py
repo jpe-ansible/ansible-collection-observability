@@ -45,6 +45,8 @@ def test_only_a_job_that_its_limit_ended_is_sent():
     limit = "The job has exceeded the maximum execution time of 10m0s"
     commit = {"checkSuites": {"nodes": [
         {"workflowRun": None, "checkRuns": {"nodes": []}},
+        {"workflowRun": {"databaseId": 4, "workflow": {"name": "CI"}}, "checkRuns": {"nodes": [
+            job(4, limit, 1) | {"annotations": None}]}},
         {"workflowRun": {"databaseId": 5, "workflow": {"name": "CI"}}, "checkRuns": {"nodes": [
             job(1, limit, 1), job(2, "Canceling since a higher priority waiting request exists", 1), job(3, limit, 9)]}},
     ]}}

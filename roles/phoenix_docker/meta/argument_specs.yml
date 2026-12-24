@@ -1,0 +1,69 @@
+---
+# Argument specification for the phoenix_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run Arize Phoenix with Postgres in Docker Compose
+    description:
+      - >-
+        Runs Phoenix, its Postgres database and a Postgres exporter, and dumps the database before a change.
+      - >-
+        Creates the signing secret in the secret store on the first run and keeps a stored value.
+      - >-
+        Published ports come from the `tofu_data` fact of localhost, public names from `ingress_domain`.
+    options:
+      phoenix_docker_image:
+        description: >-
+          Phoenix image with an exact release tag.
+        type: str
+
+      phoenix_docker_data_dir:
+        description: >-
+          Directory of the compose file, the database and its dumps.
+        type: path
+        default: /opt/phoenix
+
+      phoenix_docker_predump_enabled:
+        description: >-
+          Dump the database before a change.
+        type: bool
+        default: true
+
+      phoenix_docker_retention_days:
+        description: >-
+          Days to keep a trace; 0 keeps every trace.
+        type: int
+        default: 0
+
+      phoenix_docker_hostname:
+        description: >-
+          Public name of the web interface, `phoenix` in the ingress domain by default.
+        type: str
+
+      phoenix_docker_postgres_password:
+        description: >-
+          Password of the database user.
+        type: str
+        required: true
+        no_log: true
+
+      phoenix_docker_admin_secret:
+        description: >-
+          Bearer value of the system user.
+        type: str
+        required: true
+        no_log: true
+
+      phoenix_docker_default_admin_initial_password:
+        description: >-
+          First password of the built-in admin, read on the first start only.
+        type: str
+        required: true
+        no_log: true
+
+      phoenix_docker_oidc_client_secret:
+        description: >-
+          Client secret of the single sign-on. Empty turns single sign-on off.
+        type: str
+        default: ""
+        no_log: true

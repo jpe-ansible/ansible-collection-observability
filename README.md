@@ -7,16 +7,19 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | Role | Purpose |
 | --- | --- |
 | `jacobpevans.observability.cadvisor` | cAdvisor container-metrics exporter on Docker-in-LXC/VM guests |
+| `jacobpevans.observability.clickhouse_docker` | Dedicated ClickHouse server with read-only users, conversation tables and a trace metrics collector |
 | `jacobpevans.observability.cribl_docker_stack` | Deploy Cribl Edge and Stream on Docker Swarm with HA |
 | `jacobpevans.observability.cribl_stream` | cribl stream |
 | `jacobpevans.observability.github_actions_exporter` | Deploy the pinned GitHub Actions Prometheus exporter beside the metrics store, with... |
 | `jacobpevans.observability.grafana_stack` | Grafana OSS + VictoriaMetrics single-node as a single Docker-in-LXC compose stack (one... |
 | `jacobpevans.observability.healthchecks_docker` | Self-hosted Healthchecks on an LXC container via Docker Compose |
+| `jacobpevans.observability.langfuse_docker` | Langfuse with Postgres, Redis and ClickHouse in Docker Compose |
 | `jacobpevans.observability.netmon` | Per-WAN network-diagnosis prober |
 | `jacobpevans.observability.network_quality` | Network-quality probing via smokeping_prober (ICMP latency-distribution histograms,... |
 | `jacobpevans.observability.node_exporter` | Install prometheus node_exporter as a pinned-version systemd service on every guest |
 | `jacobpevans.observability.ntfy_docker` | ntfy push server with its bridges to chat and to the ticket system |
 | `jacobpevans.observability.ntfy_unit_failure` | Reusable OnFailure=ntfy-unit-failure@%n.service alert hook for any systemd unit |
+| `jacobpevans.observability.phoenix_docker` | Arize Phoenix with Postgres in Docker Compose |
 | `jacobpevans.observability.prometheus_pve_exporter` | prometheus-pve-exporter (Docker-in-LXC), co-located with prometheus_stack |
 | `jacobpevans.observability.prometheus_stack` | Prometheus + blackbox_exporter as a single Docker-in-LXC compose stack (one project,... |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |

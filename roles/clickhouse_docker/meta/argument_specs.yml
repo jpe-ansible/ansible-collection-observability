@@ -1,0 +1,93 @@
+---
+# Argument specification for the clickhouse_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run a dedicated ClickHouse server with Docker Compose
+    description:
+      - >-
+        Runs ClickHouse with the default user locked, an application user, read-only users and an
+        insert-only user.
+      - >-
+        Creates one table per source of model conversations, two views for a wall display, and a
+        collector that derives metrics from traces.
+      - >-
+        Published ports come from the `tofu_data` fact of localhost, the server's own name from
+        `container_ip`.
+    options:
+      clickhouse_docker_version:
+        description: >-
+          Release line to run. Its last upgrade hop must be the same line.
+        type: str
+        default: "25.12"
+
+      clickhouse_docker_data_dir:
+        description: >-
+          Directory of the compose file and the configuration.
+        type: path
+        default: /opt/clickhouse
+
+      clickhouse_docker_database:
+        description: >-
+          Database of the application user.
+        type: str
+        default: default
+
+      clickhouse_docker_app_user:
+        description: >-
+          Name of the application user.
+        type: str
+        default: langfuse
+
+      clickhouse_docker_llm_tables:
+        description: >-
+          Tables of the conversation database, one per source.
+        type: list
+        elements: str
+
+      clickhouse_docker_system_log_ttl_days:
+        description: >-
+          Days to keep ClickHouse's own log tables.
+        type: int
+        default: 30
+
+      clickhouse_docker_otelcol_enabled:
+        description: >-
+          Run the collector that derives metrics from traces.
+        type: bool
+        default: true
+
+      clickhouse_docker_app_password:
+        description: >-
+          Password of the application user.
+        type: str
+        required: true
+        no_log: true
+
+      clickhouse_docker_grafana_password:
+        description: >-
+          Password of the read-only user for Grafana.
+        type: str
+        required: true
+        no_log: true
+
+      clickhouse_docker_hyperdx_password:
+        description: >-
+          Password of the read-only user for HyperDX.
+        type: str
+        required: true
+        no_log: true
+
+      clickhouse_docker_splunk_password:
+        description: >-
+          Password of the read-only user for Splunk.
+        type: str
+        required: true
+        no_log: true
+
+      clickhouse_docker_cribl_password:
+        description: >-
+          Password of the insert-only user.
+        type: str
+        required: true
+        no_log: true

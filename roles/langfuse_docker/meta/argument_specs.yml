@@ -1,0 +1,159 @@
+---
+# Argument specification for the langfuse_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run Langfuse with its data stores in Docker Compose
+    description:
+      - >-
+        Runs the Langfuse web and worker processes with Postgres, Redis and, unless an external one
+        is chosen, ClickHouse.
+      - >-
+        Creates the application secrets in the secret store on the first run and keeps stored values.
+      - >-
+        The web port comes from the `tofu_data` fact of localhost, public names from `ingress_domain`.
+    options:
+      langfuse_docker_web_image:
+        description: >-
+          Image of the web process. Its version must be the worker's.
+        type: str
+
+      langfuse_docker_worker_image:
+        description: >-
+          Image of the worker process. Its version must be the web's.
+        type: str
+
+      langfuse_docker_data_dir:
+        description: >-
+          Directory of the compose file and all data.
+        type: path
+        default: /opt/langfuse
+
+      langfuse_docker_worker_count:
+        description: >-
+          Number of worker processes; each needs its own CPU core.
+        type: int
+        default: 1
+
+      langfuse_docker_clickhouse_endpoint:
+        description: >-
+          `embedded` runs ClickHouse in this stack, `external` uses the guest named `clickhouse`.
+        type: str
+
+      langfuse_docker_s3_endpoint:
+        description: >-
+          URL of the S3 store for events and media.
+        type: str
+        required: true
+
+      langfuse_docker_s3_bucket:
+        description: >-
+          Bucket for events and media.
+        type: str
+        default: langfuse
+
+      langfuse_docker_s3_access_key_id:
+        description: >-
+          Access key of the S3 store.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_s3_secret_access_key:
+        description: >-
+          Secret key of the S3 store.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_postgres_password:
+        description: >-
+          Password of the Postgres user.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_clickhouse_password:
+        description: >-
+          Password of the ClickHouse user.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_redis_auth:
+        description: >-
+          Password of Redis.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_init_org:
+        description: >-
+          Organization created on the first start.
+        type: str
+        default: main
+
+      langfuse_docker_init_project:
+        description: >-
+          Project created on the first start.
+        type: str
+        default: main
+
+      langfuse_docker_init_user_email:
+        description: >-
+          Address of the first admin.
+        type: str
+        required: true
+
+      langfuse_docker_init_user_password:
+        description: >-
+          Password of the first admin.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_init_public_key:
+        description: >-
+          Public key of the first project.
+        type: str
+        required: true
+
+      langfuse_docker_init_secret_key:
+        description: >-
+          Secret key of the first project.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_router_base_url:
+        description: >-
+          OpenAI-compatible endpoint that Langfuse uses for its judges.
+        type: str
+
+      langfuse_docker_router_secret_key:
+        description: >-
+          Key for that endpoint.
+        type: str
+        required: true
+        no_log: true
+
+      langfuse_docker_auth_custom_client_secret:
+        description: >-
+          Client secret of the single sign-on. Empty turns single sign-on off.
+        type: str
+        default: ""
+        no_log: true
+
+      langfuse_docker_model_registry:
+        description: >-
+          Models of the endpoint with `client_model_id` and `tier`; a judge may name only these.
+        type: list
+        elements: dict
+        default: []
+
+      langfuse_docker_local_tiers:
+        description: >-
+          Tiers whose models get the local price.
+        type: list
+        elements: str
+        default: []

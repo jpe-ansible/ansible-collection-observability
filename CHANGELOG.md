@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* **agent:** qwen-code run j-ec158e7ab1d1bf72 ([e56edaf](https://github.com/jpe-ansible/ansible-collection-observability/commit/e56edaf43e39d39911e1790bb7394c3fbd3cfe43))
+* **cribl_stream:** send one readable message per Grafana notification ([#35](https://github.com/jpe-ansible/ansible-collection-observability/issues/35)) ([5f0d73e](https://github.com/jpe-ansible/ansible-collection-observability/commit/5f0d73ecdee71c8e63ac590eab24a12cb7775ba0))
+* describe the arguments of node_exporter and cadvisor ([#42](https://github.com/jpe-ansible/ansible-collection-observability/issues/42)) ([e56edaf](https://github.com/jpe-ansible/ansible-collection-observability/commit/e56edaf43e39d39911e1790bb7394c3fbd3cfe43))
+* describe the arguments of unpoller and wan_hop_discovery ([#41](https://github.com/jpe-ansible/ansible-collection-observability/issues/41)) ([cf15e18](https://github.com/jpe-ansible/ansible-collection-observability/commit/cf15e18d99d24699f3861869591603b4753e0895))
+
+
+### Bug Fixes
+
+* **ntfy_docker:** find an alert's ticket by its stored id ([#39](https://github.com/jpe-ansible/ansible-collection-observability/issues/39)) ([ad713f4](https://github.com/jpe-ansible/ansible-collection-observability/commit/ad713f4618cc1f0cfcf686cf04784ecdd9ec64fa))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 

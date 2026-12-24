@@ -60,13 +60,16 @@
 # ansible.builtin.copy, not template: the file's braces are Go template syntax
 # ntfy renders at request time and they must reach the host unchanged. ntfy
 # rereads template files on each request, so no restart notify follows.
-- name: Deploy ntfy semaphore message template
+- name: Deploy ntfy message templates
   ansible.builtin.copy:
-    src: ntfy-templates/semaphore.yml
-    dest: "{{ ntfy_docker_data_dir }}/config/templates/semaphore.yml"
+    src: "ntfy-templates/{{ item }}.yml"
+    dest: "{{ ntfy_docker_data_dir }}/config/templates/{{ item }}.yml"
     owner: root
     group: root
     mode: "0644"
+  loop:
+    - semaphore
+    - terrakube
 
 - name: Deploy ntfy docker-compose template
   ansible.builtin.template:

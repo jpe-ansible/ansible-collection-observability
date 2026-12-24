@@ -7,6 +7,12 @@ The role ships the named ntfy message template `semaphore`, deployed to
 A Slack-format webhook POSTs to `<topic>?template=semaphore` and ntfy renders
 the body's attachment titles and texts as the message at high priority.
 
+## Terrakube message template
+
+The template `terrakube` is deployed the same way. A Terrakube webhook POSTs to
+`<topic>?template=terrakube`, and ntfy renders the workspace, the result, the
+link to the run and the first 300 characters of the reason.
+
 ## Zammad alert subscriber
 
 The subscriber uses a stable key derived from topic and title. It records the first

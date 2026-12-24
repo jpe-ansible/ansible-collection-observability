@@ -1,0 +1,111 @@
+---
+# Argument specifications for the unifi_metrics role: ansible-doc reads these
+# and Ansible type-checks the role's variables when the role starts.
+argument_specs:
+  main:
+    short_description: Deploy the controller telemetry collector and its forwarding agent
+    description:
+      - Deploys a metrics poller and a forwarding agent as containers, renders
+        their configuration, brings the stack up, and verifies that both
+        containers are running.
+      - The poller queries the network controller's API and exposes its
+        metrics; the agent scrapes them and posts the batches to the shared
+        event collector that feeds the central log pipeline.
+    options:
+      unifi_metrics_unpoller_image:
+        description: >-
+          Container image for the poller that queries the controller API and
+          exposes its metrics endpoint.
+        type: str
+        default: "ghcr.io/unpoller/unpoller:v5.8.3"
+      unifi_metrics_unpoller_container_name:
+        description: >-
+          Name of the poller container, used in the compose file and by the
+          post-deploy running check.
+        type: str
+        default: "unpoller"
+      unifi_metrics_telegraf_image:
+        description: >-
+          Container image for the agent that scrapes the poller and ships the
+          metrics onward.
+        type: str
+        default: "telegraf:1.41.0-alpine"
+      unifi_metrics_telegraf_container_name:
+        description: >-
+          Name of the agent container, used in the compose file and by the
+          post-deploy running check.
+        type: str
+        default: "telegraf"
+      unifi_metrics_data_dir:
+        description: >-
+          Directory where the role renders the agent configuration and the
+          compose file and deploys the stack from.
+        type: path
+        default: "/opt/unifi-metrics"
+      unifi_metrics_telegraf_interval:
+        description: >-
+          How often the agent collects metrics and flushes them to the output.
+        type: str
+        default: "60s"
+      unifi_metrics_unpoller_port:
+        description: >-
+          Port on which the poller exposes its metrics endpoint; the agent
+          scrapes this port locally.
+        type: int
+        default: 9130
+      unifi_metrics_docker_storage_driver:
+        description: >-
+          Storage driver that the shared container-engine dependency pins in
+          the daemon configuration.
+        type: str
+        default: "fuse-overlayfs"
+      unifi_metrics_controller_url:
+        description: >-
+          Address of the controller API, taken from the apps-domain secrets
+          prefetch; the role aborts when the value is missing.
+        type: str
+      unifi_metrics_controller_user:
+        description: >-
+          Username the poller authenticates to the controller API with, taken
+          from the apps-domain secrets prefetch; the role aborts when the value
+          is missing.
+        type: str
+        no_log: true
+      unifi_metrics_controller_pass:
+        description: >-
+          Password the poller authenticates to the controller API with, taken
+          from the apps-domain secrets prefetch; the role aborts when the value
+          is missing.
+        type: str
+        no_log: true
+      unifi_metrics_controller_verify_ssl:
+        description: >-
+          Whether the poller verifies the controller's TLS certificate; the
+          controller ships a self-signed certificate by default.
+        type: bool
+        default: false
+      unifi_metrics_cribl_host:
+        description: >-
+          Host that receives the forwarded batches, derived from the first
+          member of the edge-collector inventory group and empty when that
+          group has no members.
+        type: str
+      unifi_metrics_hec_url:
+        description: >-
+          Endpoint the agent posts metric batches to, built from the
+          edge-collector host and the event-collector input port, which
+          defaults to 8088.
+        type: str
+      unifi_metrics_hec_token:
+        description: >-
+          Optional token that authenticates the push to the event collector,
+          taken from the NETMON_HEC_TOKEN environment variable; empty means
+          unauthenticated pushes.
+        type: str
+        no_log: true
+      unifi_metrics_telegraf_network_mode:
+        description: >-
+          Network mode for both stack containers; host makes them use the
+          container host's own network stack.
+        type: str
+        default: "host"

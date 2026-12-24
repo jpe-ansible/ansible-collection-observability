@@ -84,7 +84,9 @@ Every log-bearing input uses `ansi_csi_strip` before routing; Splunk HEC outputs
 
 With `cribl_stream_trace_archive_enabled: true` every span and every coding-tool
 session event also goes to one S3-compatible bucket, before any leg drops, trims
-or samples. Credentials are masked; nothing else changes. Finished files wait on
+or samples. The complete macOS log (sourcetype `macos:unified_log:all`) is stored
+the same way as `kind=log` and never reaches Splunk. Credentials are masked;
+nothing else changes. Finished files wait on
 disk until the store takes them, and a full disk blocks instead of dropping.
 
 `templates/outputs/s3_archive_path.yml.j2` is the only place that writes a path,

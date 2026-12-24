@@ -24,6 +24,12 @@ functions:
     filter: "sourcetype === 'otel:span' || !!(__otlp && __otlp.type === 'traces')"
     disabled: false
     conf: {}
+  # The complete macOS log goes to the object-storage archive only. Splunk gets
+  # the selected lines from a second input as macos:unified_log.
+  - id: drop
+    filter: "sourcetype === 'macos:unified_log:all'"
+    disabled: false
+    conf: {}
   # Raw Mac Edge system metrics: Splunk's only reader is the serving-host
   # memory alert, which averages node_memory_used_percent. Keep those events,
   # one 10 s poll in six (one per minute); per-process footprint and every

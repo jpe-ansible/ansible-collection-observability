@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.8.0...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-59a9e07829a1cf47 ([6ba3e56](https://github.com/jpe-ansible/ansible-collection-observability/commit/6ba3e56f42d831264c32331d5c058c5ad5f2448e))
+* **agent:** qwen-code-local run j-a6f2ed549c8514e9 ([b089ba3](https://github.com/jpe-ansible/ansible-collection-observability/commit/b089ba39c8be362b6839b51b7c0fda42064e8077))
+* describe the arguments of ntfy_docker and service_deadman and ntfy_unit_failure ([#44](https://github.com/jpe-ansible/ansible-collection-observability/issues/44)) ([b089ba3](https://github.com/jpe-ansible/ansible-collection-observability/commit/b089ba39c8be362b6839b51b7c0fda42064e8077))
+* describe the arguments of status_stack and healthchecks_docker ([#48](https://github.com/jpe-ansible/ansible-collection-observability/issues/48)) ([6ba3e56](https://github.com/jpe-ansible/ansible-collection-observability/commit/6ba3e56f42d831264c32331d5c058c5ad5f2448e))
+* describe the arguments of unifi_metrics and prometheus_pve_exporter and syslog_forwarder ([#43](https://github.com/jpe-ansible/ansible-collection-observability/issues/43)) ([62b082f](https://github.com/jpe-ansible/ansible-collection-observability/commit/62b082f2f9c6deca708ec831cfe0e1e74228aa05))
+* **grafana_stack:** deploy grafana-dashboards v1.67.1 ([#47](https://github.com/jpe-ansible/ansible-collection-observability/issues/47)) ([f000a76](https://github.com/jpe-ansible/ansible-collection-observability/commit/f000a7696046b59d702db5a6fde99dfb31d5b775))
+
+
+### Bug Fixes
+
+* **cribl_stream:** count the message limit in bytes ([#50](https://github.com/jpe-ansible/ansible-collection-observability/issues/50)) ([9cc3d42](https://github.com/jpe-ansible/ansible-collection-observability/commit/9cc3d42a2c9cd78016712cf63f6d7951401579a6))
+* **cribl_stream:** prove the way of a Grafana alert beside the role ([#49](https://github.com/jpe-ansible/ansible-collection-observability/issues/49)) ([449cfc3](https://github.com/jpe-ansible/ansible-collection-observability/commit/449cfc32455940b18b830f269c61be82ff93aa9e))
+
 ## [0.8.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.7.0...v0.8.0) (2026-12-24)
 
 

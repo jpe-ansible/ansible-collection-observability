@@ -419,6 +419,20 @@
   tags:
     - cribl_stream_litellm_prices
 
+- name: Deploy the Langfuse experiments collector
+  ansible.builtin.include_tasks:
+    file: langfuse_experiments.yml
+    apply:
+      tags:
+        - always
+        - cribl_stream
+        - cribl
+        - pipeline
+        - cribl_stream_langfuse_experiments
+  when: cribl_stream_langfuse_experiments_enabled | bool
+  tags:
+    - cribl_stream_langfuse_experiments
+
 - name: Deploy GitHub Actions telemetry collectors and OpenBao agent proxy
   ansible.builtin.include_tasks:
     file: github_actions.yml

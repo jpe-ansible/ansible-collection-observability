@@ -51,6 +51,7 @@ cribl_stream_base_pipelines:
   - ipfix_to_metrics
   - bmc_hw_metrics
   - litellm_price_unroll
+  - langfuse_experiments_to_metrics
   - github_actions
   - github_actions_metrics
   - hermes_cron_to_metrics

@@ -1,0 +1,71 @@
+---
+# One Langfuse page of evaluation results -> one set of metrics per task and
+# model: reward, error and duration. Only runs of the Harbor plugin count.
+output: victoriametrics_rw
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+      dstField: langfuse_page
+  - id: unroll
+    filter: "true"
+    disabled: false
+    conf:
+      srcExpr: "langfuse_page.data"
+      dstField: langfuse_item
+  - id: drop
+    filter: "!(langfuse_item && langfuse_item.experimentMetadata && langfuse_item.experimentMetadata.harbor_job)"
+    disabled: false
+    conf: {}
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: _time
+          value: "Date.parse(langfuse_item.startTime) / 1000"
+        - name: model
+          value: "langfuse_item.experimentMetadata.model"
+        - name: agent
+          value: "langfuse_item.experimentMetadata.agent"
+        - name: task
+          value: "(langfuse_item.experimentItemMetadata || {}).harbor_task"
+        - name: dataset
+          value: "(langfuse_item.experimentItemMetadata || {}).harbor_dataset"
+        # A run without a reward has no value here, so it never counts as a wrong solution.
+        - name: eval_reward
+          value: "((langfuse_item.scores || []).find(s => s.name === 'reward') || {}).value"
+        - name: eval_error
+          value: "(langfuse_item.scores || []).some(s => s.name === 'trial_error') ? 1 : 0"
+        - name: eval_duration_seconds
+          value: "(Date.parse(langfuse_item.endTime) - Date.parse(langfuse_item.startTime)) / 1000"
+      remove:
+        - _raw
+        - langfuse_page
+        - langfuse_item
+  - id: publish_metrics
+    filter: "true"
+    disabled: false
+    conf:
+      fields:
+        - inFieldName: eval_reward
+          outFieldExpr: "'agent_eval_reward'"
+          metricType: gauge
+        - inFieldName: eval_error
+          outFieldExpr: "'agent_eval_error'"
+          metricType: gauge
+        - inFieldName: eval_duration_seconds
+          outFieldExpr: "'agent_eval_duration_seconds'"
+          metricType: gauge
+      dimensions:
+        - model
+        - agent
+        - task
+        - dataset

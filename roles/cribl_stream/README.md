@@ -56,6 +56,7 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 | `cribl_stream_pipelines` | Pipeline configuration and lookup tables |
 | `cribl_stream_bmc_collector` | BMC collector, with pipeline configuration as a prerequisite |
 | `cribl_stream_litellm_prices` | LiteLLM price collector, with outputs and pipelines as prerequisites |
+| `cribl_stream_langfuse_experiments` | Langfuse evaluation results collector, with outputs and pipelines as prerequisites |
 | `cribl_stream_github_actions` | GitHub Actions collectors, with outputs and pipelines as prerequisites |
 | `cribl_stream_probe` | Read-only admin login probe; add `--extra-vars cribl_stream_admin_probe_only=true` |
 | `cribl_stream_admin` | Admin credential rotation and verification |

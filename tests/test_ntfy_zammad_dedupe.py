@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Repeat suppression, state transitions, and recovery closure for ntfy-zammad."""
 
+import email.message
 import importlib.util
 import json
 import os
 import tempfile
 import unittest
+import urllib.error
 import urllib.parse
 from pathlib import Path
 from unittest import mock
@@ -27,11 +29,16 @@ class FakeZammad:
         self.tickets = {}
         self.calls = []
         self.next_number = "1000100"
+        # True models the seconds right after a ticket is created, during which
+        # the full-text index does not answer for it yet.
+        self.index_lag = False
 
     def call(self, _base, _token, path, payload=None, method=None):
         self.calls.append((method, path, payload))
         payload = payload or {}
         if path.startswith("tickets/search?"):
+            if self.index_lag:
+                return []
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["query"][0]
             repeat = self.bridge.ntfy_zammad_repeat
             return [
@@ -76,7 +83,12 @@ class FakeZammad:
             ticket = self.tickets[int(params["o_id"][0])]
             return {"tags": list(ticket["tags"])}
         if path.startswith("tickets/"):
-            ticket_id = int(path.split("/", 1)[1])
+            raw_id, query_sep, _query = path.partition("/")[2].partition("?")
+            ticket_id = int(raw_id)
+            if ticket_id not in self.tickets:
+                raise urllib.error.HTTPError(
+                    path, 404, "not found", email.message.Message(), None
+                )
             ticket = self.tickets[ticket_id]
             if method == "PUT":
                 if "article" in payload:
@@ -87,6 +99,14 @@ class FakeZammad:
                         self.bridge.time.time() if payload["state"] == "closed" else None
                     )
                 return {"id": ticket_id}
+            if query_sep:
+                return {
+                    "id": ticket["id"],
+                    "number": ticket["number"],
+                    "title": ticket["title"],
+                    "state": ticket["state"],
+                    "close_at": ticket.get("close_at"),
+                }
             return {"id": ticket_id, "number": ticket["number"]}
         raise AssertionError("unexpected Zammad call: %s %s" % (method, path))
 
@@ -277,6 +297,101 @@ class NtfyZammadDedupe(unittest.TestCase):
         self.assertEqual(ticket["number"], "1000854")
         self.assertEqual(ticket["state"], "new")
         self.assertEqual(len(ticket["articles"]), 2)
+
+    def test_recovery_during_index_lag_closes_the_remembered_ticket(self):
+        self.send(at=1000)
+        self.client.index_lag = True
+        recovered = dict(self.msg, message="worker recovered", tags=["white_check_mark"])
+        self.send(recovered, at=1005)
+
+        ticket = self.open_ticket()
+        self.assertEqual(len(self.client.tickets), 1)
+        self.assertEqual(ticket["state"], "closed")
+        self.assertEqual(len(ticket["articles"]), 2)
+        self.assertIn("worker recovered", ticket["articles"][-1]["body"])
+
+    def test_repeats_and_recovery_during_index_lag(self):
+        self.send(at=1000)
+        self.client.index_lag = True
+        self.send(at=1001)
+        self.send(at=1002)
+        recovered = dict(self.msg, message="worker recovered", tags=["white_check_mark"])
+        self.send(recovered, at=1007)
+
+        ticket = self.open_ticket()
+        self.assertEqual(len(self.client.tickets), 1)
+        self.assertEqual(ticket["state"], "closed")
+        self.assertIn("2 repeats suppressed since", ticket["articles"][-1]["body"])
+
+    def test_relapse_during_index_lag_reopens_the_remembered_ticket(self):
+        self.send(at=1000)
+        self.client.index_lag = True
+        recovered = dict(self.msg, message="worker recovered", tags=["white_check_mark"])
+        self.send(recovered, at=1005)
+        self.send(dict(self.msg, message="worker failed again"), at=1060)
+
+        ticket = self.open_ticket()
+        self.assertEqual(len(self.client.tickets), 1)
+        self.assertEqual(ticket["state"], "open")
+        self.assertEqual(len(ticket["articles"]), 3)
+
+    def test_missing_remembered_ticket_falls_back_and_creates_one(self):
+        key = self.nz.ntfy_zammad_repeat.correlation_key(self.msg["topic"], self.msg["title"])
+        self.send(at=1000)
+        del self.client.tickets[1]
+        self.send(at=1001)
+
+        self.assertEqual(len(self.client.tickets), 1)
+        ticket = self.open_ticket()
+        self.assertEqual(ticket["key"], key)
+        self.assertEqual(
+            len([call for call in self.client.calls if call[0] == "POST" and call[1] == "tickets"]),
+            2,
+        )
+
+    def test_remembered_ticket_closed_beyond_the_reopen_window_creates_a_second(self):
+        repeat = self.nz.ntfy_zammad_repeat
+        self.send(at=1000)
+        recovered = dict(self.msg, message="worker recovered", tags=["resolved"])
+        self.send(recovered, at=1001)
+        self.client.index_lag = True
+        self.send(
+            dict(self.msg, message="worker failed again"),
+            at=1001 + repeat.REOPEN_WINDOW_SECONDS + 100,
+        )
+
+        self.assertEqual(len(self.client.tickets), 2)
+        self.assertEqual(self.client.tickets[1]["state"], "closed")
+        self.assertEqual(self.client.tickets[2]["state"], "new")
+
+    def test_remembered_ticket_in_a_pending_state_gets_the_append(self):
+        self.send(at=1000)
+        self.client.tickets[1]["state"] = "pending reminder"
+        self.client.index_lag = True
+        self.send(dict(self.msg, priority="5", tags=["critical"]), at=1001)
+
+        self.assertEqual(len(self.client.tickets), 1)
+        articles = self.client.tickets[1]["articles"]
+        self.assertEqual(len(articles), 2)
+        self.assertIn("Priority: 5", articles[-1]["body"])
+
+    def test_remembered_ticket_with_another_title_is_left_alone(self):
+        key = self.nz.ntfy_zammad_repeat.correlation_key(self.msg["topic"], self.msg["title"])
+        self.send(at=1000)
+        self.client.tickets[1]["title"] = "fk:ntfy:observability:renamed — by hand"
+        self.client.index_lag = True
+        self.send(at=1001)
+
+        self.assertEqual(len(self.client.tickets), 2)
+        self.assertEqual(len(self.client.tickets[1]["articles"]), 1)
+        self.assertEqual(self.client.tickets[1]["state"], "new")
+        self.assertEqual(self.client.tickets[2]["key"], key)
+        self.assertFalse(
+            [
+                call for call in self.client.calls
+                if call[0] == "PUT" and call[1] == "tickets/1"
+            ]
+        )
 
 
 if __name__ == "__main__":

@@ -138,9 +138,13 @@ def handle(msg):
         raise ValueError("NTFY_ZAMMAD_REPEAT_INTERVAL_SECONDS must be non-negative")
 
     key = ntfy_zammad_repeat.correlation_key(topic, title)
-    existing = ntfy_zammad_repeat.find_ticket(zammad_base, zammad_token, key, zammad_call)
     records, record = ntfy_zammad_repeat.load_repeat_record(state_dir, key)
     now = time.time()
+    existing = ntfy_zammad_repeat.remembered_ticket(
+        zammad_base, zammad_token, key, record, now, zammad_call
+    )
+    if existing is None:
+        existing = ntfy_zammad_repeat.find_ticket(zammad_base, zammad_token, key, zammad_call)
     current_state = ntfy_zammad_repeat.alert_state(tags, priority)
 
     if ntfy_zammad_repeat.handle_existing(
@@ -171,7 +175,10 @@ def handle(msg):
             payload={"item": MANAGED_TAG, "object": "Ticket", "o_id": created["id"]},
             method="POST",
         )
-    ntfy_zammad_repeat.remember_article(state_dir, records, key, current_state, now)
+    ntfy_zammad_repeat.remember_article(
+        state_dir, records, key, current_state, now,
+        created.get("id") if isinstance(created, dict) else None,
+    )
 
 
 def new_ticket(key, summary, group, article, customer_id):

@@ -24,7 +24,9 @@ ntfy-zammad-managed tag is present and the ticket number is not denied.
 
 Repeat state is written atomically to ntfy_docker_zammad_state_dir, the
 persistent host directory already used by the subscriber spool. It survives
-subscriber restarts. The bridge relies on the managed tag rather than reading
+subscriber restarts. The state also holds the id of the alert's ticket, so a
+recovery finds it at once; the search is used when no id is stored or that
+ticket no longer fits. The bridge relies on the managed tag rather than reading
 ticket articles, which avoids loading large incident histories.
 
 Role variables:

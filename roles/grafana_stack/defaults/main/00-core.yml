@@ -207,6 +207,11 @@ grafana_stack_github_actions_open_pr_count_threshold: 40
 grafana_stack_alert_repeat_interval: 24h
 grafana_stack_alert_warning_repeat_interval: 24h
 grafana_stack_alert_critical_repeat_interval: 4h
+# Hours in which matching critical alerts post nothing. Each entry has a `name`,
+# `matchers` (Grafana object_matchers) and `time_intervals` (Grafana mute timing;
+# a range ends at 24:00 at the latest, so a night needs two). An alert that
+# still fires when the hours end posts then.
+grafana_stack_alert_quiet_hours: []
 
 # Thresholds — declared once here, never as a magic number in the rule file.
 grafana_stack_alert_wan_latency_seconds: 0.5

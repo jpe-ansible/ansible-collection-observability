@@ -1,0 +1,37 @@
+        // GitHub reports a job that its time limit ended as cancelled. Only the job's message names the limit.
+        const cutRepository = payload.data && payload.data.cut;
+        if (cutRepository) {
+          const reason = /exceeded the maximum execution time of (\S+)/;
+          const oldest = Date.now() - ({{ cribl_stream_github_actions_cut_lookback_seconds }} * 1000);
+          const cutCommits = [];
+          for (const ref of [cutRepository.defaultBranchRef, cutRepository.developRef]) {
+            if (ref) cutCommits.push(...ref.target.history.nodes);
+          }
+          for (const pullRequest of cutRepository.pullRequests.nodes) {
+            for (const node of pullRequest.commits.nodes) cutCommits.push(node.commit);
+          }
+          for (const commit of cutCommits) {
+            for (const suite of suitesFor(commit)) {
+              for (const job of (suite.workflowRun && suite.checkRuns && suite.checkRuns.nodes) || []) {
+                const notes = (job.annotations && job.annotations.nodes) || [];
+                const message = notes.map(note => note.message).find(text => reason.test(text));
+                if (!message || seenJobs.has(job.databaseId) || Date.parse(job.completedAt) < oldest) continue;
+                seenJobs.add(job.databaseId);
+                eventRows.push({
+                  sourcetype: 'github:actions:cut',
+                  fields: {
+                    org: cutRepository.owner.login,
+                    repo: cutRepository.name,
+                    workflow: suite.workflowRun.workflow.name,
+                    run_id: suite.workflowRun.databaseId,
+                    job_id: job.databaseId,
+                    job_name: job.name,
+                    limit: reason.exec(message)[1],
+                    completed_at: job.completedAt,
+                  },
+                });
+              }
+            }
+          }
+          __e.__ghaRows = eventRows;
+        }

@@ -1,0 +1,63 @@
+---
+# Argument specification for the wan_hop_discovery role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Discover the current echo-reachable public hops of the WAN path.
+    description: >-
+      Traces the path to a stable anycast destination with mtr, drops
+      private and unresponsive hops, validates the remaining candidates with
+      ICMP echo, and exposes the first reachable public hops as the host
+      fact wan_hop_discovery_isp_hops. A previously discovered hop set is
+      reused while every member still answers echo, so re-discovery runs
+      only when the path has actually changed.
+    options:
+      wan_hop_discovery_probe_target:
+        type: str
+        default: "1.1.1.1"
+        description: >-
+          Stable anycast destination the path is traced toward; it is never
+          kept as a probe target itself.
+      wan_hop_discovery_cycles:
+        type: int
+        default: 5
+        description: >-
+          Number of report cycles mtr runs per target; more cycles steady
+          the hop identification when routes vary.
+      wan_hop_discovery_max_hops:
+        type: int
+        default: 3
+        description: >-
+          How many of the first echo-reachable public hops to keep as
+          ISP-path targets.
+      wan_hop_discovery_private_regex:
+        type: str
+        default: '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\.254\.)'
+        description: >-
+          Regular expression matching the private and link-local ranges that
+          are dropped from the hop candidates.
+      wan_hop_discovery_packages:
+        type: list
+        elements: str
+        default:
+          - mtr-tiny
+          - iputils-ping
+        description: >-
+          Packages installed to provide the path-trace and ping tools.
+      wan_hop_discovery_state_file:
+        type: path
+        default: /var/lib/wan-hop-discovery/isp_hops.json
+        description: >-
+          Host-local file where the discovered hop set is persisted so that
+          later runs can reuse it unchanged.
+      wan_hop_discovery_ping_count:
+        type: int
+        default: 2
+        description: >-
+          Number of echo requests sent to each candidate hop during
+          validation.
+      wan_hop_discovery_ping_timeout:
+        type: int
+        default: 1
+        description: >-
+          Seconds to wait for each echo reply during validation.

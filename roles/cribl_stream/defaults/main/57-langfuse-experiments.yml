@@ -1,0 +1,7 @@
+---
+# Daily scores of agent evaluation runs, read from Langfuse and stored as
+# metrics. The API base is the host part of cribl_stream_langfuse_url.
+cribl_stream_langfuse_experiments_url: >-
+  {{ cribl_stream_langfuse_url | regex_replace('/otel$', '/experiment-items') }}
+cribl_stream_langfuse_experiments_schedule: "23 5 * * *"
+cribl_stream_langfuse_experiments_enabled: true

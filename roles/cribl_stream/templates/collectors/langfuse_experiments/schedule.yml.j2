@@ -1,0 +1,23 @@
+---
+# Cribl Stream scheduled collection job for one day of evaluation results.
+# Relative times count from the scheduled start, so the days never overlap.
+id: langfuse_experiments
+type: collection
+collector: langfuse_experiments
+enabled: {{ cribl_stream_langfuse_experiments_enabled | lower }}
+input:
+  type: collection_input
+  breakerRulesets:
+    - litellm_pricefile
+  sendToRoutes: false
+  connections:
+    - output: victoriametrics_rw
+      pipeline: langfuse_experiments_to_metrics
+schedule:
+  cronSchedule: "{{ cribl_stream_langfuse_experiments_schedule }}"
+  timezone: UTC
+  run:
+    mode: run
+    timeRangeType: relative
+    earliest: "-24h"
+    latest: now

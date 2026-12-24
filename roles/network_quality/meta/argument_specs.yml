@@ -69,9 +69,9 @@ argument_specs:
       network_quality_modem_ip:
         description: >-
           Address of the cable-modem diagnostic endpoint, probed with ICMP
-          only and folded into the probe target list.
+          only and folded into the probe target list; the deploying
+          repository sets the value.
         type: str
-        default: "192.168.100.1"
 
       network_quality_anycast_targets:
         description: >-

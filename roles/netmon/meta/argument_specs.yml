@@ -136,9 +136,9 @@ argument_specs:
       netmon_docsis_modem_host:
         description: >-
           Address of the cable-modem SNMP agent polled for DOCSIS channel
-          telemetry on cable probers.
+          telemetry on cable probers; the deploying repository sets the
+          value.
         type: str
-        default: "192.168.100.1"
 
       netmon_docsis_snmp_version:
         description: >-
@@ -182,9 +182,8 @@ argument_specs:
       netmon_starlink_dish_address:
         description: >-
           Address of the satellite-dish gRPC endpoint the exporter sidecar
-          reads telemetry from.
+          reads telemetry from; the deploying repository sets the value.
         type: str
-        default: "192.168.100.1:9200"
 
       netmon_starlink_exporter_port:
         description: >-

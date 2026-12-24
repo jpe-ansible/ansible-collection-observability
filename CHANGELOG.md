@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **ntfy_docker:** add the message template for Terrakube ([#33](https://github.com/jpe-ansible/ansible-collection-observability/issues/33)) ([a6973cb](https://github.com/jpe-ansible/ansible-collection-observability/commit/a6973cb421064e25c049fa8f8e8a784aa1faf240))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 

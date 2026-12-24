@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.12.0...v0.13.0) (2026-12-24)
+
+
+### Features
+
+* **cribl_stream:** store agent evaluation results as metrics ([#73](https://github.com/jpe-ansible/ansible-collection-observability/issues/73)) ([e8a5b28](https://github.com/jpe-ansible/ansible-collection-observability/commit/e8a5b280d745f4f504eebe782e51d0629b58b68e))
+* **cribl_stream:** store the complete macOS log in the archive ([#71](https://github.com/jpe-ansible/ansible-collection-observability/issues/71)) ([b850a7c](https://github.com/jpe-ansible/ansible-collection-observability/commit/b850a7cf83d8a3b1260a0dc111cdeb3d3cd78831))
+* **status_stack:** let a watched target carry its own alerts ([#74](https://github.com/jpe-ansible/ansible-collection-observability/issues/74)) ([1761dd8](https://github.com/jpe-ansible/ansible-collection-observability/commit/1761dd86c2b4b5bc3c1022d2159682722506eedb))
+
 ## [0.12.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.11.0...v0.12.0) (2026-12-24)
 
 

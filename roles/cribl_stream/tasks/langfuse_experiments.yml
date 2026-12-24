@@ -1,0 +1,30 @@
+---
+# Scheduled REST collection of evaluation results from Langfuse. The
+# langfuse_experiments_to_metrics pipeline is deployed by the shared
+# cribl_stream_pipelines loop in tasks/main.yml.
+- name: Ensure the Langfuse experiments collector directory exists
+  ansible.builtin.file:
+    path: "{{ cribl_stream_install_dir }}/local/cribl/collectors/langfuse_experiments"
+    state: directory
+    owner: "{{ cribl_stream_user }}"
+    group: "{{ cribl_stream_group }}"
+    mode: "0755"
+
+- name: Deploy the Langfuse experiments collector configuration
+  ansible.builtin.template:
+    src: collectors/langfuse_experiments/collector.yml.j2
+    dest: "{{ cribl_stream_install_dir }}/local/cribl/collectors/langfuse_experiments/collector.yml"
+    owner: "{{ cribl_stream_user }}"
+    group: "{{ cribl_stream_group }}"
+    mode: "0600"
+  no_log: true
+  notify: Restart cribl stream
+
+- name: Deploy the Langfuse experiments collector schedule
+  ansible.builtin.template:
+    src: collectors/langfuse_experiments/schedule.yml.j2
+    dest: "{{ cribl_stream_install_dir }}/local/cribl/collectors/langfuse_experiments/schedule.yml"
+    owner: "{{ cribl_stream_user }}"
+    group: "{{ cribl_stream_group }}"
+    mode: "0644"
+  notify: Restart cribl stream

@@ -86,6 +86,7 @@ def test_only_labelled_alerts_take_the_hub_before_the_cutover():
         (False, "nautobot:drift", False, "critical", True, False),
         (True, "nautobot:drift", False, "critical", True, False),
         (True, "nautobot:drift", False, "warning", True, True),
+        (True, "nautobot:drift", False, None, True, True),
     ],
 )
 def test_each_event_leaves_on_one_way(cutover, sourcetype, labelled, severity, hub_drops, slack_drops):
@@ -117,14 +118,15 @@ def test_the_hub_gets_only_the_message_fields():
     send = f"return {hub['customSourceExpression']};"
     body = _node(send, **fields, _raw="the full event", other="not for the hub")
     assert json.loads(body) == {"topic": "observability", **fields}
-    for message in ("", None):
-        assert _node(send, **{**fields, "message": message}) is None
+    for wrong in ({"message": ""}, {"message": None}, {"title": None}, {"priority": "4"}, {"priority": None}):
+        assert _node(send, **{**fields, **wrong}) is None, wrong
 
 
 def test_the_inputs_connect_each_output_once_and_the_role_requires_the_hub():
     inputs = (CRIBL / "templates/inputs.yml.j2").read_text(encoding="utf-8")
     for output, pipeline in (("ntfy_grafana_alerts", "grafana_alerts_ntfy"), ("slack_grafana_alerts", "grafana_alerts_slack")):
         assert re.findall(rf"output: {output}\n +pipeline: (\S+)", inputs) == [pipeline]
+        assert len(re.findall(rf"output: {output}\b", inputs)) == 1
     tasks = yaml.safe_load((CRIBL / "tasks/main.yml").read_text(encoding="utf-8"))
     (guard,) = [task for task in tasks if task["name"] == "Require the ntfy destination for Grafana alert delivery"]
     conditions = " ".join(guard["ansible.builtin.assert"]["that"])

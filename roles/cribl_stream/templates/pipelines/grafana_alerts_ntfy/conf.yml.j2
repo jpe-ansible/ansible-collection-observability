@@ -36,13 +36,18 @@ functions:
       code: |
           try {
             const search = "{{ cribl_stream_alerts_splunk_search_url }}";
+            // The hub's message limit counts UTF-8 bytes, not characters.
+            const bytes = (text) => Array.from(text).reduce((sum, char) => {
+              const code = char.codePointAt(0);
+              return sum + (code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4);
+            }, 0);
             const clean = (value, max) => {
               const chars = Array.from(String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim())
                 .map((char) => char.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'));
-              if (chars.join('').length <= max) return chars.join('');
+              if (bytes(chars.join('')) <= max) return chars.join('');
               let text = '';
               for (const char of chars) {
-                if (text.length + char.length >= max) break;
+                if (bytes(text + char + '…') > max) break;
                 text += char;
               }
               return text + '…';
@@ -92,11 +97,11 @@ functions:
               ? '🟢 recovered' + (until.length > 0 ? ' at ' + clock(Math.max(...until)) : '')
               : '🔴 ' + firing.length + ' firing' + (recovered.length > 0 ? ', ' + recovered.length + ' recovered' : '') +
                 ', ' + clean(severity, 20) + (since.length > 0 ? ', since ' + clock(Math.min(...since)) : '');
-            // Five lines of at most 390 characters stay below the hub's message limit.
+            // Five lines of at most 400 bytes stay below the hub's message limit.
             const lines = shown.slice(0, 5).map(line).filter(Boolean).map((text) => '• ' + text);
             if (shown.length > 5) lines.push('+' + (shown.length - 5) + ' more');
             if (unread > 0) lines.push(unread + ' entries could not be read');
-            const isLink = (url) => typeof url === 'string' && /^https?:\/\//i.test(url);
+            const isLink = (url) => typeof url === 'string' && /^https?:\/\/[^\s<>]+$/i.test(url);
             const runbook = (shown[0].annotations || {}).runbook_url;
             if (!resolved && isLink(runbook)) lines.push('What to do: ' + clean(runbook, 300));
             // The Slack fan-out cuts a link after 120 characters.

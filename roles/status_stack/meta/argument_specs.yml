@@ -1,0 +1,357 @@
+---
+# Argument specification for the status_stack role: rendered by ansible-doc
+# and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run Gatus uptime probes and the Uptime Kuma status UI as one Docker Compose stack
+    description:
+      - Renders a compose project that runs Gatus, the catalog of uptime
+        probes and identity-provider client-registration probes, beside
+        Uptime Kuma, the operator status interface, plus the AutoKuma sidecar
+        that syncs Kuma monitors from the same monitor-target fact Gatus
+        renders from.
+      - The role renders the Gatus configuration and the compose file, seeds
+        the status interface admin password through the secrets store, brings
+        the stack up and waits until both interfaces answer.
+      - Alerting publishes to a notification hub over ntfy, with the critical
+        groups on an urgent topic and everything else on a lower-priority
+        topic.
+    options:
+      status_stack_gatus_image:
+        description: >-
+          Container image the uptime-probe catalog runs, pinned to a specific
+          release and content digest.
+        type: str
+        default: >-
+          ghcr.io/twin/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+
+      status_stack_gatus_container_name:
+        description: >-
+          Name the uptime-probe catalog container is given, which fixes it
+          across redeploys instead of letting the compose tool assign one.
+        type: str
+        default: gatus
+
+      status_stack_kuma_image:
+        description: >-
+          Container image the operator status interface runs, pinned to a
+          specific release.
+        type: str
+        default: "louislam/uptime-kuma:2.5.13"
+
+      status_stack_kuma_container_name:
+        description: >-
+          Name the operator status interface container is given.
+        type: str
+        default: uptime-kuma
+
+      status_stack_data_dir:
+        description: >-
+          Directory that holds the rendered Gatus configuration, the compose
+          file and both containers' data, and is named as the project source
+          for every compose operation, including the restart handler.
+        type: path
+        default: /opt/status-stack
+
+      status_stack_gatus_data_dir:
+        description: >-
+          Directory the uptime-probe catalog persists its SQLite database
+          to, built by the role under the data directory and mounted into the
+          container.
+        type: path
+
+      status_stack_gatus_storage_path:
+        description: >-
+          Path of the SQLite database inside the uptime-probe catalog
+          container, which sits on the mounted data directory.
+        type: str
+        default: /data/gatus.db
+
+      status_stack_gatus_port:
+        description: >-
+          TCP port the uptime-probe catalog listens on, taken from the
+          published inventory's service-ports constants and waited for after
+          the stack is brought up.
+        type: int
+
+      status_stack_kuma_port:
+        description: >-
+          TCP port the operator status interface exposes, taken from the
+          published inventory's service-ports constants and waited for after
+          the stack is brought up.
+        type: int
+
+      status_stack_interval:
+        description: >-
+          Probe interval every rendered endpoint runs at, except the package
+          cache probes, which use their own interval.
+        type: str
+        default: "60s"
+
+      status_stack_ui_dashboard_heading:
+        description: >-
+          Heading the uptime-probe catalog shows at the top of its dashboard.
+        type: str
+        default: "Homelab Status"
+
+      status_stack_authelia_error_patterns:
+        description: >-
+          Identity-provider error markers that must never appear in a followed
+          response body, so an OAuth misconfiguration fails the endpoint even
+          when the page answers with a success status.
+        type: list
+        elements: str
+        default:
+          - invalid_client
+          - "Client authentication failed"
+          - "OAuth 2.0 Client does not exist"
+
+      status_stack_authelia_public_url:
+        description: >-
+          Public base URL of the identity provider, built by the role from
+          the environment's subdomain lookup, and prefixed to every
+          client-registration probe.
+        type: str
+
+      status_stack_oidc_probe_state:
+        description: >-
+          Fixed, non-secret state value sent on every client-registration
+          probe, so the authorization request is accepted without completing
+          a login.
+        type: str
+        default: "b7f3c1e94a2d58f6"
+
+      status_stack_oidc_clients:
+        description: >-
+          OIDC client registrations probed as endpoints; each entry names a
+          client and gives its authorize redirect, which the role takes from
+          the identity provider's registration variables when set.
+        type: list
+        elements: dict
+
+      status_stack_kuma_keystones:
+        description: >-
+          Core services probed as the keystone group of the uptime-probe
+          catalog; each entry names a service and gives its public URL, built
+          by the role from the environment's subdomain lookup.
+        type: list
+        elements: dict
+
+      status_stack_deadman_single_endpoints:
+        description: >-
+          Deadman receivers of the standalone pushers, which the role folds
+          into the full deadman endpoint list; each entry names the pusher
+          and its heartbeat interval.
+        type: list
+        elements: dict
+        default:
+          - name: download-vpn
+            heartbeat: "10m"
+          - name: sqlite-backup
+            heartbeat: "26h"
+
+      status_stack_deadman_endpoints:
+        description: >-
+          Full deadman receiver list rendered as external endpoints and as
+          sync sidecar push monitors; the role starts from the single-pusher
+          entries and adds one entry per service-deadman check on every host.
+        type: list
+        elements: dict
+
+      status_stack_deadman_token:
+        description: >-
+          Shared bearer token the deadman pushers present and the sync
+          sidecar derives its push tokens from; the role takes it from the
+          monitoring secrets prefetch, which fails when the token is missing.
+        type: str
+        no_log: true
+
+      status_stack_kuma_admin_username:
+        description: >-
+          Username of the operator status interface admin account, used to
+          create the account and as the sync sidecar's login.
+        type: str
+        default: admin
+
+      status_stack_kuma_admin_password:
+        description: >-
+          Initial password of the admin account; when empty the role seeds a
+          generated one through the secrets store, persists it to the admin
+          password file and reuses it on later runs.
+        type: str
+        default: ""
+        no_log: true
+
+      status_stack_kuma_admin_password_file:
+        description: >-
+          File under the data directory where the role persists the effective
+          admin password, so later runs reuse it instead of generating a new
+          one.
+        type: path
+
+      status_stack_authenticated_endpoints:
+        description: >-
+          Optional extra endpoints that need an authentication header, each
+          entry naming the endpoint, giving its URL and the headers to send;
+          empty by default.
+        type: list
+        elements: dict
+        default: []
+
+      status_stack_catalog_status_overrides:
+        description: >-
+          Per-service success status override for the catalog loop; a listed
+          service gets its status condition replaced by the listed codes
+          instead of the generic under-500 check.
+        type: dict
+        default:
+          litellm:
+            - 401
+          otel:
+            - 501
+
+      status_stack_monitor_targets:
+        description: >-
+          ICMP, TCP and HTTP endpoints to probe, taken from the published
+          inventory; the role falls back to empty lists per protocol when the
+          inventory fact is absent.
+        type: dict
+
+      status_stack_eval_health_probes:
+        description: >-
+          Direct health probes for the specialist-evaluation guests, keyed by
+          their platform tag; each entry gives the port and path probed on
+          the matching monitor target.
+        type: dict
+        default:
+          sim-eval:
+            port: 3000
+            path: /api/health
+          langflow-eval:
+            port: 7860
+            path: /health
+          dify-eval:
+            port: 80
+            path: /console/api/ping
+
+      status_stack_guest_health_probes:
+        description: >-
+          Direct health probes for the production guests, keyed by their
+          inventory name; each entry gives the port and path probed on the
+          matching monitor target.
+        type: dict
+        default:
+          dify:
+            port: 80
+            path: /console/api/ping
+          langflow:
+            port: 7860
+            path: /health
+          grafana:
+            port: 3000
+            path: /api/health
+
+      status_stack_package_cache_urls:
+        description: >-
+          Cache hosts to probe per cache kind, taken from the inventory's
+          cache-proxy facts plus the image registry when one is set.
+        type: dict
+
+      status_stack_package_cache_probes:
+        description: >-
+          The small request path appended to each cache host per kind, so a
+          listening port with a broken cache behind it still fails the probe.
+        type: dict
+        default:
+          apt_cache: /deb.debian.org/debian/dists/stable/InRelease
+          pypi_cache: /root/pypi/+simple/pip/
+          npm_cache: /is-number
+          raw_cache: /nixos_cache/nix-cache-info
+          registry: /v2/
+
+      status_stack_package_cache_interval:
+        description: >-
+          Probe interval for the package cache endpoints.
+        type: str
+        default: "10m"
+
+      status_stack_autokuma_image:
+        description: >-
+          Container image the monitor-sync sidecar runs, pinned to a specific
+          release.
+        type: str
+        default: "ghcr.io/bigboot/autokuma:2.0.0"
+
+      status_stack_autokuma_container_name:
+        description: >-
+          Name the monitor-sync sidecar container is given.
+        type: str
+        default: autokuma
+
+      status_stack_autokuma_static_monitors_dir:
+        description: >-
+          Directory under the data directory where the role renders the
+          static monitor set for the sync sidecar, one file per monitor.
+        type: path
+
+      status_stack_autokuma_kuma_url:
+        description: >-
+          Address of the operator status interface the sync sidecar talks to,
+          built by the role from the loopback address and the status
+          interface port.
+        type: str
+
+      status_stack_ntfy_url:
+        description: >-
+          Address of the notification hub alerts publish to, built by the
+          role from the shared ingress domain fact.
+        type: str
+
+      status_stack_ntfy_topic_urgent:
+        description: >-
+          Notification topic the critical groups publish to.
+        type: str
+        default: keystone
+
+      status_stack_ntfy_topic_degraded:
+        description: >-
+          Notification topic every other alert publishes to.
+        type: str
+        default: observability
+
+      status_stack_ntfy_priority_urgent:
+        description: >-
+          Notification priority carried by the critical groups' alerts and by
+          the sync sidecar notifications.
+        type: int
+        default: 5
+
+      status_stack_ntfy_priority_degraded:
+        description: >-
+          Notification priority carried by the default alerts of the
+          uptime-probe catalog.
+        type: int
+        default: 3
+
+      status_stack_ntfy_username:
+        description: >-
+          Username of the notification hub account the sync sidecar
+          authenticates with; an empty value selects the unauthenticated
+          mode.
+        type: str
+        default: ""
+
+      status_stack_ntfy_password:
+        description: >-
+          Password of the notification hub account the sync sidecar
+          authenticates with; an empty value selects the unauthenticated
+          mode.
+        type: str
+        default: ""
+        no_log: true
+
+      status_stack_failure_threshold:
+        description: >-
+          Number of consecutive endpoint failures before an alert fires.
+        type: int
+        default: 3

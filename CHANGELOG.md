@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.1...v0.10.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **unpoller:** render the architecture without gathered facts ([#60](https://github.com/jpe-ansible/ansible-collection-observability/issues/60)) ([674077b](https://github.com/jpe-ansible/ansible-collection-observability/commit/674077b32f22314ac5875c592e1ec243fc91b003))
+
 ## [0.10.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.0...v0.10.1) (2026-12-24)
 
 

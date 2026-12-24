@@ -77,6 +77,7 @@ argument_specs:
           the controller.
       unpoller_controller_password:
         type: str
+        no_log: true
         description: >-
           Password of the read-only poller account; derived from the
           apps-domain secrets prefetch and mandatory there.

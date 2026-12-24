@@ -1,0 +1,7 @@
+---
+# ntfy message template for a Terrakube webhook body: POST <topic>?template=terrakube
+title: "Terrakube check"
+message: "{{.workspace}}: \
+  {{if eq .status \"completed\"}}live state and code differ{{else}}check {{.status}}{{end}} \
+  {{.runUrl}}{{with .failureReason}}\n{{trunc 300 .}}{{end}}"
+priority: "high"

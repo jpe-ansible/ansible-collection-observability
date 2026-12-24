@@ -1,0 +1,195 @@
+---
+# Argument specification for the cribl_docker_stack role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run the edge collector and the stream processor as one Docker Swarm stack
+    description:
+      - Renders the edge and stream input, output, route and pipeline
+        configurations, writes them under the host config directory, and
+        deploys a Docker Swarm stack that binds the syslog and flow listeners
+        to ingress ports and publishes both web interfaces.
+      - Waits for both services to reach their replica counts, verifies their
+        health endpoints, and checks that no container was killed for memory.
+    options:
+      cribl_docker_stack_name:
+        type: str
+        default: cribl
+        description: >-
+          Name given to the deployed stack, which prefixes every service the
+          role waits for, inspects and updates.
+
+      cribl_docker_stack_swarm_advertise_addr:
+        type: str
+        description: >-
+          Address the initialized swarm advertises, derived by the role from
+          the managed host's default IPv4 address fact.
+
+      cribl_docker_stack_image:
+        type: str
+        description: >-
+          Container image both services run, built by the role from the
+          deployment tag variable when one is set, and from the public release
+          part of the version variable otherwise.
+
+      cribl_docker_stack_edge_replicas:
+        type: int
+        default: 2
+        description: >-
+          Number of edge collector replicas the stack runs.
+
+      cribl_docker_stack_edge_cpu_limit:
+        type: str
+        default: "1"
+        description: >-
+          CPU limit every edge collector replica is held to.
+
+      cribl_docker_stack_edge_memory_limit:
+        type: str
+        default: "1024M"
+        description: >-
+          Memory limit every edge collector replica is held to.
+
+      cribl_docker_stack_edge_cpu_reservation:
+        type: str
+        default: "0.5"
+        description: >-
+          CPU resources reserved for every edge collector replica.
+
+      cribl_docker_stack_edge_memory_reservation:
+        type: str
+        default: "256M"
+        description: >-
+          Memory reserved for every edge collector replica.
+
+      cribl_docker_stack_stream_replicas:
+        type: int
+        default: 1
+        description: >-
+          Number of stream processor replicas the stack runs.
+
+      cribl_docker_stack_stream_cpu_limit:
+        type: str
+        default: "1"
+        description: >-
+          CPU limit every stream processor replica is held to.
+
+      cribl_docker_stack_stream_memory_limit:
+        type: str
+        default: "2048M"
+        description: >-
+          Memory limit every stream processor replica is held to.
+
+      cribl_docker_stack_stream_cpu_reservation:
+        type: str
+        default: "0.5"
+        description: >-
+          CPU resources reserved for every stream processor replica.
+
+      cribl_docker_stack_stream_memory_reservation:
+        type: str
+        default: "512M"
+        description: >-
+          Memory reserved for every stream processor replica.
+
+      cribl_docker_stack_syslog_ports:
+        type: list
+        elements: int
+        description: >-
+          Syslog ports the stack publishes and the edge inputs listen on,
+          derived by the role from the published inventory's syslog port map
+          when that data is loaded, and from the fallback list otherwise.
+
+      cribl_docker_stack_syslog_ports_fallback:
+        type: list
+        elements: int
+        default:
+          - 1514
+          - 1515
+          - 1516
+          - 1517
+          - 1518
+        description: >-
+          Minimal syslog port list used when the published inventory's port
+          map is not loaded, so an offline run still receives syslog on the
+          common ports.
+
+      cribl_docker_stack_netflow_port:
+        type: int
+        default: 2055
+        description: >-
+          UDP port the stack publishes and the stream flow input listens on.
+
+      cribl_docker_stack_edge_web_port:
+        type: int
+        default: 9000
+        description: >-
+          Published port the edge collector's web interface and health
+          endpoint answer on.
+
+      cribl_docker_stack_stream_web_port:
+        type: int
+        default: 9100
+        description: >-
+          Published port the stream processor's web interface and health
+          endpoint answer on.
+
+      cribl_docker_stack_healthcheck_interval:
+        type: str
+        default: "60s"
+        description: >-
+          Time between health probes of both services.
+
+      cribl_docker_stack_healthcheck_timeout:
+        type: str
+        default: "30s"
+        description: >-
+          Time a health probe may take before it counts as failed.
+
+      cribl_docker_stack_healthcheck_retries:
+        type: int
+        default: 5
+        description: >-
+          Number of consecutive failed health probes before a service is
+          marked unhealthy.
+
+      cribl_docker_stack_healthcheck_start_period:
+        type: str
+        default: "120s"
+        description: >-
+          Grace period after container start during which failing health
+          probes do not count.
+
+      cribl_docker_stack_splunk_host:
+        type: str
+        description: >-
+          Address of the event collector host the outputs post to, derived by
+          the role from that host's connection address in the inventory.
+
+      cribl_docker_stack_hec_url:
+        type: str
+        description: >-
+          Event collector endpoint the outputs post events to, built by the
+          role from the event collector host and the fixed event input port
+          8088.
+
+      cribl_docker_stack_hec_token:
+        type: str
+        no_log: true
+        description: >-
+          Token that authenticates the outputs to the event collector, taken
+          by the role from the environment.
+
+      cribl_docker_stack_hec_tls_verify:
+        type: bool
+        default: false
+        description: >-
+          Whether the outputs verify the event collector's TLS certificate;
+          disabled by default for self-signed certificates.
+
+      cribl_docker_stack_config_dir:
+        type: path
+        default: /opt/cribl/config
+        description: >-
+          Host directory the rendered edge and stream configurations are
+          written to and bind-mounted into the containers.

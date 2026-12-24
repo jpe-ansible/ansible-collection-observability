@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### Features
+
+* describe the arguments of network_quality, netmon and github_actions_exporter ([#52](https://github.com/jpe-ansible/ansible-collection-observability/issues/52)) ([c84ca68](https://github.com/jpe-ansible/ansible-collection-observability/commit/c84ca681ab9444974a7cced4896c62dfaf9fa2e1))
+* **status_stack:** add a download client health probe ([#53](https://github.com/jpe-ansible/ansible-collection-observability/issues/53)) ([2f8be32](https://github.com/jpe-ansible/ansible-collection-observability/commit/2f8be32328034cc5676ce13615a826000654a8fd))
+
 ## [0.9.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 

@@ -1,0 +1,105 @@
+---
+argument_specs:
+  main:
+    short_description: Install prometheus node_exporter as a pinned-version systemd service
+    description:
+      - Installs one pinned upstream node_exporter release into a versioned
+        directory, puts its binary on the standard path and runs it as a
+        hardened systemd service owned by a dedicated no-login user.
+      - The release archive is fetched once on the controller and then copied
+        to the target, because the guests are not permitted to reach the
+        download site themselves.
+      - Re-running the role changes nothing until the pinned release is raised.
+        Inside a system container the unit omits the mount-namespace
+        sandboxing directives that an unprivileged container cannot set up.
+    options:
+      node_exporter_version:
+        description: >-
+          Pinned upstream node_exporter release to install, given as the bare
+          version number that the unpacked release directory is named after.
+        type: str
+        required: true
+
+      node_exporter_arch:
+        description: >-
+          Architecture suffix used to name the release to download, derived by
+          the role from the target's own architecture fact, with the 64-bit x86
+          release as the fallback for any architecture that the mapping in the
+          default does not name.
+        type: str
+
+      node_exporter_release:
+        description: >-
+          Versioned and architecture-specific upstream release name, built by
+          the role from the pinned version and the architecture suffix, and
+          shared by the download URL, the unpacked directory and the source
+          path of the installed binary, so an upgrade only changes the version.
+        type: str
+
+      node_exporter_download_url:
+        description: >-
+          Location of the release archive, fetched once per distinct release on
+          the controller and copied from there to the target, because the target
+          cannot reach the download site itself.
+        type: str
+
+      node_exporter_sha256sums_url:
+        description: >-
+          Location of the upstream checksum manifest, given to the download
+          task as a URL so the archive is verified against the line that
+          matches its own filename instead of a literal hash kept in the role.
+        type: str
+
+      node_exporter_listen_address:
+        description: >-
+          Address the metrics endpoint binds to, derived by the role from the
+          address of the target's default route so metrics are reachable only
+          on the network that scrapes them, falling back to every interface
+          when the target has no default route.
+        type: str
+
+      node_exporter_port:
+        description: >-
+          TCP port the metrics endpoint listens on, paired with the listen
+          address in the web listener flag of the service.
+        type: int
+        default: 9100
+
+      node_exporter_user:
+        description: >-
+          Name of the dedicated system user, created without a login shell or
+          a home directory, that the service runs as and that owns the textfile
+          collector directory.
+        type: str
+        default: node-exporter
+
+      node_exporter_install_dir:
+        description: >-
+          Directory that receives the release archive and the unpacked,
+          versioned release tree, so releases of several versions can coexist
+          and only the installed binary is rewritten on an upgrade.
+        type: path
+        default: /opt/node_exporter
+
+      node_exporter_textfile_collector_enabled:
+        description: >-
+          Whether the textfile collector is turned on, which creates its
+          directory and adds the collector directory flag to the command line
+          of the service.
+        type: bool
+        default: true
+
+      node_exporter_textfile_collector_dir:
+        description: >-
+          Directory the textfile collector scans, so a script on the target can
+          publish custom metrics by writing a file into it.
+        type: path
+        default: /var/lib/node_exporter/textfile_collector
+
+      node_exporter_extra_args:
+        description: >-
+          Additional command-line flags appended verbatim to the service
+          command line, one flag per list item.
+        type: list
+        elements: str
+        default: []

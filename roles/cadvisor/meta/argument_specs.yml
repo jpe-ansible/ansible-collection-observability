@@ -1,0 +1,43 @@
+---
+argument_specs:
+  main:
+    short_description: Run the cAdvisor container-metrics exporter as a Docker service
+    description:
+      - Renders a single-container compose project that runs cAdvisor with
+        read-only host mounts and the one device it needs for the kernel
+        message log, brings it up with the compose tool and confirms that the
+        metrics endpoint answers.
+      - Docker itself is installed by the dependency declared in the role
+        metadata, so this role only manages the cAdvisor container and its
+        compose project directory.
+    options:
+      cadvisor_image:
+        description: >-
+          Container image the exporter runs, pinned by the role to an upstream
+          release together with its content digest so a redeploy can never pull
+          a different build.
+        type: str
+        default: >-
+          ghcr.io/google/cadvisor:v0.60.6@sha256:b8e7d1093144fd088f425ff003d75a4aa405de075db78dae3bc563730b1bd07a
+
+      cadvisor_container_name:
+        description: >-
+          Name the container is given, which fixes it across redeploys instead
+          of letting the compose tool assign one.
+        type: str
+        default: cadvisor
+
+      cadvisor_port:
+        description: >-
+          Host port published to the container metrics port, which the role
+          also requests to verify that the exporter is serving.
+        type: int
+        default: 8080
+
+      cadvisor_data_dir:
+        description: >-
+          Directory that holds the rendered compose file and is named as the
+          project source for every compose operation, including the restart
+          handler.
+        type: path
+        default: /opt/cadvisor

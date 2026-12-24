@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.11.0...v0.12.0) (2026-12-24)
+
+
+### Features
+
+* **grafana_stack:** load the hard drive pool alert rules ([#68](https://github.com/jpe-ansible/ansible-collection-observability/issues/68)) ([f775f13](https://github.com/jpe-ansible/ansible-collection-observability/commit/f775f13b57cf9143d206614bed2fcb2407e50918))
+
 ## [0.11.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.2...v0.11.0) (2026-12-24)
 
 

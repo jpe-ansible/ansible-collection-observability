@@ -1,0 +1,79 @@
+---
+# Argument spec for the cribl_stream role: ansible-doc renders it, and Ansible
+# checks and coerces every value when the role starts.
+argument_specs:
+  main:
+    short_description: Install and configure Cribl Stream
+    description: >-
+      Installs a pinned Cribl Stream release and renders its inputs, outputs, routes and pipelines. This file describes
+      the options that a deployment sets; the defaults directory documents the others next to their values. Not checked
+      at the start, because the value comes from the inventory or the run: cribl_stream_alerts_ntfy_publish_url,
+      cribl_stream_clickhouse_password, cribl_stream_langfuse_public_key, cribl_stream_langfuse_secret_key,
+      cribl_stream_phoenix_api_key, cribl_stream_tarball_url.
+    options:
+      cribl_stream_group:
+        type: str
+        description: System group that owns the installation and its configuration.
+        default: cribl
+      cribl_stream_admin_password:
+        type: str
+        no_log: true
+        description: Password of the local admin account.
+      cribl_stream_pipelines:
+        type: list
+        elements: str
+        description: Names of the pipelines that the role renders. By default the enabled outputs decide.
+      cribl_stream_victoriametrics_rw_url:
+        type: str
+        description: Remote-write address of VictoriaMetrics for the metrics output.
+      cribl_stream_prometheus_rw_to_victoriametrics:
+        type: bool
+        description: Send metrics that arrive by Prometheus remote write on to VictoriaMetrics.
+        default: true
+      cribl_stream_prometheus_rw_url:
+        type: str
+        description: Address of a further Prometheus remote-write output. Empty renders none.
+        default: ""
+      cribl_stream_prometheus_splunk_keep_jobs:
+        type: list
+        elements: str
+        description: Regular expressions for the scrape jobs whose metrics also go to Splunk.
+      cribl_stream_alerts_slack_webhook:
+        type: str
+        no_log: true
+        description: Slack webhook for alert events. Empty renders no Slack output.
+        default: ""
+      cribl_stream_nautobot_drift_hec_token:
+        type: str
+        no_log: true
+        description: Token that Nautobot sends drift events with. Empty leaves the token out of the input.
+        default: ""
+      cribl_stream_otel_collector_enabled:
+        type: bool
+        description: Send traces to an OpenTelemetry collector as well.
+        default: false
+      cribl_stream_otel_collector_url:
+        type: str
+        description: Address of that collector. Required when the collector is enabled.
+        default: ""
+      cribl_stream_trace_archive_enabled:
+        type: bool
+        description: Write traces to an S3 bucket as well.
+        default: false
+      cribl_stream_trace_archive_endpoint:
+        type: str
+        description: Address of the S3 service for the trace archive.
+        default: ""
+      cribl_stream_trace_archive_bucket:
+        type: str
+        description: Bucket for the trace archive.
+        default: ""
+      cribl_stream_trace_archive_access_key_id:
+        type: str
+        description: Access key ID for the trace archive.
+        default: ""
+      cribl_stream_trace_archive_secret_access_key:
+        type: str
+        no_log: true
+        description: Secret key for the trace archive.
+        default: ""

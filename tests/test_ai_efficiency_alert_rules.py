@@ -12,7 +12,7 @@ def test_every_rule_renders_with_a_limit_and_a_range_query():
     template = (ROLE / "templates/alerting/rules-ai-efficiency.yml.j2").read_text(encoding="utf-8")
     group = yaml.safe_load(jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(template).render(
         grafana_stack_alert_folder="Alerting"))["groups"][0]
-    assert len({rule["uid"] for rule in group["rules"]}) == len(group["rules"]) == 8
+    assert len({rule["uid"] for rule in group["rules"]}) == len(group["rules"]) == 10
     for rule in group["rules"]:
         query, threshold = rule["data"]
         assert query["model"]["expr"].count("[") >= 1 and "$" not in query["model"]["expr"]

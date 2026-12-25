@@ -30,6 +30,14 @@
   {'uid': 'codex-input-per-turn', 'title': 'Codex input per turn high', 'op': 'gt', 'limit': 10000000,
    'expr': 'sum(increase(codex_turn_token_usage_sum' ~ _codex ~ ')) / sum(increase(codex_turn_token_usage_count' ~ _codex ~ '))',
    'summary': 'Codex sends $value input tokens per turn over 1d.'},
+  {'uid': 'agent-lane-failing', 'title': 'Agent lane failing', 'op': 'lt', 'limit': 0.1,
+   'expr': '(sum by (executor) (sum_over_time(agent_launch_events{outcome="ok"}[1d])) or sum by (executor) (sum_over_time(agent_launch_events[1d])) * 0)'
+           ~ ' / (sum by (executor) (sum_over_time(agent_launch_events{outcome!~"started|stopped"}[1d])) >= 10)',
+   'summary': 'Only a $value share of $executor launches ended ok over 1d. Fix the lane or take it out of the ranking.'},
+  {'uid': 'agent-quota-high', 'title': 'Agent subscription nearly used up', 'op': 'gt', 'limit': 80,
+   'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent[1d])'
+           ~ ' unless last_over_time(agent_quota_reset_timestamp_seconds[1d]) < time())',
+   'summary': '$executor has used $value percent of its $window window. Work moves to other lanes at 100.'},
 ] %}
 ---
 apiVersion: 1
@@ -71,5 +79,6 @@ groups:
             {{ rule.summary
                | replace('$value', '{{ humanize $values.A.Value }}')
                | replace('$repo', '{{ $labels.repo }}')
+               | replace('$window', '{{ $labels.window }}')
                | replace('$executor', '{{ $labels.executor }}') }}
 {% endfor %}

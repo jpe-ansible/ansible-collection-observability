@@ -44,6 +44,17 @@
     mode: "0755"
   when: not (ansible_check_mode and ntfy_docker_to_slack_archive is changed)
 
+# Neither systemd nor ntfy-to-slack has a setting that shortens an address in
+# a log line and keeps the line, so the unit pipes its log through this filter.
+- name: Deploy the ntfy-to-slack log filter
+  ansible.builtin.copy:
+    src: ntfy-to-slack-logfilter.sh
+    dest: "{{ ntfy_docker_to_slack_install_dir }}/ntfy-to-slack-logfilter"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart ntfy-to-slack instances
+
 # Bare-value env file (no other secret shares this path), mode 0600: it holds
 # a live Slack webhook URL.
 - name: Deploy the per-instance ntfy-to-slack environment file

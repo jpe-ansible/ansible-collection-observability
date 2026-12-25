@@ -20,7 +20,7 @@
    'summary': 'The main session spends $value tokens per finished delegate over 1d.'},
   {'uid': 'agent-launch-success-low', 'title': 'Agent launch success low', 'op': 'lt', 'limit': 0.4, 'hold': '12h',
    'expr': _launches_ok ~ ' / (' ~ _launches ~ ' >= 10)',
-   'summary': 'Only a $value share of agent launches ended ok over 1d.'},
+   'summary': 'Only $value of agent launches ended ok over 1d (1 = all). It fires when this good share stays below 0.4 for 12h.'},
   {'uid': 'agent-launch-refused', 'title': 'Agent launches refused', 'op': 'gt', 'limit': 5,
    'expr': 'sum by (executor) (sum_over_time(agent_launch_events{outcome="refused"}[1h]))',
    'summary': 'Executor $executor refused $value launches in 1h.'},

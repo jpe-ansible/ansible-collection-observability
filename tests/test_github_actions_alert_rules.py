@@ -16,10 +16,13 @@ def test_the_rules_read_the_job_metric_and_reach_the_right_channel():
         grafana_stack_github_actions_open_pr_count_threshold=40,
     ))["groups"]
     rules = {rule["uid"]: rule for group in groups for rule in group["rules"]}
-    for uid in ("github-actions-pr-failure-ratio", "github-actions-scheduled-ci-failure"):
+    for uid, metric in {
+        "github-actions-pr-failure-ratio": "github_actions_job_duration_seconds",
+        "github-actions-scheduled-ci-failure": "github_actions_(job|run)_duration_seconds",
+    }.items():
         expression = rules[uid]["data"][0]["model"]["expr"]
         assert "count_over_time" in expression
-        assert "github_actions_job_duration_seconds" in expression
+        assert metric in expression
     assert {uid for uid, rule in rules.items() if rule["labels"].get("ntfy") == "true"} == {
         "github-actions-pr-failure-ratio", "github-actions-open-pr-count-high"}
     assert {rule["labels"]["severity"] for rule in rules.values()} == {"warning"}

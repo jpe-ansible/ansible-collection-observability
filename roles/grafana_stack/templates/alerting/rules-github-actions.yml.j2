@@ -1,5 +1,5 @@
 ## Managed by Ansible (grafana_stack role) — do not edit by hand.
-## GitHub Actions queue, pull-request failures and stalled pull requests.
+## GitHub Actions queue, pull-request and scheduled-run failures, and stalled pull requests.
 ---
 apiVersion: 1
 
@@ -74,6 +74,35 @@ groups:
         labels: {severity: warning, ntfy: "true"}
         annotations:
           summary: "GitHub Actions pull-request failure ratio exceeds 30% for {{ '{{' }} $labels.org {{ '}}' }}."
+
+      - uid: github-actions-scheduled-ci-failure
+        title: GitHub Actions scheduled run failed
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                sum by (org, repo) (increase(github_actions_runs_completed_total{
+                  org="jpe-ansible",event="schedule",conclusion=~"failure|timed_out"}[1h]))
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning, ntfy: "true"}
+        annotations:
+          summary: "A scheduled GitHub Actions run failed in {{ '{{' }} $labels.org {{ '}}' }}/{{ '{{' }} $labels.repo {{ '}}' }}."
 
       - uid: github-actions-stalled-pr
         title: GitHub pull request stalled

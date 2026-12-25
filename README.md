@@ -16,6 +16,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.node_exporter` | Install prometheus node_exporter as a pinned-version systemd service on every guest |
 | `jacobpevans.observability.ntfy_docker` | ntfy push server with its bridges to chat and to the ticket system |
 | `jacobpevans.observability.ntfy_unit_failure` | Reusable OnFailure=ntfy-unit-failure@%n.service alert hook for any systemd unit |
+| `jacobpevans.observability.phoenix_docker` | Arize Phoenix (LLM traces, evaluations, datasets, prompts) with its PostgreSQL, one Docker Compose stack |
 | `jacobpevans.observability.prometheus_pve_exporter` | prometheus-pve-exporter (Docker-in-LXC), co-located with prometheus_stack |
 | `jacobpevans.observability.prometheus_stack` | Prometheus + blackbox_exporter as a single Docker-in-LXC compose stack (one project,... |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |

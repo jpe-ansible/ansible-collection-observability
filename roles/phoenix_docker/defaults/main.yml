@@ -3,10 +3,9 @@
 # playground, deployed as a Docker-Compose-in-LXC stack (phoenix + postgres).
 #
 # Phoenix is an OTLP SINK, a peer of Langfuse on the same Cribl fan-out: Cribl
-# Stream's `in_otel` input forks every trace to both (ansible-proxmox-apps
-# roles/cribl_stream, `otel_traces_phoenix` pipeline). No producer in this repo
-# points at Phoenix directly — the single-collector rule in
-# inventory/group_vars/all/ (ai_orchestration_otel_endpoint) is unchanged.
+# Stream's `in_otel` input forks every trace to both (this collection's
+# cribl_stream role, `otel_traces_phoenix` pipeline). No producer
+# points at Phoenix directly: every trace goes through the one collector.
 #
 # License: Elastic License 2.0. The only restriction that matters is "do not
 # offer it to third parties as a managed service"; internal use is unlimited,
@@ -123,7 +122,7 @@ phoenix_docker_default_admin_initial_password: >-
 # per identity provider; the <IDP> token (lower-cased) is also the callback
 # path: https://phoenix.<domain>/oauth2/authelia/tokens. client_id is the
 # fixed, non-secret identifier Authelia registers for this app
-# (ansible-proxmox-apps roles/authelia); the client_secret is the one shared
+# (ansible-secrets-management, roles/authelia); the client_secret is the one shared
 # value both sides need, generated in OpenBao (secret/apps/authelia) and hashed
 # into Authelia's own config. Empty secret = OIDC login not offered yet (the
 # Homarr `oidc_enabled: false` shape) rather than a failed converge, so the

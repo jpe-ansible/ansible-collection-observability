@@ -35,8 +35,8 @@
            ~ ' / (sum by (executor) (sum_over_time(agent_launch_events{outcome!~"started|stopped"}[1d])) >= 10)',
    'summary': 'Only a $value share of $executor launches ended ok over 1d. Fix the lane or take it out of the ranking.'},
   {'uid': 'agent-quota-high', 'title': 'Agent subscription nearly used up', 'op': 'gt', 'limit': 80,
-   'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent[1d])'
-           ~ ' unless last_over_time(agent_quota_reset_timestamp_seconds[1d]) < time())',
+   'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent[7d])'
+           ~ ' unless last_over_time(agent_quota_reset_timestamp_seconds[7d]) < time())',
    'summary': '$executor has used $value percent of its $window window. Work moves to other lanes at 100.'},
 ] %}
 ---

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.0...v0.15.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **cribl_stream:** send each field of JSON events to Splunk once ([#84](https://github.com/jpe-ansible/ansible-collection-observability/issues/84)) ([6753e1b](https://github.com/jpe-ansible/ansible-collection-observability/commit/6753e1b2041b98c9da5a53a53e16e7c981bcead3))
+* **grafana_stack:** match the AI telemetry rules to their metrics ([#81](https://github.com/jpe-ansible/ansible-collection-observability/issues/81)) ([14e5aca](https://github.com/jpe-ansible/ansible-collection-observability/commit/14e5aca300ec73933b60aa1268f3a41f7d97a3b7))
+
 ## [0.15.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.1...v0.15.0) (2026-12-25)
 
 

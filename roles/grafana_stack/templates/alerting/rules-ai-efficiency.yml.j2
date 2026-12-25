@@ -1,6 +1,6 @@
 ## Managed by Ansible (grafana_stack role) — do not edit by hand.
 ## AI agent efficiency: context size, startup size, tool output, delegation results and background calls.
-## The transcript series arrive in batches, so every expression reads a range, never an instant sample.
+## The session series arrive in batches, so every expression reads a range, never an instant sample.
 {% set _launches = 'sum(sum_over_time(agent_launch_events{outcome!="started"}[1d]))' %}
 {% set _launches_ok = 'sum(sum_over_time(agent_launch_events{outcome="ok"}[1d]))' %}
 {% set _messages = 'sum(increase(claude_jsonl_messages_total[6h]))' %}

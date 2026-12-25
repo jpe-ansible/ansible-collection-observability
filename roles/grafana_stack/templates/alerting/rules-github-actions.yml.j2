@@ -151,7 +151,7 @@ groups:
             datasourceUid: victoriametrics
             model:
               expr: >-
-                sum by (org, repo) (increase(github_actions_runs_completed_total{
+                count by (org, repo) (count_over_time(github_actions_job_duration_seconds{
                   org="jpe-ansible",event="schedule",conclusion=~"failure|timed_out"}[1h]))
               instant: true
               refId: A

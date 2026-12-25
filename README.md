@@ -26,7 +26,18 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.unpoller` | Install unpoller (UniFi controller poller) as a pinned-version systemd service |
 | `jacobpevans.observability.wan_hop_discovery` | Dynamically discover the current first-N echo-reachable public WAN hops (the ISP path)... |
 
+## Tested with
+
+- `ansible-core` 2.21 and 2.22
+
 ## Install
+
+To build and install from a checkout:
+
+```bash
+ansible-galaxy collection build
+ansible-galaxy collection install ./jacobpevans-observability-*.tar.gz
+```
 
 ```yaml
 collections:
@@ -49,6 +60,14 @@ collections:
   roles:
     - role: jacobpevans.observability.node_exporter
 ```
+
+## Support and contributing
+
+- Issues: <https://github.com/jpe-ansible/ansible-collection-observability/issues>
+- Code of conduct: [Ansible Code of Conduct](https://docs.ansible.com/ansible/latest/community/code_of_conduct.html)
+- Releases follow semantic versioning; changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+- Contributor guide:
+  [Ansible collection contributor guide](https://docs.ansible.com/projects/ansible/latest/community/collection_contributors/collection_requirements.html)
 
 ## Licence
 

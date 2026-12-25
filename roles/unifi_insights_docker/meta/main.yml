@@ -5,7 +5,7 @@ galaxy_info:
     UniFi Insights: one Docker container (UniFi-Insights-Plus) for UniFi log
     analytics, deployed with Docker Compose.
   license: MIT
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.21"
 
   platforms:
     - name: Debian

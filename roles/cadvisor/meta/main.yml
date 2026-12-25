@@ -6,7 +6,7 @@ galaxy_info:
     per-container CPU/memory/network/disk stats on port 8080 for the central
     Prometheus scrape.
   license: Apache-2.0
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.21"
 
   platforms:
     - name: Debian

@@ -252,6 +252,10 @@ argument_specs:
           grafana:
             port: 3000
             path: /api/health
+          download-vpn:
+            port: 8080
+            path: /
+            alert_description: Movie and TV downloads are offline (download client not answering)
 
       status_stack_package_cache_urls:
         description: >-

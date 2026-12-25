@@ -8,7 +8,7 @@ galaxy_info:
     and serves as the sole Grafana datasource; dashboards are file-provisioned
     so the UI carries no hand-built state and rebuilds clean.
   license: Apache-2.0
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.21"
 
   platforms:
     - name: Debian

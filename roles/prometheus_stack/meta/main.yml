@@ -8,7 +8,7 @@ galaxy_info:
     the multi-target /probe pattern. smokeping_prober / irtt / snmp_exporter jobs
     append as those roles land. See terraform-proxmox docs/SMOKEPING.md.
   license: Apache-2.0
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.21"
 
   platforms:
     - name: Debian

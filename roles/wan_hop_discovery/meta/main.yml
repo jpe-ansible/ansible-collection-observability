@@ -9,7 +9,7 @@ galaxy_info:
     edge without any real WAN IP being committed to this public repo. Idempotent:
     reuses the prior hop set while reachable, re-discovers only on path renumber.
   license: Apache-2.0
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.21"
 
   platforms:
     - name: Debian

@@ -1,0 +1,120 @@
+---
+# Argument specification for the unifi_insights_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Deploy UniFi Insights as a single Docker Compose container
+    description:
+      - Validates required database and session secrets, creates the deployment
+        and MaxMind directories, renders the Docker Compose file, starts the
+        container, and waits for the web port to accept TCP connections.
+      - >-
+        Not checked at the start, because the value comes from the inventory or
+        the run: tofu_data.
+    options:
+      unifi_insights_docker_image:
+        description: >-
+          Container image rendered in the compose file for the UniFi Insights
+          service, pinned to a specific release and digest.
+        type: str
+
+      unifi_insights_docker_data_dir:
+        description: >-
+          Directory that holds the rendered docker-compose.yml file and the
+          mounted maxmind directory, and serves as the Compose project source
+          for deploys and restarts.
+        type: path
+        default: /opt/unifi-insights
+
+      unifi_insights_docker_restart_policy:
+        description: >-
+          Docker restart policy written into the rendered compose service.
+        type: str
+        default: unless-stopped
+
+      unifi_insights_docker_web_port:
+        description: >-
+          Host port published to the container web port and waited on with TCP
+          after the stack starts; read from tofu_data service ports.
+        type: int
+
+      unifi_insights_docker_syslog_port:
+        description: >-
+          Host UDP port published to the container syslog port; read from
+          tofu_data service ports.
+        type: int
+
+      unifi_insights_docker_web_container_port:
+        description: >-
+          Container port mapped behind unifi_insights_docker_web_port.
+        type: int
+        default: 8000
+
+      unifi_insights_docker_syslog_container_port:
+        description: >-
+          Container UDP port mapped behind unifi_insights_docker_syslog_port.
+        type: int
+        default: 514
+
+      unifi_insights_docker_tz:
+        description: >-
+          Value passed as the TZ environment variable to the container.
+        type: str
+        default: UTC
+
+      unifi_insights_docker_log_level:
+        description: >-
+          Value passed as the LOG_LEVEL environment variable to the container.
+        type: str
+        default: INFO
+
+      unifi_insights_docker_unifi_site:
+        description: >-
+          Value passed as UNIFI_SITE when unifi_insights_docker_unifi_api_key
+          is non-empty.
+        type: str
+        default: default
+
+      unifi_insights_docker_unifi_verify_ssl:
+        description: >-
+          Value passed as UNIFI_VERIFY_SSL when
+          unifi_insights_docker_unifi_api_key is non-empty.
+        type: str
+        default: "true"
+
+      unifi_insights_docker_auth_enabled:
+        description: >-
+          Value passed as the AUTH_ENABLED environment variable to the
+          container.
+        type: str
+        default: "false"
+
+      unifi_insights_docker_postgres_password:
+        description: >-
+          Required non-empty password asserted before deployment and passed as
+          POSTGRES_PASSWORD to the container.
+        type: str
+        required: true
+        no_log: true
+
+      unifi_insights_docker_secret_key:
+        description: >-
+          Required non-empty key asserted before deployment and passed as
+          SECRET_KEY to the container.
+        type: str
+        required: true
+        no_log: true
+
+      unifi_insights_docker_unifi_api_key:
+        description: >-
+          API key checked for non-empty length in the compose template; when
+          non-empty, controller settings and UNIFI_API_KEY are rendered.
+        type: str
+        required: true
+        no_log: true
+
+      unifi_insights_docker_unifi_host:
+        description: >-
+          Controller address passed as UNIFI_HOST when
+          unifi_insights_docker_unifi_api_key is non-empty.
+        type: str

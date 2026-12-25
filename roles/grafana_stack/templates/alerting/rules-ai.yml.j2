@@ -247,7 +247,7 @@ groups:
             datasourceUid: victoriametrics
             model:
               expr: >-
-                (sum(sum_over_time(agent_launch_events{outcome!~"ok|started"}[15m])) > 0)
+                (count(sum by (executor) (sum_over_time(agent_launch_events{outcome!~"ok|started"}[15m])) > 0) > 1)
                 unless on() (sum(sum_over_time(agent_launch_events{outcome="ok"}[15m])) > 0)
               instant: true
               refId: A
@@ -265,7 +265,7 @@ groups:
         execErrState: Error
         labels: {severity: critical}
         annotations:
-          summary: "No agent launch succeeded in 15m; {{ '{{' }} $values.A.Value {{ '}}' }} attempts ended without ok."
+          summary: "No agent launch succeeded in 15m; launches of {{ '{{' }} $values.A.Value {{ '}}' }} executors ended without ok."
 
       - uid: qwencloud-rate-limited
         title: Qwen Cloud requests rate-limited

@@ -107,12 +107,8 @@ phoenix_docker_public_url: "https://{{ phoenix_docker_hostname }}"
 # PHOENIX_SECRET signs sessions/JWTs: stored in OpenBao (ai/phoenix) and reused,
 # because regenerating it per run logs every user out.
 # =============================================================================
-phoenix_docker_admin_secret: >-
-  {{ lookup('env', 'PHOENIX_ADMIN_SECRET')
-     or undef('PHOENIX_ADMIN_SECRET unset') }}
-phoenix_docker_default_admin_initial_password: >-
-  {{ lookup('env', 'PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD')
-     or undef('PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD unset') }}
+phoenix_docker_admin_secret: ""
+phoenix_docker_default_admin_initial_password: ""
 
 # Phoenix requires the signing secret to be >= 32 chars and to contain both a
 # digit and a lowercase letter. The 48-char alnum value seeded in tasks/main.yml satisfies that.
@@ -133,8 +129,7 @@ phoenix_docker_oidc_display_name: Authelia
 phoenix_docker_oidc_client_id: phoenix
 phoenix_docker_oidc_config_url: >-
   https://authelia.{{ ai_subdomain }}/.well-known/openid-configuration
-phoenix_docker_oidc_client_secret: >-
-  {{ lookup('env', 'PHOENIX_OIDC_CLIENT_SECRET') }}
+phoenix_docker_oidc_client_secret: ""
 phoenix_docker_oidc_enabled: >-
   {{ phoenix_docker_oidc_client_secret | string | trim | length > 0 }}
 # Auto-create a Phoenix user on first SSO login: Authelia already gates who
@@ -146,9 +141,7 @@ phoenix_docker_oidc_allow_sign_up: "true"
 # =============================================================================
 phoenix_docker_postgres_user: phoenix
 phoenix_docker_postgres_db: phoenix
-phoenix_docker_postgres_password: >-
-  {{ lookup('env', 'PHOENIX_POSTGRES_PASSWORD')
-     or undef('PHOENIX_POSTGRES_PASSWORD unset') }}
+phoenix_docker_postgres_password: ""
 phoenix_docker_sql_database_url: >-
   postgresql://{{ phoenix_docker_postgres_user }}:{{ phoenix_docker_postgres_password }}@{{
   phoenix_docker_postgres_service }}:{{ phoenix_docker_postgres_internal_port }}/{{

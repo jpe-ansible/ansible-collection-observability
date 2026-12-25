@@ -1,0 +1,229 @@
+---
+# Argument specification for the phoenix_docker role: rendered by
+# ansible-doc and type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run Arize Phoenix and its database as Docker containers
+    description:
+      - Renders a compose project that runs Phoenix, its Postgres database and
+        a database metrics exporter, with Docker itself installed by the
+        dependency declared in the role metadata.
+      - The role keeps the session signing key in the secrets store, dumps the
+        database before a change of the compose file, waits until Phoenix
+        answers and sets the trace retention.
+    options:
+      phoenix_docker_image:
+        description: Container image of Phoenix, pinned to a specific release.
+        type: str
+
+      phoenix_docker_postgres_image:
+        description: Container image of the database, pinned by digest.
+        type: str
+
+      phoenix_docker_postgres_exporter_image:
+        description: Container image of the database metrics exporter.
+        type: str
+
+      phoenix_docker_container_name:
+        description: Name of the Phoenix container.
+        type: str
+        default: phoenix
+
+      phoenix_docker_restart_policy:
+        description: Docker restart policy of every service in the project.
+        type: str
+        default: unless-stopped
+
+      phoenix_docker_data_dir:
+        description: Directory that holds the compose file, the signing key and all state.
+        type: path
+        default: /opt/phoenix
+
+      phoenix_docker_postgres_data_dir:
+        description: Directory of the database files, below the data directory by default.
+        type: path
+
+      phoenix_docker_predump_enabled:
+        description: Whether the role dumps the database before it changes the compose file.
+        type: bool
+        default: true
+
+      phoenix_docker_dump_dir:
+        description: Directory that receives the dumps, below the data directory by default.
+        type: path
+
+      phoenix_docker_dump_prefix:
+        description: Start of each dump's file name.
+        type: str
+        default: phoenix-pre-change
+
+      phoenix_docker_dump_container_path:
+        description: Directory inside the database container in which a dump is written.
+        type: path
+        default: /var/lib/postgresql/data
+
+      phoenix_docker_predump_work_name:
+        description: File name of a dump while it is written, built from the prefix by default.
+        type: str
+
+      phoenix_docker_predump_done_name:
+        description: File name of the marker for a finished dump, built from the prefix by default.
+        type: str
+
+      phoenix_docker_directories:
+        description: Directories the role creates, each with its path, owner and group.
+        type: list
+        elements: dict
+
+      phoenix_docker_postgres_service:
+        description: Compose service name of the database, which is also its host name in the project network.
+        type: str
+        default: postgres
+
+      phoenix_docker_postgres_exporter_service:
+        description: Compose service name of the database metrics exporter.
+        type: str
+        default: postgres-exporter
+
+      phoenix_docker_postgres_internal_port:
+        description: Port the database listens on inside the project network.
+        type: int
+        default: 5432
+
+      phoenix_docker_http_internal_port:
+        description: Container port of the web interface and of trace ingest over HTTP.
+        type: int
+        default: 6006
+
+      phoenix_docker_grpc_internal_port:
+        description: Container port of trace ingest over gRPC.
+        type: int
+        default: 4317
+
+      phoenix_docker_metrics_internal_port:
+        description: Container port of Phoenix's own metrics.
+        type: int
+        default: 9090
+
+      phoenix_docker_postgres_exporter_internal_port:
+        description: Container port of the database metrics exporter.
+        type: int
+        default: 9187
+
+      phoenix_docker_postgres_exporter_collectors:
+        description: Extra command-line flags that switch on collectors of the database metrics exporter.
+        type: list
+        elements: str
+        default:
+          - --collector.long_running_transactions
+
+      phoenix_docker_web_port:
+        description: >-
+          Host port of the web interface and of trace ingest over HTTP, taken from the inventory's
+          port constants.
+        type: int
+
+      phoenix_docker_grpc_port:
+        description: Host port of trace ingest over gRPC, taken from the inventory's port constants.
+        type: int
+
+      phoenix_docker_metrics_port:
+        description: Host port of Phoenix's metrics, taken from the inventory's port constants.
+        type: int
+
+      phoenix_docker_postgres_exporter_port:
+        description: Host port of the database metrics exporter, taken from the inventory's port constants.
+        type: int
+
+      phoenix_docker_hostname:
+        description: Public host name of Phoenix, built from the shared subdomain by default.
+        type: str
+
+      phoenix_docker_public_url:
+        description: Public address of Phoenix, built from the host name by default.
+        type: str
+
+      phoenix_docker_admin_secret:
+        description: >-
+          Bearer token of the system user; the role reads and sets the retention policy with it and
+          stops when it is empty.
+        type: str
+        default: ""
+        no_log: true
+
+      phoenix_docker_default_admin_initial_password:
+        description: Password of the first admin, used only on the first start; the role stops when it is empty.
+        type: str
+        default: ""
+        no_log: true
+
+      phoenix_docker_oidc_idp:
+        description: Short name of the identity provider, which is part of the login callback path.
+        type: str
+        default: authelia
+
+      phoenix_docker_oidc_display_name:
+        description: Name of the identity provider on the login page.
+        type: str
+        default: Authelia
+
+      phoenix_docker_oidc_client_id:
+        description: Client identifier registered at the identity provider.
+        type: str
+        default: phoenix
+
+      phoenix_docker_oidc_config_url:
+        description: Discovery document of the identity provider, built from the shared subdomain by default.
+        type: str
+
+      phoenix_docker_oidc_client_secret:
+        description: Client secret of the single sign-on login; empty leaves that login out.
+        type: str
+        default: ""
+        no_log: true
+
+      phoenix_docker_oidc_enabled:
+        description: Whether single sign-on is configured; true by default when the client secret is set.
+        type: bool
+
+      phoenix_docker_oidc_allow_sign_up:
+        description: >-
+          Whether Phoenix creates a user at the first single sign-on login, as the text it reads
+          from its environment.
+        type: str
+        default: "true"
+
+      phoenix_docker_postgres_user:
+        description: Database user of Phoenix.
+        type: str
+        default: phoenix
+
+      phoenix_docker_postgres_db:
+        description: Database name of Phoenix.
+        type: str
+        default: phoenix
+
+      phoenix_docker_postgres_password:
+        description: Password of the database user; the role stops when it is empty.
+        type: str
+        default: ""
+        no_log: true
+
+      phoenix_docker_sql_database_url:
+        description: Database connection address, built from the user, password, service, port and database by default.
+        type: str
+        no_log: true
+
+      phoenix_docker_enable_prometheus:
+        description: Whether Phoenix serves metrics, as the text it reads from its environment.
+        type: str
+        default: "true"
+
+      phoenix_docker_csrf_trusted_origins:
+        description: Origins from which Phoenix accepts browser requests, the public address by default.
+        type: str
+
+      phoenix_docker_retention_days:
+        description: Days Phoenix keeps a trace; 0 keeps every trace.
+        type: int
+        default: 0

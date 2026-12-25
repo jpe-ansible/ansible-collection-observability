@@ -84,6 +84,12 @@ group still notifies after the 30s group wait.
 - `zdr-key-non-zdr-model`: a key in `grafana_stack_alert_zdr_only_keys`
   requested a model in `grafana_stack_alert_zdr_false_models`.
 
+`templates/alerting/rules-ai-efficiency.yml.j2` provisions eight warning rules in the
+`ai-efficiency` group. They read the Claude transcript, Claude and Codex usage and
+agent launch series: context per message, startup context by repository, tool output,
+main-session tokens per finished delegate, launch success, refusals, background share
+and Codex input per turn. Each limit sits beside its rule in the template.
+
 `templates/alerting/rules-phoenix.yml.j2` provisions two warning rules in the
 `phoenix-database` group: `phoenix-postgres-exporter-down` checks the
 `phoenix_postgres` scrape and `pg_up`; `phoenix-postgres-long-transaction`

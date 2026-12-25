@@ -1,0 +1,75 @@
+## Managed by Ansible (grafana_stack role) — do not edit by hand.
+## AI agent efficiency: context size, startup size, tool output, delegation results and background calls.
+## The transcript series arrive in batches, so every expression reads a range, never an instant sample.
+{% set _launches = 'sum(sum_over_time(agent_launch_events{outcome!="started"}[1d]))' %}
+{% set _launches_ok = 'sum(sum_over_time(agent_launch_events{outcome="ok"}[1d]))' %}
+{% set _messages = 'sum(increase(claude_jsonl_messages_total[6h]))' %}
+{% set _codex = '{token_type="input"}[1d]' %}
+{% set _rules = [
+  {'uid': 'ai-context-per-message', 'title': 'AI context per message high', 'op': 'gt', 'limit': 320000,
+   'expr': 'sum(increase(claude_jsonl_cache_read_tokens_total[6h])) / ' ~ _messages,
+   'summary': 'Claude sends $value cached tokens per message over 6h. Compact or start fresh sessions.'},
+  {'uid': 'ai-startup-context', 'title': 'AI startup context large', 'op': 'gt', 'limit': 400000,
+   'expr': 'max by (repo) (sum by (repo, agent) (last_over_time(claude_jsonl_baseline_injection_bytes{agent="main"}[1d])))',
+   'summary': 'A session in $repo starts with $value bytes of injected context. Trim its skills, plugins and servers.'},
+  {'uid': 'ai-tool-output-per-message', 'title': 'AI tool output per message high', 'op': 'gt', 'limit': 5000,
+   'expr': 'sum(increase(claude_jsonl_tool_result_tokens_total[6h])) / ' ~ _messages,
+   'summary': 'Tool results add $value tokens per Claude message over 6h.'},
+  {'uid': 'ai-main-tokens-per-launch', 'title': 'AI main session does the work itself', 'op': 'gt', 'limit': 400000000,
+   'expr': 'sum(increase(claude_code_token_usage_total{query_source="main"}[1d])) / ' ~ _launches_ok,
+   'summary': 'The main session spends $value tokens per finished delegate over 1d.'},
+  {'uid': 'agent-launch-success-low', 'title': 'Agent launch success low', 'op': 'lt', 'limit': 0.25,
+   'expr': _launches_ok ~ ' / (' ~ _launches ~ ' >= 10)',
+   'summary': 'Only a $value share of agent launches ended ok over 1d.'},
+  {'uid': 'agent-launch-refused', 'title': 'Agent launches refused', 'op': 'gt', 'limit': 3,
+   'expr': 'sum by (executor) (sum_over_time(agent_launch_events{outcome="refused"}[1h]))',
+   'summary': 'Executor $executor refused $value launches in 1h.'},
+  {'uid': 'ai-background-share', 'title': 'AI background call share high', 'op': 'gt', 'limit': 0.08,
+   'expr': 'sum(increase(claude_code_token_usage_total{query_source="auxiliary"}[1d])) / sum(increase(claude_code_token_usage_total[1d]))',
+   'summary': 'Background calls use a $value share of Claude tokens over 1d.'},
+  {'uid': 'codex-input-per-turn', 'title': 'Codex input per turn high', 'op': 'gt', 'limit': 10000000,
+   'expr': 'sum(increase(codex_turn_token_usage_sum' ~ _codex ~ ')) / sum(increase(codex_turn_token_usage_count' ~ _codex ~ '))',
+   'summary': 'Codex sends $value input tokens per turn over 1d.'},
+] %}
+---
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: ai-efficiency
+    folder: {{ grafana_stack_alert_folder }}
+    interval: 10m
+    rules:
+{% for rule in _rules %}
+      - uid: {{ rule.uid }}
+        title: {{ rule.title }}
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 86400, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                {{ rule.expr }}
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: {{ rule.op }}, params: [{{ rule.limit }}]}
+              refId: B
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            {{ rule.summary
+               | replace('$value', '{{ humanize $values.A.Value }}')
+               | replace('$repo', '{{ $labels.repo }}')
+               | replace('$executor', '{{ $labels.executor }}') }}
+{% endfor %}

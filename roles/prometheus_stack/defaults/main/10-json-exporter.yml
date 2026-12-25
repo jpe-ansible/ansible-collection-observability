@@ -29,18 +29,15 @@ prometheus_stack_json_exporter_executors:
     credential_name: zcode
     credential_path_suffix: llm_router_bearer
     credentials_file: /run/secrets/llm_router_bearer
-    # The upstream response is data.limits[]. The official Z.ai client reads
-    # type: TOKENS_LIMIT with percentage for the 5-hour window; the unit/number
-    # selectors below are checked against one live response.
-    response_paths:
-      used_percent: "{.data.limits[?(@.unit == {unit} && @.number == {number})].percentage}"
-      window_seconds: "{.data.limits[?(@.unit == {unit} && @.number == {number})].windowSeconds}"
-      reset_timestamp_seconds: >-
-        {.data.limits[?(@.unit == {unit} && @.number == {number}
-        && @.nextResetTime != null)].nextResetTimeSeconds}
+    # The upstream response is data.limits[], one entry per window, and `unit`
+    # names the window. The exporter compares JSON numbers as floats only and
+    # has no `&&`. It cannot divide, so the reset time stays in milliseconds
+    # and a recording rule in prometheus-homelab-rules publishes the seconds.
+    used_percent_path: "{.percentage}"
+    reset_milliseconds_path: "{.nextResetTime}"
     windows:
-      - { unit: 3, number: 5, name: 5h }
-      - { unit: 6, number: 1, name: weekly }
+      - { name: 5h, seconds: 18000, path: "{.data.limits[?(@.unit == 3.0)]}" }
+      - { name: weekly, seconds: 604800, path: "{.data.limits[?(@.unit == 6.0)]}" }
 # Executors whose credential is present and whose feature flag is on; the
 # compose and scrape templates both iterate this list.
 prometheus_stack_json_exporter_active_executors: >-

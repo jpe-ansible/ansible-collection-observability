@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.1...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* **cribl_stream:** collect scheduled runs of private repositories ([#95](https://github.com/jpe-ansible/ansible-collection-observability/issues/95)) ([b4bfd01](https://github.com/jpe-ansible/ansible-collection-observability/commit/b4bfd01f328e4b8cfa6c42e7657e3d7ce4d87a12))
+
+
+### Bug Fixes
+
+* **grafana_stack:** read failed scheduled runs from the job metric ([#91](https://github.com/jpe-ansible/ansible-collection-observability/issues/91)) ([9ce8f9f](https://github.com/jpe-ansible/ansible-collection-observability/commit/9ce8f9f782cc49083b02af694759d107037b0026))
+* **grafana_stack:** read the share of failed pull request CI from the job metric ([#94](https://github.com/jpe-ansible/ansible-collection-observability/issues/94)) ([8ad6c7c](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ad6c7ccee9be172fc257842b969957345ebdf85))
+
 ## [0.15.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.0...v0.15.1) (2026-12-25)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.13.0...v0.14.0) (2026-12-25)
+
+
+### Features
+
+* **cribl_stream:** describe the options that a deployment sets ([#77](https://github.com/jpe-ansible/ansible-collection-observability/issues/77)) ([4f7f923](https://github.com/jpe-ansible/ansible-collection-observability/commit/4f7f923b8d333f9ea99a8dad7310ed9adbfae4ac))
+
 ## [0.13.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.12.0...v0.13.0) (2026-12-24)
 
 

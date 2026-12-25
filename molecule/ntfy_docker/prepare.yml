@@ -1,0 +1,54 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    # The boot empties /tmp, which would remove a module that is already copied there.
+    - name: Wait for the instance to finish booting
+      ansible.builtin.raw: systemctl is-system-running --wait
+      changed_when: false
+      failed_when: false
+
+    # Every client of the role speaks HTTPS to the public address, as behind a reverse proxy.
+    - name: Install Caddy as the reverse proxy
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - caddy
+          - curl
+        update_cache: true
+
+    - name: Serve the public address with a local certificate
+      ansible.builtin.copy:
+        content: |
+          ntfy.molecule.test {
+            tls internal
+            reverse_proxy 127.0.0.1:8080
+          }
+        dest: /etc/caddy/Caddyfile
+        mode: "0644"
+
+    - name: Resolve the public address to the instance
+      ansible.builtin.shell: echo '127.0.0.1 ntfy.molecule.test' >> /etc/hosts
+      changed_when: true
+
+    - name: Start Caddy with the new address
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: restarted
+
+    - name: Trust the local certificate authority
+      ansible.builtin.copy:
+        src: /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+        dest: /usr/local/share/ca-certificates/caddy.crt
+        remote_src: true
+        mode: "0644"
+      register: prepare_authority
+      until: prepare_authority is succeeded
+      retries: 10
+      delay: 1
+
+    - name: Add the authority to the system's certificates
+      ansible.builtin.command: update-ca-certificates
+      changed_when: true

@@ -1,7 +1,6 @@
 """The exporter's JSONPath has no `&&` and never matches a JSON number against an integer."""
 
 import json
-import re
 from pathlib import Path
 
 import jinja2
@@ -18,6 +17,7 @@ def test_quota_windows_render_paths_the_exporter_can_match():
     rendered = yaml.safe_load(template.render(defaults, prometheus_stack_json_exporter_credentials={"zcode": "test"}))
 
     metrics = rendered["modules"]["zcode_quota"]["metrics"]
-    windows = {metric["labels"]["window"]: metric["values"]["window_seconds"] for metric in metrics}
-    assert windows == {"5h": "18000", "weekly": "604800"}
-    assert all(re.fullmatch(r"\{\.data\.limits\[\?\(@\.unit == \d+\.\d+\)\]\}", metric["path"]) for metric in metrics)
+    assert [(m["labels"]["window"], m["values"]["window_seconds"], m["path"]) for m in metrics] == [
+        ("5h", "18000", "{.data.limits[?(@.unit == 3.0)]}"),
+        ("weekly", "604800", "{.data.limits[?(@.unit == 6.0)]}"),
+    ]

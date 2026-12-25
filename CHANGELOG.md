@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.1...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* **grafana_stack:** alert on failed scheduled runs and silent safety sensors ([#87](https://github.com/jpe-ansible/ansible-collection-observability/issues/87)) ([14b644c](https://github.com/jpe-ansible/ansible-collection-observability/commit/14b644c779bbbf8b773e71521991cc8c3cea557f))
+
+
+### Bug Fixes
+
+* **grafana_stack:** page only when two agent executors fail ([#86](https://github.com/jpe-ansible/ansible-collection-observability/issues/86)) ([ac59e8e](https://github.com/jpe-ansible/ansible-collection-observability/commit/ac59e8e6a849d071dca92c41bcc1f5a4a45d1f0f))
+
 ## [0.14.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.0...v0.14.1) (2026-12-25)
 
 

@@ -9,8 +9,8 @@ argument_specs:
         and MaxMind directories, renders the Docker Compose file, starts the
         container, and waits for the web port to accept TCP connections.
       - >-
-        Not checked at the start, because the value comes from the inventory or
-        the run: tofu_data.
+        Not checked at the start, because the value comes from the inventory or the run: tofu_data,
+        unifi_insights_docker_syslog_port, unifi_insights_docker_web_port.
     options:
       unifi_insights_docker_image:
         description: >-
@@ -31,18 +31,6 @@ argument_specs:
           Docker restart policy written into the rendered compose service.
         type: str
         default: unless-stopped
-
-      unifi_insights_docker_web_port:
-        description: >-
-          Host port published to the container web port and waited on with TCP
-          after the stack starts; read from tofu_data service ports.
-        type: int
-
-      unifi_insights_docker_syslog_port:
-        description: >-
-          Host UDP port published to the container syslog port; read from
-          tofu_data service ports.
-        type: int
 
       unifi_insights_docker_web_container_port:
         description: >-

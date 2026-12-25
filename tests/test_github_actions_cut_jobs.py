@@ -78,6 +78,37 @@ def test_an_entry_that_github_leaves_empty_does_not_stop_the_rest(alias):
     assert numbers == ([7] if alias == "repository" else [])
 
 
+def test_a_failed_scheduled_run_of_a_private_repository_becomes_one_sample():
+    functions = render("pipelines/github_actions_metrics/conf.yml.j2")["functions"]
+    codes = [f["conf"]["code"] for f in functions if f["id"] == "code"][:2]
+    published = {f["conf"]["fields"][0]["outFieldExpr"] for f in functions if f["id"] == "publish_metrics"}
+
+    def run(number, minutes):
+        ended = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+        return {"id": number, "run_attempt": 1, "name": "CI", "event": "schedule", "status": "completed",
+                "conclusion": "failure", "run_started_at": (ended - timedelta(minutes=2)).isoformat(),
+                "updated_at": ended.isoformat(), "repository": {"name": "demo", "owner": {"login": "example"}}}
+
+    payload = {"total_count": 2, "workflow_runs": [run(1, 5), run(2, 600)]}
+    result = subprocess.run(["node", "-e", RUN], input=json.dumps([codes, {"github_payload": payload}]),
+                            capture_output=True, text=True, check=True)
+    rows = json.loads(result.stdout)
+    assert [(row["metric"], row["run_id"], row["event"], row["conclusion"], row["value"]) for row in rows] == [
+        ("github_actions_run_duration_seconds", 1, "schedule", "failure", 120)]
+    assert "'github_actions_run_duration_seconds'" in published
+
+
+def test_the_runs_of_private_repositories_are_read_from_the_list_of_runs():
+    conf = render("jobs/github_actions.yml.j2", cribl_stream_github_actions_owners=["An-Org"],
+                  cribl_stream_github_actions_graphql_url="https://api.example.invalid/graphql",
+                  cribl_stream_github_actions_agent_proxy_url="http://proxy.example.invalid",
+                  )["github_actions_private_an_org"]["collector"]["conf"]
+    assert "repo.private" in conf["discovery"]["formatResultCode"]
+    assert conf["collectUrl"].endswith(
+        "/repos/An-Org/${name}/actions/runs?event=schedule&status=completed&per_page=20`")
+    assert conf["collectMethod"] == "get" and "collectBody" not in conf
+
+
 def test_the_reason_has_its_own_schedule_and_goes_to_the_log_only():
     jobs = render("jobs/github_actions.yml.j2", cribl_stream_github_actions_owners=["An-Org"],
                   cribl_stream_github_actions_graphql_url="https://api.example.invalid/graphql",

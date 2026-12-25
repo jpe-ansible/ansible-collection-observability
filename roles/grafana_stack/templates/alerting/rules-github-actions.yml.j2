@@ -151,8 +151,9 @@ groups:
             datasourceUid: victoriametrics
             model:
               expr: >-
-                count by (org, repo) (count_over_time(github_actions_job_duration_seconds{
-                  org="jpe-ansible",event="schedule",conclusion=~"failure|timed_out"}[1h]))
+                count by (org, repo) (count_over_time({
+                  __name__=~"github_actions_(job|run)_duration_seconds",
+                  org="jpe-ansible",event="schedule",conclusion=~"failure|timed_out|startup_failure"}[1h]))
               instant: true
               refId: A
           - refId: B

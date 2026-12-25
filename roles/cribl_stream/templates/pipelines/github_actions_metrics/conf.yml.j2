@@ -60,10 +60,12 @@ functions:
   # before publishing one queue and one duration sample; workerAffinity keeps a
   # collector's tasks together.
   - id: suppress
-    filter: "__e.metric === 'github_actions_runs_completed_total'"
+    filter: >-
+      __e.metric === 'github_actions_runs_completed_total'
+      || __e.metric === 'github_actions_run_duration_seconds'
     disabled: false
     conf:
-      keyExpr: "`${org}:${repo}:${run_id}:${run_attempt}`"
+      keyExpr: "`${metric}:${org}:${repo}:${run_id}:${run_attempt}`"
       numAllowed: 1
       suppressPeriodSec: {{ cribl_stream_github_actions_lookback_seconds }}
       dropEvents: true
@@ -120,6 +122,20 @@ functions:
         - repo
         - workflow
         - runner_class
+        - event
+        - conclusion
+  - id: publish_metrics
+    filter: "__e.metric === 'github_actions_run_duration_seconds'"
+    disabled: false
+    conf:
+      fields:
+        - inFieldName: value
+          outFieldExpr: "'github_actions_run_duration_seconds'"
+          metricType: gauge
+      dimensions:
+        - org
+        - repo
+        - workflow
         - event
         - conclusion
   - id: publish_metrics

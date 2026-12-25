@@ -87,7 +87,7 @@ group still notifies after the 30s group wait.
 `templates/alerting/rules-ai-efficiency.yml.j2` provisions ten warning rules in the
 `ai-efficiency` group. They read the Claude transcript, Claude and Codex usage and
 agent launch series: context per message, startup context by repository, tool output,
-main-session tokens per finished delegate, launch success, refusals, background share
+main-session tokens per finished delegate, launch success, refusals, background share,
 Codex input per turn, a lane that keeps failing, and subscription use. Each limit sits
 beside its rule in the template.
 

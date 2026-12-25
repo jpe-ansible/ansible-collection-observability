@@ -97,7 +97,8 @@
           {{ _github_actions_defaults.cribl_stream_github_actions_owners
              | map('lower')
              | map('regex_replace', '[^a-z0-9_]', '_')
-             | map('regex_replace', '^', 'github_actions_')
+             | product(['', 'cut_', 'private_'])
+             | map('reverse') | map('join') | map('regex_replace', '^', 'github_actions_')
              | list + ['github_actions_runners'] }}
         _events_pipeline: >-
           {{ lookup('file', _fixture_dir ~ '/events_pipeline.yml') | from_yaml }}
@@ -108,7 +109,7 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _jobs.keys() | reject("match", "github_actions_cut_") | sort == _github_actions_job_ids | sort
+          - _jobs.keys() | sort == _github_actions_job_ids | sort
           - "'dryvist' in _github_actions_defaults.cribl_stream_github_actions_owners"
           - _schedule.type == 'collection'
           - _schedule.collector.type == 'rest'
@@ -163,7 +164,7 @@
           - _events_pipeline.output == 'splunk_hec_github_actions'
           - "'github:actions:run' in lookup('file', _fixture_dir ~ '/events_pipeline.yml')"
           - _metrics_pipeline.output == 'victoriametrics_rw'
-          - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'publish_metrics') | list | length) == 7
+          - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'publish_metrics') | list | length) == 8
           - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'suppress') | list | length) == 2
           - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'aggregation') | list | length) == 1
           - >-
@@ -173,6 +174,9 @@
             not (_metrics_pipeline.functions | selectattr('id', 'equalto', 'aggregation')
             | map(attribute='conf.flushOnInputClose') | first | bool)
           - "'github_actions_job_queue_seconds' in (_metrics_pipeline.functions | map(attribute='filter') | join(' '))"
+          - >-
+            'github_actions_run_duration_seconds'
+            in (_metrics_pipeline.functions | map(attribute='filter') | join(' '))
           - "'github_pr_open_age_seconds' in (_metrics_pipeline.functions | map(attribute='filter') | join(' '))"
           - "'github_pr_open_count' in (_metrics_pipeline.functions | map(attribute='filter') | join(' '))"
           - >-

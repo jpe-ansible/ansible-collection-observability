@@ -1,11 +1,7 @@
 ---
-# Role directories of the installed jacobpevans collections. A play lists this file first
-# in vars_files and reads role files below these directories.
+# Where the roles are. A play lists this file first in vars_files. The plays stand
+# two or three folders below the root of this repository.
 observability_roles_dir: >-
   {{ lookup('ansible.builtin.first_found',
-            files=['ansible_collections/jacobpevans/observability/roles'],
-            paths=lookup('ansible.builtin.config', 'COLLECTIONS_PATHS')) }}
-platform_roles_dir: >-
-  {{ lookup('ansible.builtin.first_found',
-            files=['ansible_collections/jacobpevans/platform/roles'],
-            paths=lookup('ansible.builtin.config', 'COLLECTIONS_PATHS')) }}
+            files=['roles'],
+            paths=[playbook_dir ~ '/../..', playbook_dir ~ '/../../..']) }}

@@ -204,8 +204,8 @@
           {{ (lookup('ansible.builtin.template', _notification_policy_template)
               | from_yaml).policies[0] }}
       vars:
-        grafana_stack_alert_cribl_hec_url: >-
-          http://syslog.example.test:8088/services/collector/raw?index=ansible&source=grafana-alert&sourcetype=grafana%3Aalert
+        grafana_stack_alert_cribl_hec_url: "http://syslog.example.test:8088/services/collector/raw?index=ansible\
+          &source=grafana-alert&sourcetype=grafana%3Aalert"
         grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
         grafana_stack_alert_slack_bot_token: fixture-slack-bot-token-not-real
         grafana_stack_alert_slack_critical_channel_id: fixture-critical-channel-id

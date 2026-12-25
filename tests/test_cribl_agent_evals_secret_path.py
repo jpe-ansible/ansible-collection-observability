@@ -1,10 +1,12 @@
 """Cribl Agent Evals reads its existing HEC field through a valid arrangement."""
 
 from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 import yaml
 
-from secrets_collection_support import HOMELAB_ROLES
+from ansible import constants as C
+
 from health_probes_check_mode_support import role_file
 
 
@@ -17,7 +19,11 @@ def test_agent_evals_hec_secret_path_and_stored_field():
     tasks = yaml.safe_load(TASKS.read_text(encoding="utf-8"))
     arrangement = defaults["cribl_stream_agent_evals_hec_secret"]
 
-    plugin = HOMELAB_ROLES.parent / "plugins" / "filter" / "secret_path.py"
+    plugin = next(
+        path
+        for entry in C.COLLECTIONS_PATHS
+        if (path := Path(entry).expanduser() / "ansible_collections/dryvist/homelab/plugins/filter/secret_path.py").is_file()
+    )
     spec = spec_from_file_location("homelab_secret_path", plugin)
     assert spec is not None and spec.loader is not None
     module = module_from_spec(spec)

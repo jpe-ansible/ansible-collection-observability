@@ -43,7 +43,14 @@
 - name: Assert force_splunk_meta drops spans before metadata enrichment
   ansible.builtin.assert:
     that:
-      - "(_cribl_stream_meta_pipeline | from_yaml).functions | length == 6"
+      - "(_cribl_stream_meta_pipeline | from_yaml).functions | length == 7"
+      - "(_cribl_stream_meta_pipeline | from_yaml).functions[6].id == 'eval'"
+      - "\"'macos:process:lifecycle'\" in (_cribl_stream_meta_pipeline | from_yaml).functions[6].filter"
+      - "\"'mlx:metrics'\" in (_cribl_stream_meta_pipeline | from_yaml).functions[6].filter"
+      - "(_cribl_stream_meta_pipeline | from_yaml).functions[6].conf.remove == ['*']"
+      - >-
+        (_cribl_stream_meta_pipeline | from_yaml).functions[6].conf.keep | sort
+        == ['_raw', '_time', 'host', 'index', 'source', 'sourcetype']
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[0].id == 'drop'"
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[1].filter == \"sourcetype === 'macos:unified_log:all'\""
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[2].id == 'drop'"

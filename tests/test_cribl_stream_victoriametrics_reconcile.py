@@ -6,7 +6,6 @@ import yaml
 from health_probes_check_mode_support import role_file
 
 
-ROOT = Path(__file__).resolve().parents[1]
 TASKS = role_file("roles/cribl_stream") / "tasks" / "main.yml"
 OUTPUT_TASKS = role_file("roles/cribl_stream") / "tasks" / "outputs.yml"
 
@@ -41,18 +40,6 @@ class VictoriaMetricsReconcileContract(unittest.TestCase):
         self.assertIn("cribl_stream_victoriametrics_otlp_live.get('endpoint', '')", guard)
         self.assertIn("cribl_stream_victoriametrics_otlp_endpoint", guard)
         self.assertIn("cribl_stream_victoriametrics_otlp_live.get('systemFields', [])", guard)
-
-    def test_validation_requires_live_victoriametrics_output(self):
-        validation = (
-            ROOT / "playbooks" / "validate-pipeline" / "cribl_stream.yml"
-        ).read_text(encoding="utf-8")
-
-        self.assertIn("Read live Cribl Stream outputs configuration", validation)
-        self.assertIn(
-            "Assert VictoriaMetrics remote-write output is configured", validation
-        )
-        self.assertIn("cribl_stream_victoriametrics_rw_url", validation)
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

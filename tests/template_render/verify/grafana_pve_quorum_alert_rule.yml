@@ -31,8 +31,8 @@
               | from_yaml).policies[0] }}
       vars:
         grafana_stack_prometheus_url: http://prometheus.example.test:9090
-        grafana_stack_alert_cribl_hec_url: >-
-          http://syslog.example.test:8088/services/collector/raw?index=ansible&source=grafana-alert&sourcetype=grafana%3Aalert
+        grafana_stack_alert_cribl_hec_url: "http://syslog.example.test:8088/services/collector/raw?index=ansible\
+          &source=grafana-alert&sourcetype=grafana%3Aalert"
         grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
 
     - name: Assert the rule checks quorum and the commissioned node count

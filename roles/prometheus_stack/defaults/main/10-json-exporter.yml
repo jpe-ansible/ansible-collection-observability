@@ -32,7 +32,7 @@ prometheus_stack_json_exporter_executors:
     # The upstream response is data.limits[], one entry per window, and `unit`
     # names the window. The exporter compares JSON numbers as floats only and
     # has no `&&`. It cannot divide, so the reset time stays in milliseconds
-    # and a recording rule in prometheus-homelab-rules publishes the seconds.
+    # and a Prometheus rule in prometheus-homelab-rules publishes the seconds.
     used_percent_path: "{.percentage}"
     reset_milliseconds_path: "{.nextResetTime}"
     windows:

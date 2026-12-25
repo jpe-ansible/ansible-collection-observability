@@ -18,7 +18,7 @@
   {'uid': 'ai-main-tokens-per-launch', 'title': 'AI main session does the work itself', 'op': 'gt', 'limit': 400000000,
    'expr': 'sum(increase(claude_code_token_usage_total{query_source="main"}[1d])) / ' ~ _launches_ok,
    'summary': 'The main session spends $value tokens per finished delegate over 1d.'},
-  {'uid': 'agent-launch-success-low', 'title': 'Agent launch success low', 'op': 'lt', 'limit': 0.25,
+  {'uid': 'agent-launch-success-low', 'title': 'Agent launch success low', 'op': 'lt', 'limit': 0.4, 'hold': '12h',
    'expr': _launches_ok ~ ' / (' ~ _launches ~ ' >= 10)',
    'summary': 'Only a $value share of agent launches ended ok over 1d.'},
   {'uid': 'agent-launch-refused', 'title': 'Agent launches refused', 'op': 'gt', 'limit': 5,

@@ -30,3 +30,4 @@ grafana_stack_release_alert_rule_files:
   - internet-lines.yml
   - hard-drive-pools.yml
   - home-safety.yml
+  - safety-sensor-silent.yml

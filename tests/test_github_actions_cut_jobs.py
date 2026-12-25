@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import jinja2
+import pytest
 import yaml
 
 ROLE = Path(__file__).resolve().parents[1] / "roles/cribl_stream"
@@ -60,6 +61,21 @@ def test_only_a_job_that_its_limit_ended_is_sent():
     rows = json.loads(result.stdout)
     assert [(row["sourcetype"], row["fields"]["job_id"], row["fields"]["limit"]) for row in rows] == [
         ("github:actions:cut", 1, "10m0s")]
+
+
+@pytest.mark.parametrize("alias", ["repository", "cut"])
+def test_an_entry_that_github_leaves_empty_does_not_stop_the_rest(alias):
+    functions = render("pipelines/github_actions/conf.yml.j2")["functions"]
+    codes = [f["conf"]["code"] for f in functions if f["id"] == "code"][:2]
+    unreadable = {"nodes": [None, {"number": 7, "commits": {"nodes": [None]}}]}
+    payload = {"data": {alias: {
+        "name": "demo", "owner": {"login": "example"}, "developRef": None, "defaultBranchRef": {"target": None},
+        "pullRequests": unreadable, "activePullRequests": unreadable,
+    }}}
+    result = subprocess.run(["node", "-e", RUN], input=json.dumps([codes, {"github_payload": payload}]),
+                            capture_output=True, text=True, check=True)
+    numbers = [row["fields"]["number"] for row in json.loads(result.stdout)]
+    assert numbers == ([7] if alias == "repository" else [])
 
 
 def test_the_reason_has_its_own_schedule_and_goes_to_the_log_only():

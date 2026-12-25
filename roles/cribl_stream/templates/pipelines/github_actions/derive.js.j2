@@ -164,6 +164,7 @@
           }
 
           for (const pullRequest of pullRequests) {
+            if (!pullRequest) continue;
             const pullRequestKey = `${owner}/${repoName}/${pullRequest.number}`;
             if (seenPullRequests.has(pullRequestKey)) continue;
             seenPullRequests.add(pullRequestKey);

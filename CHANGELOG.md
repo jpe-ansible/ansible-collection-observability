@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.0...v0.14.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ntfy_docker:** keep the webhook address out of the log ([#80](https://github.com/jpe-ansible/ansible-collection-observability/issues/80)) ([8d508ec](https://github.com/jpe-ansible/ansible-collection-observability/commit/8d508ec93d4eb58b597e58f4e17a4ebe1f1e8622))
+
 ## [0.14.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.13.0...v0.14.0) (2026-12-25)
 
 

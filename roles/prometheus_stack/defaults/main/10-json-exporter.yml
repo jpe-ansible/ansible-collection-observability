@@ -17,6 +17,7 @@ prometheus_stack_json_exporter_config_container_path: /etc/json_exporter/config.
 prometheus_stack_json_exporter_credentials: {}
 prometheus_stack_json_exporter_quota_enabled: true
 prometheus_stack_omlx_status_static_configs: []
+prometheus_stack_omlx_status_bearer_token: ""
 prometheus_stack_omlx_status_tls_config:
   insecure_skip_verify: false
 prometheus_stack_json_exporter_address: >-

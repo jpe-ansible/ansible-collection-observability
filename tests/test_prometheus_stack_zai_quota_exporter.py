@@ -244,7 +244,7 @@ def test_enabled_flag_never_exposes_the_key_value_and_mounts_paths_only():
 
 
 def test_router_bearer_reaches_prometheus_and_is_written_for_the_exporter_only():
-    tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text(encoding="utf-8"))
+    tasks = yaml.safe_load((ROLE / "tasks/json_exporter_auth.yml").read_text(encoding="utf-8"))
     credential = next(
         task
         for task in tasks

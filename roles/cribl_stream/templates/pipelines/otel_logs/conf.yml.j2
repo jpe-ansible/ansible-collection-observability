@@ -11,6 +11,7 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
+{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/langfuse_sdk_drop.yml.j2') }}
   - id: drop
     filter: "!__otlp || __otlp.type !== 'logs'"
     disabled: false

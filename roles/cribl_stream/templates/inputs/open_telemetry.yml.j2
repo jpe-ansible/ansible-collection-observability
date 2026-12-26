@@ -29,7 +29,7 @@
     sendToRoutes: false
     connections:
 {% if cribl_stream_trace_archive_enabled | default(false) | bool %}
-      # Raw archive: every span, before any leg drops, trims or samples.
+      # Raw archive: non-SDK spans, before other trace-leg drops or transforms.
       - output: trace_archive
         pipeline: trace_archive_spans
 {% endif %}

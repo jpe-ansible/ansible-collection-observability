@@ -2,7 +2,7 @@
   # The router's questions and answers stay off this leg; names, counts, times
   # and ids pass. Shared by the Langfuse and Phoenix legs.
   - id: code
-    filter: "(__e.resource && __e.resource.attributes || {})['service.name'] === '{{ cribl_stream_router_service_name }}'"
+    filter: "(__e.resource && __e.resource.attributes || {})['service.name'] === '{{ cribl_stream_router_service_name }}' && !(scope && scope.name === 'langfuse-sdk')"
     disabled: false
     conf:
       code: >-

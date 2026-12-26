@@ -1,0 +1,5 @@
+  # Langfuse SDK spans carry conversation text and belong only on the Langfuse leg.
+  - id: drop
+    filter: "!!(__otlp && __otlp.type === 'traces' && scope && scope.name === 'langfuse-sdk')"
+    disabled: false
+    conf: {}

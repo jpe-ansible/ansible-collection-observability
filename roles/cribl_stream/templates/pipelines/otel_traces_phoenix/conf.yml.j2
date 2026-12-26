@@ -22,6 +22,7 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
+{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/langfuse_sdk_drop.yml.j2') }}
   # 1. Traces only — anything else errors at the destination, retries, and
   # backs the persistent queue up until real spans stop flowing.
   - id: drop

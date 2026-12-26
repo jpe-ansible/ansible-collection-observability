@@ -40,6 +40,15 @@ functions:
 
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/agent_tags.yml.j2') }}
 
+  # The Langfuse Claude Code hook identifies itself through its OTel scope.
+  - id: eval
+    filter: "scope && scope.name === 'langfuse-sdk'"
+    disabled: false
+    conf:
+      add:
+        - name: "attributes['agent']"
+          value: "'claude-code'"
+
 {% if cribl_stream_otel_trace_bucket_seconds | int %}
   # 3. Re-key Langfuse spans by clock hour when a configured real grouping
   # attribute is present. This keeps each backend trace to one clock hour of
@@ -47,7 +56,7 @@ functions:
   # for metadata and the session fallback. parentSpanId stays unchanged, so
   # a child in a later hour is a root in that hour's trace.
   - id: code
-    filter: "attributes.agent === 'unknown'"
+    filter: "attributes.agent === 'unknown' && !(scope && scope.name === 'langfuse-sdk')"
     disabled: false
     conf:
       code: >-

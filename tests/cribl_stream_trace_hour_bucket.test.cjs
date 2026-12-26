@@ -35,6 +35,9 @@ const stepEnd = pipeline.indexOf('\n  # 4. Identity.', stepStart);
 assert.notEqual(stepStart, -1, 'the trace-hour step is present in the template');
 assert.notEqual(stepEnd, -1, 'the trace-hour step precedes identity normalization');
 const stepTemplate = pipeline.slice(stepStart, stepEnd);
+const hourFilterMatch = stepTemplate.match(/^    filter: "([^"]+)"$/m);
+assert.ok(hourFilterMatch, 'the trace-hour step has a filter');
+const hourFilter = hourFilterMatch[1];
 const codeMatch = stepTemplate.match(/^      code: >-\n((?:        .*(?:\n|$))+)/m);
 assert.ok(codeMatch, 'the trace-hour step has a folded Code function body');
 const codeTemplate = codeMatch[1].replace(/^ {8}/gm, '');
@@ -61,6 +64,31 @@ function applyStep(event, code) {
   vm.runInNewContext(code, context);
   return event;
 }
+
+const agentTagMatch = pipeline.match(/# The Langfuse Claude Code hook identifies itself through its OTel scope\.\n  - id: eval\n    filter: "([^"]+)"[\s\S]*?        - name: "attributes\['agent'\]"\n          value: "([^"]+)"/);
+assert.ok(agentTagMatch, 'the Langfuse SDK agent tag step is present');
+const agentFilter = agentTagMatch[1];
+const agentValue = agentTagMatch[2];
+const sdkSpan = {
+  trace_id: '0123456789abcdef0123456789abcdef',
+  start_time_unix_nano: String(BigInt(1_700_006_460) * BigInt(nanosecondsPerSecond)),
+  scope: { name: 'langfuse-sdk' },
+  name: 'Claude Code - Turn 1',
+  attributes: { agent: 'unknown', 'session.id': 'coding-session-42' },
+};
+if (vm.runInNewContext(agentFilter, sdkSpan)) {
+  sdkSpan.attributes.agent = vm.runInNewContext(agentValue, sdkSpan);
+}
+assert.equal(sdkSpan.attributes.agent, 'claude-code', 'Langfuse SDK spans receive the claude-code agent tag');
+assert.equal(vm.runInNewContext(hourFilter, sdkSpan), false,
+  'the trace-hour step does not match a Langfuse SDK span');
+const sdkSnapshot = JSON.stringify(sdkSpan);
+if (vm.runInNewContext(hourFilter, sdkSpan)) applyStep(sdkSpan, compileCode());
+assert.equal(JSON.stringify(sdkSpan), sdkSnapshot,
+  'the trace-hour function leaves the Langfuse SDK span unchanged');
+const unknownSdkSpan = { ...sdkSpan, attributes: { agent: 'unknown', 'session.id': 'coding-session-42' } };
+assert.equal(vm.runInNewContext(hourFilter, unknownSdkSpan), false,
+  'the scope check skips Langfuse SDK spans even if agent tagging did not run');
 
 function eventStream(shape, withSession = true) {
   const originalTraceId = '0123456789abcdef0123456789abcdef';

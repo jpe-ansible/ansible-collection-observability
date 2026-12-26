@@ -159,6 +159,7 @@ def test_the_policy_groups_per_rule_and_limits_repeats():
         for route in policy["routes"]
     ]
     assert routes == [
+        ([["repeat", "=", "5d"]], "cribl-alerts", None, "5d"),
         ([["severity", "=", "warning"]], "cribl-alerts", None, "24h"),
         ([["severity", "=", "info"]], "cribl-alerts", None, "24h"),
         ([["repeat", "=", "30m"]], "critical-slack", "15m", "30m"),

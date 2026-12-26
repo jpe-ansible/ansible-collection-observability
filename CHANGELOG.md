@@ -1,5 +1,145 @@
 # Changelog
 
+## [0.21.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.20.0...v0.21.0) (2026-12-26)
+
+
+### Features
+
+* **prometheus:** load the lane duty, price and shared-model rules ([#120](https://github.com/jpe-ansible/ansible-collection-observability/issues/120)) ([8ae4603](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ae4603a9d9890623afe6767218e68ea48b14cd6))
+
+## [0.20.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.1...v0.20.0) (2026-12-26)
+
+
+### Features
+
+* **cribl-stream:** send Langfuse SDK spans to Langfuse only ([#117](https://github.com/jpe-ansible/ansible-collection-observability/issues/117)) ([9dacfdf](https://github.com/jpe-ansible/ansible-collection-observability/commit/9dacfdfc8a869647b905cacdc65474e6ea49f8a9))
+
+## [0.19.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.0...v0.19.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **roles:** run the container detection in check mode ([#113](https://github.com/jpe-ansible/ansible-collection-observability/issues/113)) ([9c9d51e](https://github.com/jpe-ansible/ansible-collection-observability/commit/9c9d51e6dca56050a9282e8d71495be3757e0e0f))
+
+## [0.19.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.18.0...v0.19.0) (2026-12-26)
+
+
+### Features
+
+* **grafana_stack:** deliver the hourly capacity report ([#107](https://github.com/jpe-ansible/ansible-collection-observability/issues/107)) ([54188ad](https://github.com/jpe-ansible/ansible-collection-observability/commit/54188ad6c9c7295995be8641f1a01b030e15739c))
+* **prometheus_stack:** send a token with the oMLX status scrape ([#109](https://github.com/jpe-ansible/ansible-collection-observability/issues/109)) ([e009f3c](https://github.com/jpe-ansible/ansible-collection-observability/commit/e009f3cbde031a3e162f662b49374a4d676daaec))
+
+## [0.18.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.17.0...v0.18.0) (2026-12-26)
+
+
+### Features
+
+* **prometheus_stack:** scrape oMLX request counts ([#104](https://github.com/jpe-ansible/ansible-collection-observability/issues/104)) ([7f58704](https://github.com/jpe-ansible/ansible-collection-observability/commit/7f5870431f9649893cbac7350eec827d0d79cb81))
+
+## [0.17.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* **grafana_stack:** alert on AI agent efficiency ([#99](https://github.com/jpe-ansible/ansible-collection-observability/issues/99)) ([c904fec](https://github.com/jpe-ansible/ansible-collection-observability/commit/c904fec39a8a5e5c1a4a91e30116b49aba026b02))
+
+
+### Bug Fixes
+
+* **prometheus_stack:** read the quota windows with paths the exporter supports ([#100](https://github.com/jpe-ansible/ansible-collection-observability/issues/100)) ([1bef6df](https://github.com/jpe-ansible/ansible-collection-observability/commit/1bef6dfbf6ed7358c7cffbededdd787fc20704d0))
+
+## [0.16.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.1...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* **cribl_stream:** collect scheduled runs of private repositories ([#95](https://github.com/jpe-ansible/ansible-collection-observability/issues/95)) ([b4bfd01](https://github.com/jpe-ansible/ansible-collection-observability/commit/b4bfd01f328e4b8cfa6c42e7657e3d7ce4d87a12))
+
+
+### Bug Fixes
+
+* **grafana_stack:** read failed scheduled runs from the job metric ([#91](https://github.com/jpe-ansible/ansible-collection-observability/issues/91)) ([9ce8f9f](https://github.com/jpe-ansible/ansible-collection-observability/commit/9ce8f9f782cc49083b02af694759d107037b0026))
+* **grafana_stack:** read the share of failed pull request CI from the job metric ([#94](https://github.com/jpe-ansible/ansible-collection-observability/issues/94)) ([8ad6c7c](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ad6c7ccee9be172fc257842b969957345ebdf85))
+
+## [0.15.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.0...v0.15.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **cribl_stream:** send each field of JSON events to Splunk once ([#84](https://github.com/jpe-ansible/ansible-collection-observability/issues/84)) ([6753e1b](https://github.com/jpe-ansible/ansible-collection-observability/commit/6753e1b2041b98c9da5a53a53e16e7c981bcead3))
+* **grafana_stack:** match the AI telemetry rules to their metrics ([#81](https://github.com/jpe-ansible/ansible-collection-observability/issues/81)) ([14e5aca](https://github.com/jpe-ansible/ansible-collection-observability/commit/14e5aca300ec73933b60aa1268f3a41f7d97a3b7))
+
+## [0.15.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.1...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* **grafana_stack:** alert on failed scheduled runs and silent safety sensors ([#87](https://github.com/jpe-ansible/ansible-collection-observability/issues/87)) ([14b644c](https://github.com/jpe-ansible/ansible-collection-observability/commit/14b644c779bbbf8b773e71521991cc8c3cea557f))
+
+
+### Bug Fixes
+
+* **grafana_stack:** page only when two agent executors fail ([#86](https://github.com/jpe-ansible/ansible-collection-observability/issues/86)) ([ac59e8e](https://github.com/jpe-ansible/ansible-collection-observability/commit/ac59e8e6a849d071dca92c41bcc1f5a4a45d1f0f))
+
+## [0.14.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.14.0...v0.14.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ntfy_docker:** keep the webhook address out of the log ([#80](https://github.com/jpe-ansible/ansible-collection-observability/issues/80)) ([8d508ec](https://github.com/jpe-ansible/ansible-collection-observability/commit/8d508ec93d4eb58b597e58f4e17a4ebe1f1e8622))
+
+## [0.14.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.13.0...v0.14.0) (2026-12-25)
+
+
+### Features
+
+* **cribl_stream:** describe the options that a deployment sets ([#77](https://github.com/jpe-ansible/ansible-collection-observability/issues/77)) ([4f7f923](https://github.com/jpe-ansible/ansible-collection-observability/commit/4f7f923b8d333f9ea99a8dad7310ed9adbfae4ac))
+
+## [0.13.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.12.0...v0.13.0) (2026-12-24)
+
+
+### Features
+
+* **cribl_stream:** store agent evaluation results as metrics ([#73](https://github.com/jpe-ansible/ansible-collection-observability/issues/73)) ([e8a5b28](https://github.com/jpe-ansible/ansible-collection-observability/commit/e8a5b280d745f4f504eebe782e51d0629b58b68e))
+* **cribl_stream:** store the complete macOS log in the archive ([#71](https://github.com/jpe-ansible/ansible-collection-observability/issues/71)) ([b850a7c](https://github.com/jpe-ansible/ansible-collection-observability/commit/b850a7cf83d8a3b1260a0dc111cdeb3d3cd78831))
+* **status_stack:** let a watched target carry its own alerts ([#74](https://github.com/jpe-ansible/ansible-collection-observability/issues/74)) ([1761dd8](https://github.com/jpe-ansible/ansible-collection-observability/commit/1761dd86c2b4b5bc3c1022d2159682722506eedb))
+
+## [0.12.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.11.0...v0.12.0) (2026-12-24)
+
+
+### Features
+
+* **grafana_stack:** load the hard drive pool alert rules ([#68](https://github.com/jpe-ansible/ansible-collection-observability/issues/68)) ([f775f13](https://github.com/jpe-ansible/ansible-collection-observability/commit/f775f13b57cf9143d206614bed2fcb2407e50918))
+
+## [0.11.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.2...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* **cribl_stream:** keep the home alarm, availability and power metrics for Splunk ([#65](https://github.com/jpe-ansible/ansible-collection-observability/issues/65)) ([8c49152](https://github.com/jpe-ansible/ansible-collection-observability/commit/8c49152d4afc9ce1848f03161b458cbd0e713891))
+
+## [0.10.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.1...v0.10.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **unpoller:** render the architecture without gathered facts ([#60](https://github.com/jpe-ansible/ansible-collection-observability/issues/60)) ([674077b](https://github.com/jpe-ansible/ansible-collection-observability/commit/674077b32f22314ac5875c592e1ec243fc91b003))
+
+## [0.10.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.10.0...v0.10.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **node_exporter:** render the architecture without gathered facts ([#57](https://github.com/jpe-ansible/ansible-collection-observability/issues/57)) ([b20b591](https://github.com/jpe-ansible/ansible-collection-observability/commit/b20b591ebb30651c59feac6a0e5a5ad67a7a2ced))
+
+## [0.10.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### Features
+
+* describe the arguments of network_quality, netmon and github_actions_exporter ([#52](https://github.com/jpe-ansible/ansible-collection-observability/issues/52)) ([c84ca68](https://github.com/jpe-ansible/ansible-collection-observability/commit/c84ca681ab9444974a7cced4896c62dfaf9fa2e1))
+* **status_stack:** add a download client health probe ([#53](https://github.com/jpe-ansible/ansible-collection-observability/issues/53)) ([2f8be32](https://github.com/jpe-ansible/ansible-collection-observability/commit/2f8be32328034cc5676ce13615a826000654a8fd))
+
 ## [0.9.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 

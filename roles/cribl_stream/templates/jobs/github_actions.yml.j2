@@ -1,5 +1,5 @@
-{% for owner, cut in cribl_stream_github_actions_owners | product([false, true]) %}
-github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
+{% for owner, kind in cribl_stream_github_actions_owners | product(['', 'cut_', 'private_']) %}
+github_actions_{{ kind }}{{ owner | lower | regex_replace('[^a-z0-9_]', '_') }}:
   type: collection
   workerAffinity: true
   collector:
@@ -22,7 +22,7 @@ github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-
         formatResultCode: |
           if (Array.isArray(__e)) {
             __e['__resultOut'] = __e
-              .filter(repo => !repo.archived)
+              .filter(repo => !repo.archived{{ " && repo.private" if kind == "private_" else "" }})
               .map(repo => ({ org: repo.owner.login, name: repo.name }));
           } else {
             __e['__resultOut'] = [];
@@ -31,10 +31,17 @@ github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-
           type: response_header_link
           nextRelationAttribute: next
           maxPages: {{ cribl_stream_github_actions_max_discovery_pages }}
+{% if kind == 'private_' %}
+      # The commits of a private repository need the right to read its content. Its list of runs does not.
+      collectUrl: >-
+        `{{ cribl_stream_github_actions_api_base_url }}/repos/{{ owner
+        }}/${name}/actions/runs?event=schedule&status=completed&per_page=20`
+      collectMethod: get
+{% else %}
       collectUrl: "{{ cribl_stream_github_actions_graphql_url }}"
       collectMethod: post_with_body
       collectBody: >-
-{% if cut %}
+{% if kind == 'cut_' %}
         `{"query":"query($owner:String!,$name:String!){
         cut:repository(owner:$owner,name:$name){
         name owner{login}
@@ -73,6 +80,7 @@ github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-
         databaseId id name status conclusion startedAt completedAt}}}",
 {% endif %}
         "variables":{"owner":"{{ owner }}","name":"${name}"}}`
+{% endif %}
       collectRequestHeaders:
         - name: Accept
           value: "'application/vnd.github+json'"
@@ -105,13 +113,13 @@ github_actions_{{ "cut_" if cut else "" }}{{ owner | lower | regex_replace('[^a-
     connections:
       - output: splunk_hec_github_actions
         pipeline: github_actions
-{% if not cut %}
+{% if kind != 'cut_' %}
       - output: victoriametrics_rw
         pipeline: github_actions_metrics
 {% endif %}
   schedule:
     enabled: {{ cribl_stream_github_actions_enabled | lower }}
-    cronSchedule: "{{ cribl_stream_github_actions_cut_schedule if cut else cribl_stream_github_actions_schedule }}"
+    cronSchedule: "{{ cribl_stream_github_actions_cut_schedule if kind == 'cut_' else cribl_stream_github_actions_schedule }}"
     timezone: UTC
     run:
       mode: run

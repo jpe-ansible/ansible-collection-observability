@@ -215,6 +215,8 @@ argument_specs:
           ICMP, TCP and HTTP endpoints to probe, taken from the published
           inventory; the role falls back to empty lists per protocol when the
           inventory fact is absent.
+          An HTTP target may carry `alerts`, a list of Gatus alert settings that
+          are sent in addition to the default alert.
         type: dict
 
       status_stack_eval_health_probes:

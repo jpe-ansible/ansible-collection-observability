@@ -1,0 +1,91 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Check that the units run, start at boot and were not restarted after an error
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      check_mode: true
+      loop:
+        - ntfy-to-slack@all-ai.service
+        - ntfy-to-slack@critical.service
+        - ntfy-to-slack@status.service
+        - ntfy-subscribe.service
+        - ntfy-canary.timer
+      register: verify_units
+      failed_when: verify_units is changed or verify_units.status.NRestarts | default('0') != '0'
+
+    - name: Publish and read back through the public address
+      ansible.builtin.systemd_service:
+        name: ntfy-canary.service
+        state: started
+
+    - name: Check what the server makes of a failed job's report in the Slack format
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/job-reports?template=semaphore
+        method: POST
+        body_format: json
+        body:
+          attachments:
+            - {title: "Task: Nightly job", text: exit status 1}
+      register: verify_report
+      failed_when: >-
+        verify_report.json.title | default('') != ''
+        or verify_report.json.message != 'Task: Nightly job exit status 1'
+        or verify_report.json.priority != 4
+
+    - name: Publish an alert that Slack cannot take
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/critical
+        method: POST
+        body: The disk is full
+
+    - name: Wait for the failed delivery in the journal
+      ansible.builtin.command: journalctl -b -o cat -u ntfy-to-slack@critical -t ntfy-to-slack
+      register: verify_journal
+      changed_when: false
+      until: verify_journal.stdout is search('hooks.molecule.invalid')
+      retries: 15
+      delay: 2
+
+    - name: Check that the journal holds no path of the webhook address
+      ansible.builtin.assert:
+        that: verify_journal.stdout is not search('example-path')
+        quiet: true
+
+    - name: End the log filters
+      ansible.builtin.command: pkill -x sed
+      changed_when: true
+
+    # The forwarder notices the missing filter when it writes its next line.
+    - name: Publish another alert
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/critical
+        method: POST
+        body: The disk is still full
+
+    - name: Wait until systemd has started the unit again
+      ansible.builtin.systemd_service: &running
+        name: ntfy-to-slack@critical.service
+        state: started
+      check_mode: true
+      register: verify_restart
+      until: verify_restart.status.NRestarts == '1' and verify_restart.status.ActiveState == 'active'
+      retries: 15
+      delay: 2
+
+    - name: End the forwarders
+      ansible.builtin.command: pkill -KILL -x ntfy-to-slack
+      changed_when: true
+
+    - name: Wait until systemd has started the unit once more
+      ansible.builtin.systemd_service: *running
+      check_mode: true
+      register: verify_restart
+      until: verify_restart.status.NRestarts == '2' and verify_restart.status.ActiveState == 'active'
+      retries: 15
+      delay: 2

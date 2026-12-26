@@ -25,7 +25,7 @@ functions:
   # 1. Traces only — anything else errors at the destination, retries, and
   # backs the persistent queue up until real spans stop flowing.
   - id: drop
-    filter: "!__otlp || __otlp.type !== 'traces'"
+    filter: "!__otlp || __otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf: {}
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/router_text_cut.yml.j2') }}

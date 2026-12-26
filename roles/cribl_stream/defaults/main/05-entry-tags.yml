@@ -8,6 +8,7 @@ cribl_stream_entry_tags:
   pipelines: cribl_stream_pipelines
   bmc_collector: cribl_stream_bmc_collector
   litellm_prices: cribl_stream_litellm_prices
+  langfuse_experiments: cribl_stream_langfuse_experiments
   github_actions: cribl_stream_github_actions
   probe: cribl_stream_probe
   admin: cribl_stream_admin
@@ -21,6 +22,7 @@ cribl_stream_entry_prerequisites:
   pipelines: []
   bmc_collector: [pipelines]
   litellm_prices: [outputs, pipelines]
+  langfuse_experiments: [outputs, pipelines]
   github_actions: [outputs, pipelines]
   probe: []
   admin: []

@@ -209,6 +209,9 @@ endpoints:
       - "[STATUS] == any({{ t.expect_status | join(', ') }})"
     alerts:
       - type: ntfy
+{% for alert in t.alerts | default([]) %}
+      - {{ {'type': 'ntfy'} | combine(alert) | to_json }}
+{% endfor %}
 {% endfor %}
 
 # Package caches: one real request per cache kind and cache host. The first

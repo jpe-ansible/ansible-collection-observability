@@ -56,6 +56,7 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 | `cribl_stream_pipelines` | Pipeline configuration and lookup tables |
 | `cribl_stream_bmc_collector` | BMC collector, with pipeline configuration as a prerequisite |
 | `cribl_stream_litellm_prices` | LiteLLM price collector, with outputs and pipelines as prerequisites |
+| `cribl_stream_langfuse_experiments` | Langfuse evaluation results collector, with outputs and pipelines as prerequisites |
 | `cribl_stream_github_actions` | GitHub Actions collectors, with outputs and pipelines as prerequisites |
 | `cribl_stream_probe` | Read-only admin login probe; add `--extra-vars cribl_stream_admin_probe_only=true` |
 | `cribl_stream_admin` | Admin credential rotation and verification |
@@ -84,7 +85,9 @@ Every log-bearing input uses `ansi_csi_strip` before routing; Splunk HEC outputs
 
 With `cribl_stream_trace_archive_enabled: true` every span and every coding-tool
 session event also goes to one S3-compatible bucket, before any leg drops, trims
-or samples. Credentials are masked; nothing else changes. Finished files wait on
+or samples. The complete macOS log (sourcetype `macos:unified_log:all`) is stored
+the same way as `kind=log` and never reaches Splunk. Credentials are masked;
+nothing else changes. Finished files wait on
 disk until the store takes them, and a full disk blocks instead of dropping.
 
 `templates/outputs/s3_archive_path.yml.j2` is the only place that writes a path,

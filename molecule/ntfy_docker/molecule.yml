@@ -1,0 +1,46 @@
+---
+# Runs the whole ntfy_docker role on each Debian release it supports: Docker, the
+# ntfy server, the Slack fan-out, the Zammad subscriber and the canary.
+driver:
+  name: docker
+
+platforms:
+  - name: ntfy-debian12
+    image: mirror.gcr.io/geerlingguy/docker-debian12-ansible:latest
+    <<: &instance
+      privileged: true
+      command: ""
+      pre_build_image: true
+      cgroupns_mode: host
+      tmpfs:
+        - /run
+        - /tmp
+        - /run/lock
+      volumes:
+        - /sys/fs/cgroup:/sys/fs/cgroup:rw
+        # The inner Docker cannot stack its layers on the instance's own overlay.
+        - /var/lib/docker
+        - /var/lib/containerd
+  - name: ntfy-debian13
+    image: mirror.gcr.io/geerlingguy/docker-debian13-ansible:latest
+    <<: *instance
+
+provisioner:
+  name: ansible
+  inventory:
+    group_vars:
+      all:
+        docker_engine_storage_driver: overlay2
+        ntfy_docker_base_url: https://ntfy.molecule.test
+        ntfy_docker_slack_alerts_key: alerts
+        # The host name never resolves, so each delivery fails and is logged.
+        ntfy_docker_slack_webhooks:
+          alerts: https://hooks.molecule.invalid/services/example-path
+          critical: https://hooks.molecule.invalid/services/example-path
+          status: https://hooks.molecule.invalid/services/example-path
+        ntfy_docker_zammad_api_url: https://zammad.molecule.invalid/api/v1
+        ntfy_docker_zammad_api_token: molecule-example
+        ntfy_docker_canary_offsite_url: ""
+
+verifier:
+  name: ansible

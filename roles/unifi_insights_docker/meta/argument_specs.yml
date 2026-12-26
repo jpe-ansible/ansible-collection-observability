@@ -1,0 +1,41 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy UniFi Insights with Docker Compose.
+    options:
+      unifi_insights_docker_image:
+        description: Container image used by the service.
+        type: str
+      unifi_insights_docker_data_dir:
+        description: Host directory that holds Compose state.
+        type: path
+      unifi_insights_docker_restart_policy:
+        description: Container restart policy.
+        type: str
+      unifi_insights_docker_web_port:
+        description: Host port published for the web interface.
+        type: int
+      unifi_insights_docker_syslog_port:
+        description: Host UDP port published for syslog.
+        type: int
+      unifi_insights_docker_web_container_port:
+        description: Container port used by the web interface.
+        type: int
+      unifi_insights_docker_syslog_container_port:
+        description: Container UDP port used for syslog.
+        type: int
+      unifi_insights_docker_tz:
+        description: Time zone configured in the container.
+        type: str
+      unifi_insights_docker_log_level:
+        description: Application log level configured in the container.
+        type: str
+      unifi_insights_docker_unifi_site:
+        description: UniFi site selected by the application.
+        type: str
+      unifi_insights_docker_unifi_verify_ssl:
+        description: String setting that controls controller certificate verification.
+        type: str
+      unifi_insights_docker_auth_enabled:
+        description: String setting that controls application authentication.
+        type: str

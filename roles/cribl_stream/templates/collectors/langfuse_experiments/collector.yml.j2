@@ -1,0 +1,27 @@
+---
+# Cribl Stream REST Collector for the results of evaluation runs in Langfuse.
+# The `io` field group is left out, so no task text or model output is read.
+# shortcut: one page of 100 results a day; add cursor pagination above that.
+id: langfuse_experiments
+type: collection
+conf:
+  type: rest
+  discovery:
+    discoverType: none
+  collectUrl: "'{{ cribl_stream_langfuse_experiments_url }}'"
+  collectMethod: get
+  collectRequestParams:
+    - name: fields
+      value: "'core,scores,itemMetadata,experimentMetadata'"
+    - name: limit
+      value: "'100'"
+    - name: fromStartTime
+      value: "new Date(earliest * 1000).toISOString()"
+    - name: toStartTime
+      value: "new Date(latest * 1000).toISOString()"
+  authentication: basic
+  username: "{{ cribl_stream_langfuse_public_key }}"
+  password: "{{ cribl_stream_langfuse_secret_key }}"
+  timeout: 60
+  rejectUnauthorized: true
+  disableTimeFilter: true

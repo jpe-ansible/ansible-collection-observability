@@ -5,10 +5,10 @@
           const oldest = Date.now() - ({{ cribl_stream_github_actions_cut_lookback_seconds }} * 1000);
           const cutCommits = [];
           for (const ref of [cutRepository.defaultBranchRef, cutRepository.developRef]) {
-            if (ref) cutCommits.push(...ref.target.history.nodes);
+            if (ref && ref.target) cutCommits.push(...ref.target.history.nodes);
           }
           for (const pullRequest of cutRepository.pullRequests.nodes) {
-            for (const node of pullRequest.commits.nodes) cutCommits.push(node.commit);
+            for (const node of (pullRequest && pullRequest.commits.nodes) || []) cutCommits.push(node && node.commit);
           }
           for (const commit of cutCommits) {
             for (const suite of suitesFor(commit)) {

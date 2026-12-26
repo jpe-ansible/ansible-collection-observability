@@ -6,7 +6,7 @@
 ## Repeat floors per issue: critical at most every 4h, the rest once a day. An
 ## alert labelled repeat=30m keeps reminding every 30 minutes, one labelled
 ## repeat=24h posts once a day, and one labelled repeat=5d every five days, the
-## longest repeat Grafana keeps.
+## longest repeat Grafana keeps. Label repeat=1h belongs to the hourly capacity report.
 ## Alerts group per rule and folder, so each notification lists every affected
 ## instance in one message. A group re-sends when a member joins or resolves, at
 ## most once per group_interval: 1h by default, 15m for critical.
@@ -24,6 +24,11 @@ policies:
         object_matchers:
           - ["repeat", "=", "5d"]
         repeat_interval: 5d
+      # The hourly capacity report has its own Slack contact point.
+      - receiver: homelab-status-slack
+        object_matchers:
+          - ["repeat", "=", "1h"]
+        repeat_interval: 1h
       - receiver: {{ grafana_stack_alert_contact_point_name }}
         object_matchers:
           - ["severity", "=", "warning"]

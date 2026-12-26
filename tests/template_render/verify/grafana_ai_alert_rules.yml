@@ -1,0 +1,245 @@
+---
+# Renders jacobpevans.observability.grafana_stack templates/alerting/rules-ai.yml.j2 with the role
+# defaults and checks the four AI rules and their label matchers.
+- name: Render and verify the Grafana AI alert rules
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/00-core.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/05-plugins.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/10-vmauth.yml"
+  vars:
+    # group_vars/all.yml sets ansible_become for managed nodes and implicit
+    # localhost inherits it; rendering a template needs no root.
+    ansible_become: false
+    _rules_template: "{{ observability_roles_dir }}/grafana_stack/templates/alerting/rules-ai.yml.j2"
+    _workstation_rules_template: >-
+      {{ observability_roles_dir }}/grafana_stack/templates/alerting/rules-workstation.yml.j2
+    _contactpoints_template: "{{ observability_roles_dir }}/grafana_stack/templates/alerting/contactpoints.yml.j2"
+    _token_env_template: "{{ observability_roles_dir }}/grafana_stack/templates/cribl-hec-token.env.j2"
+    _slack_env_template: "{{ observability_roles_dir }}/grafana_stack/templates/alert-slack.env.j2"
+    _datasource_template: "{{ observability_roles_dir }}/grafana_stack/templates/datasource.yml.j2"
+    _compose_template: "{{ observability_roles_dir }}/grafana_stack/templates/docker-compose.yml.j2"
+    _notification_policy_template: >-
+      {{ observability_roles_dir }}/grafana_stack/templates/alerting/notification-policies.yml.j2
+  tasks:
+    - name: Load the shared Grafana plugin fixture
+      ansible.builtin.import_tasks: grafana_plugin_fixture.yml
+
+    - name: Render the LiteLLM datasource with default role settings
+      ansible.builtin.set_fact:
+        _grafana_datasources: "{{ lookup('ansible.builtin.template', _datasource_template) | from_yaml }}"
+      vars:
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+        grafana_stack_vm_port: 8428
+
+    - name: Assert the read-only LiteLLM datasource is constrained to its host
+      ansible.builtin.assert:
+        that:
+          - grafana_stack_litellm_prices_enabled | bool
+          - _litellm_datasource.name == 'LiteLLM prices'
+          - _litellm_datasource.uid == 'litellm-prices'
+          - _litellm_datasource.type == 'yesoreyeram-infinity-datasource'
+          - _litellm_datasource.access == 'proxy'
+          - _litellm_datasource.url == 'https://raw.githubusercontent.com'
+          - not (_litellm_datasource.isDefault | bool)
+          - not (_litellm_datasource.editable | bool)
+          - _litellm_datasource.jsonData.allowedHosts == ['https://raw.githubusercontent.com']
+          - not (_litellm_datasource.jsonData.allowDangerousHTTPMethods | bool)
+          - _litellm_datasource.secureJsonData is not defined
+        fail_msg: "LiteLLM datasource provisioning is missing or broader than its contract"
+      vars:
+        _litellm_datasource: >-
+          {{ _grafana_datasources.datasources
+             | selectattr('uid', 'equalto', 'litellm-prices') | first }}
+
+    - name: Render Grafana compose with the Infinity plugin enabled
+      ansible.builtin.set_fact:
+        _grafana_compose: "{{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}"
+      vars:
+        grafana_hostname: grafana
+        ingress_domain: example.test
+        grafana_stack_oidc_issuer: https://authelia.example.test
+        grafana_stack_oidc_client_secret: fixture-oidc-client-secret
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+        grafana_stack_vm_port: 8428
+
+    - name: Render the datasource and compose with LiteLLM prices disabled
+      ansible.builtin.set_fact:
+        _grafana_datasources_disabled: >-
+          {{ lookup('ansible.builtin.template', _datasource_template) | from_yaml }}
+        _grafana_compose_disabled: >-
+          {{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}
+      vars:
+        grafana_hostname: grafana
+        ingress_domain: example.test
+        grafana_stack_oidc_issuer: https://authelia.example.test
+        grafana_stack_oidc_client_secret: fixture-oidc-client-secret
+        grafana_stack_litellm_prices_enabled: false
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+        grafana_stack_vm_port: 8428
+
+    - name: Verify the rendered provisioning and compose details
+      ansible.builtin.import_tasks: grafana_ai_alert_rules_provisioning.yml
+
+    - name: Render the AI alert rules
+      ansible.builtin.set_fact:
+        _ai_rules: "{{ (lookup('ansible.builtin.template', _rules_template) | from_yaml).groups[0].rules }}"
+      vars:
+        # Task vars outrank the defaults loaded through vars_files.
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+
+    - name: Assert the rules render with their matchers and safe ZDR alert states
+      ansible.builtin.assert:
+        that:
+          - _ai_rules | map(attribute='uid') | list
+            == ['llm-router-down', 'llm-router-fallback-rate-high',
+                'llm-judge-failing', 'hermes-llm-failures', 'zdr-key-non-zdr-model',
+                'agent-launch-rate-limited', 'agent-launch-failures', 'agent-launch-none-ok',
+                'qwencloud-rate-limited', 'agent-launch-telemetry-silent', 'agent-delegation-stopped']
+          - ('api_key_alias=~`litellm\\-local\\-workstation|hindsight`') in _zdr_expr
+          - ('requested_model=~`free\\-zdrless`') in _zdr_expr
+          - ('api_key_alias!=""') in _zdr_expr
+          - ('requested_model!=""') in _zdr_expr
+          - _zdr_rule.noDataState == 'OK'
+          - _zdr_rule.execErrState == 'Error'
+          - _hermes_threshold == grafana_stack_alert_hermes_error_count - 1
+          - _hermes_rule.execErrState == 'Error'
+        fail_msg: >-
+          The ZDR alert must require populated key/model labels, stay OK with
+          no matching data, and expose query errors without firing a breach.
+      vars:
+        _zdr_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'zdr-key-non-zdr-model') | first }}"
+        _zdr_expr: "{{ _zdr_rule.data[0].model.expr }}"
+        _hermes_threshold: >-
+          {{ (_ai_rules | selectattr('uid', 'equalto', 'hermes-llm-failures')
+              | first).data[1].model.conditions[0].evaluator.params[0] }}
+        _hermes_rule: >-
+          {{ _ai_rules | selectattr('uid', 'equalto', 'hermes-llm-failures') | first }}
+
+    - name: Assert the launch rules page critical for a stopped spawn and warn for rate limits
+      ansible.builtin.assert:
+        that:
+          - _stopped_rule.labels.severity == 'critical'
+          - _stopped_rule.data | map(attribute='datasourceUid') | list
+            == ['victoriametrics', 'prometheus', '__expr__']
+          - _stopped_rule.data[2].model.expression == '$A > 0 && $U > 0'
+          - "'outcome=\"stopped\"' in _stopped_rule.data[0].model.expr"
+          - "'sum_over_time(agent_launch_events{' in _stopped_rule.data[0].model.expr"
+          - "'increase(agent_launch_events' not in _stopped_rule.data[0].model.expr"
+          - _limited_rule.labels.severity == 'warning'
+          - "'rate_limited|quota_exhausted' in _limited_rule.data[0].model.expr"
+          - "'sum_over_time(agent_launch_events{' in _limited_rule.data[0].model.expr"
+          - "'increase(agent_launch_events' not in _limited_rule.data[0].model.expr"
+          - "'sum_over_time(agent_launch_events{' in _failure_rule.data[0].model.expr"
+          - "'increase(agent_launch_events' not in _failure_rule.data[0].model.expr"
+          - "'sum_over_time(agent_launch_events{' in _none_ok_rule.data[0].model.expr"
+          - "'increase(agent_launch_events' not in _none_ok_rule.data[0].model.expr"
+          - _none_ok_rule.data[0].model.expr.count('sum_over_time(agent_launch_events{') == 2
+          - _ai_rules | selectattr('uid', 'match', '^agent-|^qwencloud-')
+            | map(attribute='noDataState') | unique | list == ['OK']
+        fail_msg: >-
+          Launch rules must read agent_launch_events, page critical only for a
+          stopped spawn while the router is up, and stay OK with no data.
+      vars:
+        _stopped_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'agent-delegation-stopped') | first }}"
+        _limited_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'agent-launch-rate-limited') | first }}"
+        _failure_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'agent-launch-failures') | first }}"
+        _none_ok_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'agent-launch-none-ok') | first }}"
+
+    - name: Verify the fallback-rate rule assertions
+      ansible.builtin.import_tasks: grafana_ai_alert_rules_fallback.yml
+
+    - name: Render the workstation alert rule
+      ansible.builtin.set_fact:
+        _workstation_rules: >-
+          {{ (lookup('ansible.builtin.template', _workstation_rules_template) | from_yaml).groups[0].rules }}
+
+    - name: Assert query errors do not masquerade as workstation state
+      ansible.builtin.assert:
+        that:
+          - _workstation_rule.execErrState == 'Error'
+          - _workstation_rule.noDataState == 'Alerting'
+      vars:
+        _workstation_rule: >-
+          {{ _workstation_rules | selectattr('uid', 'equalto', 'workstation-load5-high') | first }}
+
+    - name: Render without a Prometheus datasource
+      ansible.builtin.set_fact:
+        _ai_rules_no_prom: "{{ (lookup('ansible.builtin.template', _rules_template) | from_yaml).groups[0].rules }}"
+      vars:
+        grafana_stack_prometheus_url: ""
+
+    - name: Assert only the Prometheus-backed router rules depend on the datasource
+      ansible.builtin.assert:
+        that:
+          - _ai_rules_no_prom | map(attribute='uid') | list
+            == ['llm-judge-failing', 'hermes-llm-failures', 'zdr-key-non-zdr-model',
+                'agent-launch-rate-limited', 'agent-launch-failures', 'agent-launch-none-ok',
+                'qwencloud-rate-limited', 'agent-launch-telemetry-silent']
+
+    - name: Assert the judge rule reads the Edge process metric
+      ansible.builtin.assert:
+        that:
+          - >-
+            'absent_over_time(judge_process_start_time_seconds{telemetry_role="judge",process_set="judge"}[5m])'
+            in _judge_expr
+          - "_judge_for == '1m'"
+          - "_judge_summary == 'The judge process has not reported from Cribl Edge for 6 minutes.'"
+      vars:
+        _judge_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'llm-judge-failing') | first }}"
+        _judge_expr: "{{ _judge_rule.data[0].model.expr }}"
+        _judge_for: "{{ _judge_rule.for }}"
+        _judge_summary: "{{ _judge_rule.annotations.summary }}"
+
+    - name: Render the Cribl HEC contact point with fixture values
+      ansible.builtin.set_fact:
+        _ai_contactpoint: >-
+          {{ (lookup('ansible.builtin.template', _contactpoints_template)
+              | from_yaml).contactPoints[0].receivers[0] }}
+        _ai_alert_token_env: "{{ lookup('ansible.builtin.template', _token_env_template) }}"
+        _ai_slack_env: "{{ lookup('ansible.builtin.template', _slack_env_template) }}"
+        _ai_notification_policy: >-
+          {{ (lookup('ansible.builtin.template', _notification_policy_template)
+              | from_yaml).policies[0] }}
+      vars:
+        grafana_stack_alert_cribl_hec_url: "http://syslog.example.test:8088/services/collector/raw?index=ansible\
+          &source=grafana-alert&sourcetype=grafana%3Aalert"
+        grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
+        grafana_stack_alert_slack_bot_token: fixture-slack-bot-token-not-real
+        grafana_stack_alert_slack_critical_channel_id: fixture-critical-channel-id
+
+    - name: Assert the contact point routes to Stream with an env-backed HEC credential
+      ansible.builtin.assert:
+        that:
+          - _ai_contactpoint.type == 'webhook'
+          - >-
+            _ai_contactpoint.settings.url ==
+            (
+            'http://syslog.example.test:8088/services/collector/raw?'
+            'index=ansible&source=grafana-alert&'
+            'sourcetype=grafana%3Aalert'
+            )
+          - _ai_contactpoint.settings.authorization_scheme == 'Splunk'
+          - _ai_contactpoint.settings.authorization_credentials == '$GRAFANA_ALERT_CRIBL_HEC_TOKEN'
+          - _ai_contactpoint.secureSettings is not defined
+          - "'GRAFANA_ALERT_CRIBL_HEC_TOKEN=fixture-hec-token-not-real' in _ai_alert_token_env"
+          - _ai_notification_policy.receiver == 'cribl-alerts'
+        fail_msg: >-
+          Grafana's contact point must post to the Stream HEC raw input and
+          resolve its credential from the protected env file, not contact ntfy
+          or embed the credential in provisioning YAML.
+
+    - name: Assert the compose mounts the Slack env file with both credentials
+      ansible.builtin.assert:
+        that:
+          - >-
+            grafana_stack_alert_slack_env_file
+            in _grafana_compose['services']['grafana']['env_file']
+          - "'GRAFANA_ALERT_SLACK_BOT_TOKEN=fixture-slack-bot-token-not-real' in _ai_slack_env"
+          - "'GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID=fixture-critical-channel-id' in _ai_slack_env"
+        fail_msg: >-
+          The Grafana container must receive the Slack bot token and critical
+          channel ID through the root-owned env file, never through the
+          provisioning YAML or the compose environment block.

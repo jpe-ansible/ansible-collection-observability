@@ -1,0 +1,20 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Prometheus and its local exporters
+    options:
+      prometheus_stack_omlx_status_static_configs:
+        description:
+          - Optional oMLX status targets scraped through the existing json_exporter.
+          - Each entry contains one full status URL and a labels mapping that must include accelerator.
+        type: list
+        elements: dict
+        default: []
+
+      prometheus_stack_omlx_status_tls_config:
+        description:
+          - TLS settings used by the json_exporter when it fetches an oMLX status URL.
+          - Certificate verification is enabled by default.
+        type: dict
+        default:
+          insecure_skip_verify: false

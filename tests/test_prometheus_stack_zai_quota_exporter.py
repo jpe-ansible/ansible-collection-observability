@@ -1,6 +1,7 @@
 """The ZCode quota exporter uses the router pass-through and bearer credential."""
 
 import json
+import re
 from pathlib import Path
 
 import jinja2
@@ -12,11 +13,7 @@ from health_probes_check_mode_support import role_file
 ROOT = Path(__file__).resolve().parents[1]
 ROLE = role_file("roles/prometheus_stack")
 
-CONTRACT_METRICS = (
-    ("agent_quota_used_percent", "used_percent"),
-    ("agent_quota_window_seconds", "window_seconds"),
-    ("agent_quota_reset_timestamp_seconds", "reset_timestamp_seconds"),
-)
+CONTRACT_VALUES = {"used_percent", "window_seconds", "reset_timestamp_milliseconds"}
 
 
 def _defaults():
@@ -52,7 +49,7 @@ def _render_module_text(defaults, **extra):
     return environment.from_string(source).render(context)
 
 
-def _render_compose(defaults, active_executors=None):
+def _render_compose(defaults, active_executors=None, **extra):
     environment = jinja2.Environment(undefined=jinja2.StrictUndefined)
     environment.filters["bool"] = lambda value: value is True or str(value).lower() == "true"
     source = (ROLE / "templates/docker-compose.yml.j2").read_text(encoding="utf-8")
@@ -70,6 +67,50 @@ def _render_compose(defaults, active_executors=None):
         prometheus_stack_rules_checkout_dir="/opt/prometheus/rules",
         prometheus_stack_json_exporter_config_host_path="/opt/prometheus/json-exporter.yml",
     )
+    context.update(extra)
+    return yaml.safe_load(environment.from_string(source).render(context))
+
+
+def _render_prometheus(defaults, **extra):
+    environment = jinja2.Environment(undefined=jinja2.Undefined)
+    environment.filters.update(
+        {
+            "bool": lambda value: value is True or str(value).lower() == "true",
+            "regex_replace": lambda value, pattern, replacement: re.sub(pattern, replacement, str(value)),
+            "to_json": json.dumps,
+        }
+    )
+    source = (ROLE / "templates/prometheus.yml.j2").read_text(encoding="utf-8")
+    context = dict(
+        defaults,
+        groups={
+            "download_vpn_group": [],
+            "sonarr_group": [],
+            "radarr_group": [],
+            "plex_group": [],
+        },
+        hostvars={"localhost": {"tofu_data": {}}},
+        guest_node_exporter_static_configs=[],
+        prometheus_stack_agentgateway_targets=[],
+        prometheus_stack_blackbox_jobs=[],
+        prometheus_stack_blackbox_address="127.0.0.1:9115",
+        prometheus_stack_clickhouse_targets=[],
+        prometheus_stack_direct_histogram_write_enabled=False,
+        prometheus_stack_extra_scrape_configs="",
+        prometheus_stack_hindsight_targets=[],
+        prometheus_stack_json_exporter_active_executors=[],
+        prometheus_stack_json_exporter_address="127.0.0.1:7979",
+        prometheus_stack_llm_router_bearer="",
+        prometheus_stack_llm_router_targets=[],
+        prometheus_stack_phoenix_postgres_exporter_targets=[],
+        prometheus_stack_phoenix_targets=[],
+        prometheus_stack_port=9090,
+        prometheus_stack_remote_write_url="",
+        prometheus_stack_scrape_interval="60s",
+        prometheus_stack_sql_exporter_enabled=False,
+        prometheus_stack_traefik_targets=[],
+    )
+    context.update(extra)
     return yaml.safe_load(environment.from_string(source).render(context))
 
 
@@ -85,21 +126,14 @@ def test_role_declares_the_executor_url_module_and_window_mapping_once():
             "credential_name": "zcode",
             "credential_path_suffix": "llm_router_bearer",
             "credentials_file": "/run/secrets/llm_router_bearer",
-            "response_paths": {
-                "used_percent": "{.data.limits[?(@.unit == {unit} && @.number == {number})].percentage}",
-                "window_seconds": "{.data.limits[?(@.unit == {unit} && @.number == {number})].windowSeconds}",
-                "reset_timestamp_seconds": (
-                    "{.data.limits[?(@.unit == {unit} && @.number == {number} "
-                    "&& @.nextResetTime != null)].nextResetTimeSeconds}"
-                ),
-            },
+            "used_percent_path": "{.percentage}",
+            "reset_milliseconds_path": "{.nextResetTime}",
             "windows": [
-                {"unit": 3, "number": 5, "name": "5h"},
-                {"unit": 6, "number": 1, "name": "weekly"},
+                {"name": "5h", "seconds": 18000, "path": "{.data.limits[?(@.unit == 3.0)]}"},
+                {"name": "weekly", "seconds": 604800, "path": "{.data.limits[?(@.unit == 6.0)]}"},
             ],
         }
     ]
-    assert set(executors[0]["response_paths"]) == {field for _, field in CONTRACT_METRICS}
     assert len({executor["credentials_file"] for executor in executors}) == len(executors)
     assert len({executor["credential_path_suffix"] for executor in executors}) == len(executors)
 
@@ -131,30 +165,16 @@ def test_module_renders_bearer_auth_and_the_contract_series_for_both_windows():
     assert module["http_client_config"]["follow_redirects"] is False
 
     metrics = module["metrics"]
-    assert [metric["name"] for metric in metrics] == [
-        name for window in executor["windows"] for name, _ in CONTRACT_METRICS
-    ]
-
-    rendered = {
-        (metric["labels"]["window"], metric["name"]): metric for metric in metrics
-    }
-    for window in executor["windows"]:
-        for name, field in CONTRACT_METRICS:
-            metric = rendered[(window["name"], name)]
-            assert metric["type"] == "value"
-            assert metric["labels"] == {"executor": executor["name"], "window": window["name"]}
-            assert metric["path"] == (
-                executor["response_paths"][field]
-                .replace("{unit}", str(window["unit"]))
-                .replace("{number}", str(window["number"]))
-            )
-    reset_paths = [
-        metric["path"]
-        for (window_name, name), metric in rendered.items()
-        if name == "agent_quota_reset_timestamp_seconds"
-    ]
-    assert all("@.nextResetTime != null" in path for path in reset_paths)
-    assert {"5h", "weekly"} == {window["name"] for window in executor["windows"]}
+    assert [metric["labels"]["window"] for metric in metrics] == ["5h", "weekly"]
+    for metric, window in zip(metrics, executor["windows"], strict=True):
+        assert metric["name"] == "agent_quota"
+        assert metric["type"] == "object"
+        assert metric["labels"] == {"executor": executor["name"], "window": window["name"]}
+        assert metric["path"] == window["path"]
+        assert set(metric["values"]) == CONTRACT_VALUES
+        assert metric["values"]["used_percent"] == executor["used_percent_path"]
+        assert metric["values"]["window_seconds"] == str(window["seconds"])
+        assert metric["values"]["reset_timestamp_milliseconds"] == executor["reset_milliseconds_path"]
 
 
 def test_disabled_flag_renders_the_files_without_the_feature():
@@ -276,3 +296,66 @@ def test_exporter_runs_as_the_credential_owner_and_mounts_both_files_read_only()
         f":{executor['credentials_file']}:ro"
         in service["volumes"]
     )
+
+
+def test_omlx_status_empty_default_keeps_the_exporter_disabled():
+    defaults = _defaults()
+
+    assert defaults["prometheus_stack_omlx_status_static_configs"] == []
+    assert defaults["prometheus_stack_omlx_status_tls_config"] == {"insecure_skip_verify": False}
+    assert _render_module_text(
+        defaults,
+        prometheus_stack_json_exporter_credentials={},
+    ) == "modules:\n"
+    assert all(job["job_name"] != "omlx_status" for job in _render_prometheus(defaults)["scrape_configs"])
+    assert "json-exporter" not in _render_compose(defaults, active_executors=[])["services"]
+
+
+def test_omlx_status_target_renders_metrics_job_labels_and_no_credentials():
+    defaults = _defaults()
+    target = {
+        "url": "https://omlx-primary.example.test/api/status",
+        "labels": {"accelerator": "mac-primary"},
+    }
+
+    module_config = _render_module_config(
+        defaults,
+        prometheus_stack_json_exporter_credentials={},
+        prometheus_stack_json_exporter_quota_enabled=False,
+        prometheus_stack_omlx_status_static_configs=[target],
+    )
+    module = module_config["modules"]["omlx_status"]
+    metrics = {metric["name"]: metric for metric in module["metrics"]}
+    assert set(metrics) == {
+        "omlx_active_requests",
+        "omlx_waiting_requests",
+        "omlx_requests_total",
+    }
+    assert metrics["omlx_active_requests"]["path"] == "{.active_requests}"
+    assert metrics["omlx_waiting_requests"]["path"] == "{.waiting_requests}"
+    assert metrics["omlx_requests_total"]["path"] == "{.total_requests}"
+    assert metrics["omlx_active_requests"]["value_type"] == "gauge"
+    assert metrics["omlx_waiting_requests"]["value_type"] == "gauge"
+    assert metrics["omlx_requests_total"]["value_type"] == "counter"
+    assert module["http_client_config"]["tls_config"] == {"insecure_skip_verify": False}
+    assert "authorization" not in module["http_client_config"]
+
+    prometheus = _render_prometheus(defaults, prometheus_stack_omlx_status_static_configs=[target])
+    job = next(job for job in prometheus["scrape_configs"] if job["job_name"] == "omlx_status")
+    assert job["scrape_interval"] == "30s"
+    assert job["static_configs"] == [{"targets": [target["url"]], "labels": target["labels"]}]
+    assert job["relabel_configs"] == [
+        {"source_labels": ["__address__"], "target_label": "__param_target"},
+        {"source_labels": ["__param_target"], "target_label": "instance"},
+        {"target_label": "__address__", "replacement": "127.0.0.1:7979"},
+    ]
+
+    compose = _render_compose(
+        defaults,
+        active_executors=[],
+        prometheus_stack_omlx_status_static_configs=[target],
+    )
+    volumes = compose["services"]["json-exporter"]["volumes"]
+    assert volumes == [
+        "/opt/prometheus/json-exporter.yml:/etc/json_exporter/config.yml:ro",
+    ]

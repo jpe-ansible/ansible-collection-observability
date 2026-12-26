@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.0...v0.19.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **roles:** run the container detection in check mode ([#113](https://github.com/jpe-ansible/ansible-collection-observability/issues/113)) ([9c9d51e](https://github.com/jpe-ansible/ansible-collection-observability/commit/9c9d51e6dca56050a9282e8d71495be3757e0e0f))
+
 ## [0.19.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.18.0...v0.19.0) (2026-12-26)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.20.0...v0.21.0) (2026-12-26)
+
+
+### Features
+
+* **prometheus:** load the lane duty, price and shared-model rules ([#120](https://github.com/jpe-ansible/ansible-collection-observability/issues/120)) ([8ae4603](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ae4603a9d9890623afe6767218e68ea48b14cd6))
+
 ## [0.20.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.1...v0.20.0) (2026-12-26)
 
 

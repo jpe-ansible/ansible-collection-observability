@@ -32,6 +32,29 @@ The `llm_gpu_engine` job scrapes the active engine's native `/metrics` endpoint
 and labels each target with its inventory guest name. `dcgm_exporter` remains a
 separate job for GPU hardware metrics.
 
+When `prometheus_stack_omlx_status_static_configs` is nonempty, the role runs
+the existing json_exporter and scrapes each oMLX `/api/status` endpoint every
+30 seconds. The module publishes `omlx_active_requests` and
+`omlx_waiting_requests` as gauges and `omlx_requests_total` as a counter. A
+missing response value produces no sample. The default TLS configuration checks
+the server certificate.
+
+Each static-config entry contains one full URL and a labels mapping with an
+`accelerator` label. For example:
+
+```yaml
+prometheus_stack_omlx_status_static_configs:
+  - url: "https://omlx-primary.example.test/api/status"
+    labels:
+      accelerator: mac-primary
+
+prometheus_stack_omlx_status_tls_config:
+  insecure_skip_verify: false
+```
+
+The static-config list defaults to empty. The TLS mapping is passed to the
+json_exporter HTTP client and can be overridden for the job.
+
 Prometheus also loads every `rules/*.yml` file from the pinned
 [`jpe-siem-observability/prometheus-homelab-rules`](https://github.com/jpe-siem-observability/prometheus-homelab-rules)
 checkout. The role validates each file with `promtool check rules` in the

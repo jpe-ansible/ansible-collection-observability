@@ -16,6 +16,9 @@ prometheus_stack_json_exporter_config_host_path: "{{ prometheus_stack_data_dir }
 prometheus_stack_json_exporter_config_container_path: /etc/json_exporter/config.yml
 prometheus_stack_json_exporter_credentials: {}
 prometheus_stack_json_exporter_quota_enabled: true
+prometheus_stack_omlx_status_static_configs: []
+prometheus_stack_omlx_status_tls_config:
+  insecure_skip_verify: false
 prometheus_stack_json_exporter_address: >-
   {{ prometheus_stack_blackbox_address
      | regex_replace(':[0-9]+$', ':' ~ (prometheus_stack_json_exporter_port | string)) }}

@@ -44,7 +44,9 @@
       - _collector_pipeline.functions | length == 1
       - _collector_pipeline.functions[0].id == 'drop'
       - not _collector_pipeline.functions[0].disabled
-      - "_collector_pipeline.functions[0].filter == \"!__e.__otlp || __e.__otlp.type !== 'traces'\""
+      - >-
+        _collector_pipeline.functions[0].filter
+        == "!__e.__otlp || __e.__otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
       - _collector_pipeline.functions[0].conf == {}
 
 - name: Assert OTLP HTTP and the same bounded queue and retry policy as Phoenix

@@ -12,7 +12,7 @@ groups: {}
 asyncFuncTimeout: 1000
 functions:
   - id: drop
-    filter: "!__otlp || __otlp.type !== 'traces'"
+    filter: "!__otlp || __otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf: {}
   # Same plumbing drop as the Langfuse and Phoenix legs.

@@ -105,7 +105,7 @@ def test_trace_only_pipeline_preserves_original_event(signal):
     pipeline = render(PIPELINE)
     assert pipeline["output"] == OUTPUT
     assert pipeline["functions"] == [{
-        "id": "drop", "filter": "!__e.__otlp || __e.__otlp.type !== 'traces'",
+        "id": "drop", "filter": "!__e.__otlp || __e.__otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')",
         "disabled": False, "conf": {},
     }]
     event = {

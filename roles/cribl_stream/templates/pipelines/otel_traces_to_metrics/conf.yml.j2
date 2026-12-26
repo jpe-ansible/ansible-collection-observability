@@ -24,7 +24,7 @@ functions:
             !!(__e.__otlp && __e.__otlp.type === 'traces' &&
             !(__e.parentSpanId || __e.parent_span_id))
   - id: drop
-    filter: "!__e.__otlp || __e.__otlp.type !== 'traces'"
+    filter: "!__e.__otlp || __e.__otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf: {}
   - id: drop

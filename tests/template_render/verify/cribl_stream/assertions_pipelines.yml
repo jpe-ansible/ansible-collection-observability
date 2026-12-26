@@ -118,7 +118,7 @@
   ansible.builtin.assert:
     that:
       - "_fns[5].id == 'code'"
-      - "_fns[5].filter == \"attributes.agent === 'unknown'\""
+      - "_fns[5].filter == \"attributes.agent === 'unknown' && !(__e.scope && __e.scope.name === 'langfuse-sdk')\""
       - "'C.Mask.md5(' in _fns[5].conf.code"
       - "'start_time_unix_nano' in _fns[5].conf.code"
       - "_fns[7].conf.add[0].name == \"attributes['langfuse.user.id']\""

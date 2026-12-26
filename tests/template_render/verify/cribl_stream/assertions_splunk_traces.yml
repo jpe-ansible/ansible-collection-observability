@@ -113,7 +113,7 @@
       - _trace_splunk_pipeline.functions[0].id == 'drop'
       - >-
         _trace_splunk_pipeline.functions[0].filter
-        == "!__otlp || __otlp.type !== 'traces'"
+        == "!__otlp || __otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
       - _trace_splunk_pipeline.functions[1].id == 'drop'
       - "_trace_splunk_pipeline.functions[1].filter is search('handle_responses')"
       - _trace_splunk_pipeline.functions[2].id == 'eval'

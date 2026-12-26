@@ -47,7 +47,7 @@ functions:
   # for metadata and the session fallback. parentSpanId stays unchanged, so
   # a child in a later hour is a root in that hour's trace.
   - id: code
-    filter: "attributes.agent === 'unknown'"
+    filter: "attributes.agent === 'unknown' && !(__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf:
       code: >-

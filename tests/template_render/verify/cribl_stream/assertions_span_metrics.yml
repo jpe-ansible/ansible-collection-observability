@@ -26,7 +26,9 @@
         == ['eval', 'drop', 'drop', 'eval', 'eval', 'eval', 'aggregation', 'aggregation',
         'eval', 'aggregation', 'drop']
       - _functions[0].conf.add | map(attribute='name') | list == ['agent_tag_present', 'is_root_span']
-      - "_functions[1].filter == \"!__e.__otlp || __e.__otlp.type !== 'traces'\""
+      - >-
+        _functions[1].filter
+        == "!__e.__otlp || __e.__otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
       - >-
         _functions[2].filter
         == "!/(^|,)gen_ai\\./.test(Object.keys(__e.attributes || {}).join(',')) && "

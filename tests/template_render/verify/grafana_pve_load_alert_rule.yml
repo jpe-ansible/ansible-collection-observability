@@ -59,8 +59,8 @@
           - _pve_policy.receiver == grafana_stack_alert_contact_point_name
           - _pve_policy.group_interval == '1h'
           - _pve_policy.repeat_interval == grafana_stack_alert_repeat_interval
-          - _pve_policy.routes[1].object_matchers == [['severity', '=', 'warning']]
-          - _pve_policy.routes[1].repeat_interval == grafana_stack_alert_warning_repeat_interval
+          - _pve_policy.routes[2].object_matchers == [['severity', '=', 'warning']]
+          - _pve_policy.routes[2].repeat_interval == grafana_stack_alert_warning_repeat_interval
         fail_msg: >-
           PVE load alerts must use the existing grouped Grafana-to-Cribl route
           and its warning throttle.

@@ -99,9 +99,10 @@ assert.equal(dropsSdk({ ...sdkSpan, __otlp: { type: 'logs' } }), false,
 for (const pipeline of pipelineNames) {
   const templatePath = `${role}/templates/pipelines/${pipeline}/conf.yml.j2`;
   const template = fs.readFileSync(templatePath, 'utf8');
-  if (pipeline === 'otel_traces') {
+  // Langfuse gets the spans; the raw archive is their only second copy.
+  if (pipeline === 'otel_traces' || pipeline === 'trace_archive_spans') {
     assert.equal(template.split(includeLine).length - 1, 0,
-      `${pipeline}: keeps Langfuse SDK spans for its destination`);
+      `${pipeline}: keeps Langfuse SDK spans`);
     continue;
   }
   assert.equal(template.split(includeLine).length - 1, 1,

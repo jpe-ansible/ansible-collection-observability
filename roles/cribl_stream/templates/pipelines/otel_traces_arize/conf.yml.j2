@@ -5,9 +5,8 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
-{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/langfuse_sdk_drop.yml.j2') }}
   - id: drop
-    filter: "!__otlp || __otlp.type !== 'traces' || __otlp.extracted !== true"
+    filter: "!__otlp || __otlp.type !== 'traces' || __otlp.extracted !== true || (__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf: {}
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/agent_tags.yml.j2', template_vars={'cribl_stream_otel_strict_tags': true}) }}

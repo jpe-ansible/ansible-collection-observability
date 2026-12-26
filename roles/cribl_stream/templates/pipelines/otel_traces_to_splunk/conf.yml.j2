@@ -11,9 +11,8 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
-{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/langfuse_sdk_drop.yml.j2') }}
   - id: drop
-    filter: "!__otlp || __otlp.type !== 'traces'"
+    filter: "!__otlp || __otlp.type !== 'traces' || (__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf: {}
   # Same plumbing drop as the Langfuse and Phoenix legs.

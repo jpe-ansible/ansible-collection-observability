@@ -8,12 +8,9 @@ const role = require('./collection_roles.cjs').observabilityRole('cribl_stream')
 const defaultsPath = `${role}/defaults/main/40-otel-langfuse-pipeline.yml`;
 const sourcePath = `${role}/templates/inputs/open_telemetry.yml.j2`;
 const plumbingPath = `${role}/templates/pipelines/plumbing_drop.yml.j2`;
-const sdkDropPath = `${role}/templates/pipelines/langfuse_sdk_drop.yml.j2`;
 const routerTextPath = `${role}/templates/pipelines/router_text_cut.yml.j2`;
-const includeLine = `{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/langfuse_sdk_drop.yml.j2') }}`;
 const plumbingIncludeLine = `{{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/plumbing_drop.yml.j2') }}`;
 const plumbing = fs.readFileSync(plumbingPath, 'utf8');
-const sdkDrop = fs.readFileSync(sdkDropPath, 'utf8');
 const defaults = fs.readFileSync(defaultsPath, 'utf8');
 
 function readList(name) {
@@ -76,40 +73,26 @@ const pipelineNames = [...new Set([...connections[1].matchAll(/^\s+pipeline: ([^
 assert.ok(pipelineNames.includes('otel_traces'), 'the Langfuse pipeline is connected');
 assert.equal(pipelineNames.length, 10, 'all regular and optional source connections are covered');
 
-const sdkFilter = quotedFilter(sdkDrop, 'the shared Langfuse SDK drop include');
-function dropsSdk(event) {
-  return vm.runInNewContext(sdkFilter, event);
-}
-
 const sdkSpan = {
-  __otlp: { type: 'traces' },
+  __otlp: { type: 'traces', extracted: true },
   scope: { name: 'langfuse-sdk' },
   name: 'Claude Code - Turn 1',
-  attributes: {
-    'langfuse.observation.input': 'private prompt text',
-    'langfuse.observation.output': 'private answer text',
-  },
+  attributes: { 'langfuse.observation.input': 'private prompt text' },
 };
-assert.equal(dropsSdk(sdkSpan), true, 'the extracted SDK span matches the shared drop filter');
-assert.equal(dropsSdk({ ...sdkSpan, scope: { name: 'other-sdk' } }), false,
-  'a span from another instrumentation scope is not dropped');
-assert.equal(dropsSdk({ ...sdkSpan, __otlp: { type: 'logs' } }), false,
-  'a non-span signal is not dropped by the SDK span filter');
+const otherSpan = { ...sdkSpan, scope: { name: 'other-sdk' } };
 
 for (const pipeline of pipelineNames) {
-  const templatePath = `${role}/templates/pipelines/${pipeline}/conf.yml.j2`;
-  const template = fs.readFileSync(templatePath, 'utf8');
+  const template = fs.readFileSync(`${role}/templates/pipelines/${pipeline}/conf.yml.j2`, 'utf8');
+  // The type gate decides which signals reach the pipeline's output.
+  const gate = template.match(/^ *filter: "(!(?:__e\.)?__otlp \|\| [^"]*__otlp\.type !== '(?:logs|metrics|traces)'[^"]*)"$/m);
+  assert.ok(gate, `${pipeline}: has a type gate`);
+  const drops = (event) => vm.runInNewContext(gate[1], { ...event, __e: event });
   // Langfuse gets the spans; the raw archive is their only second copy.
-  if (pipeline === 'otel_traces' || pipeline === 'trace_archive_spans') {
-    assert.equal(template.split(includeLine).length - 1, 0,
-      `${pipeline}: keeps Langfuse SDK spans`);
-    continue;
+  const keeps = pipeline === 'otel_traces' || pipeline === 'trace_archive_spans';
+  assert.equal(drops(sdkSpan), !keeps, `${pipeline}: ${keeps ? 'keeps' : 'drops'} a Langfuse SDK span`);
+  if (gate[1].includes("'traces'")) {
+    assert.equal(drops(otherSpan), false, `${pipeline}: keeps a span from another scope`);
   }
-  assert.equal(template.split(includeLine).length - 1, 1,
-    `${pipeline}: includes the shared Langfuse SDK drop exactly once`);
-  assert.ok(template.indexOf(includeLine) < template.indexOf('\n  - id:'),
-    `${pipeline}: applies the SDK drop before every other function`);
-  assert.equal(dropsSdk(sdkSpan), true, `${pipeline}: drops an extracted Langfuse SDK span`);
 }
 
 for (const pipeline of ['otel_traces', 'otel_traces_phoenix', 'otel_traces_to_splunk']) {
@@ -135,13 +118,18 @@ for (const attribute of ['langfuse.observation.input', 'langfuse.observation.out
 const routerTextFilter = quotedFilter(fs.readFileSync(routerTextPath, 'utf8'), 'the router text cut');
 const renderedRouterTextFilter = routerTextFilter.replace('{{ cribl_stream_router_service_name }}', 'litellm');
 assert.equal(vm.runInNewContext(renderedRouterTextFilter, {
-  __e: { resource: { attributes: { 'service.name': 'litellm' } } },
-  scope: { name: 'langfuse-sdk' },
+  __e: { resource: { attributes: { 'service.name': 'litellm' } }, scope: { name: 'langfuse-sdk' } },
 }), false, 'the router text cut preserves hook content even if service.name is litellm');
 
 const langfusePipeline = fs.readFileSync(`${role}/templates/pipelines/otel_traces/conf.yml.j2`, 'utf8');
 assert.match(langfusePipeline,
   /# 8\. Credential redaction[\s\S]*?fields:\n\{% for field in cribl_stream_otel_redaction_fields %\}\n        - '\{\{ field \}\}'/,
   'the Langfuse leg applies every configured redaction field');
+
+// The hour bucket rewrites trace ids; SDK spans keep the traces the hook made.
+const bucketFilter = langfusePipeline.match(/^ *filter: "(attributes\.agent === 'unknown'[^"]*)"$/m);
+assert.equal(vm.runInNewContext(bucketFilter[1], {
+  attributes: { agent: 'unknown' }, __e: { scope: { name: 'langfuse-sdk' } },
+}), false, 'the hour bucket skips a Langfuse SDK span');
 
 console.log(`Cribl span-drop filter tests passed for all ${pipelineNames.length} in_otel connections.`);

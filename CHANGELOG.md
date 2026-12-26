@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.1...v0.20.0) (2026-12-26)
+
+
+### Features
+
+* **cribl-stream:** send Langfuse SDK spans to Langfuse only ([#117](https://github.com/jpe-ansible/ansible-collection-observability/issues/117)) ([9dacfdf](https://github.com/jpe-ansible/ansible-collection-observability/commit/9dacfdfc8a869647b905cacdc65474e6ea49f8a9))
+
 ## [0.19.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.19.0...v0.19.1) (2026-12-26)
 
 

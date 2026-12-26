@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* **grafana_stack:** alert on AI agent efficiency ([#99](https://github.com/jpe-ansible/ansible-collection-observability/issues/99)) ([c904fec](https://github.com/jpe-ansible/ansible-collection-observability/commit/c904fec39a8a5e5c1a4a91e30116b49aba026b02))
+
+
+### Bug Fixes
+
+* **prometheus_stack:** read the quota windows with paths the exporter supports ([#100](https://github.com/jpe-ansible/ansible-collection-observability/issues/100)) ([1bef6df](https://github.com/jpe-ansible/ansible-collection-observability/commit/1bef6dfbf6ed7358c7cffbededdd787fc20704d0))
+
 ## [0.16.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.15.1...v0.16.0) (2026-12-25)
 
 

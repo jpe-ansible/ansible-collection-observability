@@ -54,6 +54,11 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r tests/requirements.txt
+      # Pinned collections come from the cache; the install below still refreshes the moving git tags.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ansible/collections
+          key: collections-${{ hashFiles('requirements.yml') }}
       - run: ansible-galaxy collection install -r requirements.yml -p .ansible/collections
       - run: python -m pytest -q -n auto tests
         env:

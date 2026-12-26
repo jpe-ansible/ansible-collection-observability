@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.18.0...v0.19.0) (2026-12-26)
+
+
+### Features
+
+* **grafana_stack:** deliver the hourly capacity report ([#107](https://github.com/jpe-ansible/ansible-collection-observability/issues/107)) ([54188ad](https://github.com/jpe-ansible/ansible-collection-observability/commit/54188ad6c9c7295995be8641f1a01b030e15739c))
+* **prometheus_stack:** send a token with the oMLX status scrape ([#109](https://github.com/jpe-ansible/ansible-collection-observability/issues/109)) ([e009f3c](https://github.com/jpe-ansible/ansible-collection-observability/commit/e009f3cbde031a3e162f662b49374a4d676daaec))
+
 ## [0.18.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.17.0...v0.18.0) (2026-12-26)
 
 

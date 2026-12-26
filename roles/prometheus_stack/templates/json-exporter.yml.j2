@@ -3,6 +3,11 @@ modules:
   omlx_status:
     http_client_config:
       tls_config: {{ prometheus_stack_omlx_status_tls_config | to_json }}
+{% if prometheus_stack_omlx_status_bearer_token | trim | length > 0 %}
+      authorization:
+        type: Bearer
+        credentials_file: "/run/secrets/omlx_status_bearer"
+{% endif %}
     metrics:
       - name: omlx_active_requests
         type: value

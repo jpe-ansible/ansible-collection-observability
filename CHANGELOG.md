@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.17.0...v0.18.0) (2026-12-26)
+
+
+### Features
+
+* **prometheus_stack:** scrape oMLX request counts ([#104](https://github.com/jpe-ansible/ansible-collection-observability/issues/104)) ([7f58704](https://github.com/jpe-ansible/ansible-collection-observability/commit/7f5870431f9649893cbac7350eec827d0d79cb81))
+
 ## [0.17.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.16.0...v0.17.0) (2026-12-26)
 
 

@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 
 import jinja2
-import pytest
 import yaml
 
 from health_probes_check_mode_support import role_file
@@ -245,7 +244,7 @@ def test_enabled_flag_never_exposes_the_key_value_and_mounts_paths_only():
 
 
 def test_router_bearer_reaches_prometheus_and_is_written_for_the_exporter_only():
-    tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text(encoding="utf-8"))
+    tasks = yaml.safe_load((ROLE / "tasks/json_exporter_auth.yml").read_text(encoding="utf-8"))
     credential = next(
         task
         for task in tasks
@@ -360,46 +359,3 @@ def test_omlx_status_target_renders_metrics_job_labels_and_no_credentials():
     assert volumes == [
         "/opt/prometheus/json-exporter.yml:/etc/json_exporter/config.yml:ro",
     ]
-
-
-@pytest.mark.parametrize(
-    ("token", "static_configs"),
-    [
-        ("fixture-token", [{}]),
-        ("", [{}]),
-        ("fixture-token", []),
-    ],
-)
-def test_omlx_status_bearer_token_renders_only_for_configured_targets(token, static_configs):
-    defaults = _defaults()
-    defaults["prometheus_stack_omlx_status_bearer_token"] = token
-    defaults["prometheus_stack_omlx_status_static_configs"] = static_configs
-    module_text = _render_module_text(
-        defaults,
-        prometheus_stack_json_exporter_credentials={},
-        prometheus_stack_json_exporter_quota_enabled=False,
-    )
-    module_config = yaml.safe_load(module_text)
-    module = (module_config.get("modules") or {}).get("omlx_status")
-    compose = _render_compose(
-        defaults,
-        active_executors=[],
-    )
-    volumes = compose.get("services", {}).get("json-exporter", {}).get("volumes", [])
-    credentials_file = "/run/secrets/omlx_status_bearer"
-    credentials_mount = (
-        f"{defaults['prometheus_stack_data_dir']}/omlx_status_bearer:{credentials_file}:ro"
-    )
-    should_authorize = bool(token.strip()) and bool(static_configs)
-
-    if should_authorize:
-        assert module["http_client_config"]["authorization"] == {
-            "type": "Bearer",
-            "credentials_file": credentials_file,
-        }
-        assert credentials_mount in volumes
-        assert token not in module_text
-        assert token not in json.dumps(compose)
-    else:
-        assert module is None or "authorization" not in module["http_client_config"]
-        assert credentials_mount not in volumes

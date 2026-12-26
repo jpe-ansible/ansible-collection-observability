@@ -18,3 +18,10 @@ argument_specs:
         type: dict
         default:
           insecure_skip_verify: false
+
+      prometheus_stack_omlx_status_bearer_token:
+        description:
+          - Optional bearer token sent by the json_exporter when it fetches configured oMLX status targets.
+        type: str
+        default: ""
+        no_log: true

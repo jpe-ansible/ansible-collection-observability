@@ -78,6 +78,29 @@
   no_log: true
   notify: Restart prometheus stack
 
+- name: Install oMLX status bearer credentials
+  ansible.builtin.copy:
+    content: "{{ prometheus_stack_omlx_status_bearer_token }}"
+    dest: "{{ prometheus_stack_data_dir }}/omlx_status_bearer"
+    owner: "{{ prometheus_stack_json_exporter_uid }}"
+    group: "{{ prometheus_stack_json_exporter_gid }}"
+    mode: "0400"
+  when: >-
+    prometheus_stack_omlx_status_bearer_token | trim | length > 0
+    and prometheus_stack_omlx_status_static_configs | length > 0
+  no_log: true
+  notify: Restart prometheus stack
+
+- name: Remove oMLX status bearer credentials when unused
+  ansible.builtin.file:
+    path: "{{ prometheus_stack_data_dir }}/omlx_status_bearer"
+    state: absent
+  when: >-
+    prometheus_stack_omlx_status_bearer_token | trim | length == 0
+    or prometheus_stack_omlx_status_static_configs | length == 0
+  no_log: true
+  notify: Restart prometheus stack
+
 - name: Render json_exporter quota modules
   ansible.builtin.template:
     src: json-exporter.yml.j2

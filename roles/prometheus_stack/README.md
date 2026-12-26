@@ -55,6 +55,8 @@ prometheus_stack_omlx_status_tls_config:
 The static-config list defaults to empty. The TLS mapping is passed to the
 json_exporter HTTP client and can be overridden for the job.
 
+Set `prometheus_stack_omlx_status_bearer_token` to send a bearer token with configured oMLX status requests.
+
 Prometheus also loads every `rules/*.yml` file from the pinned
 [`jpe-siem-observability/prometheus-homelab-rules`](https://github.com/jpe-siem-observability/prometheus-homelab-rules)
 checkout. The role validates each file with `promtool check rules` in the

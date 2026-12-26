@@ -1,0 +1,23 @@
+"""The exporter's JSONPath has no `&&` and never matches a JSON number against an integer."""
+
+import json
+from pathlib import Path
+
+import jinja2
+import yaml
+
+ROLE = Path(__file__).resolve().parents[1] / "roles/prometheus_stack"
+
+
+def test_quota_windows_render_paths_the_exporter_can_match():
+    defaults = yaml.safe_load((ROLE / "defaults/main/10-json-exporter.yml").read_text(encoding="utf-8"))
+    environment = jinja2.Environment(undefined=jinja2.StrictUndefined)
+    environment.filters |= {"bool": bool, "to_json": json.dumps}
+    template = environment.from_string((ROLE / "templates/json-exporter.yml.j2").read_text(encoding="utf-8"))
+    rendered = yaml.safe_load(template.render(defaults, prometheus_stack_json_exporter_credentials={"zcode": "test"}))
+
+    metrics = rendered["modules"]["zcode_quota"]["metrics"]
+    assert [(m["labels"]["window"], m["values"]["window_seconds"], m["path"]) for m in metrics] == [
+        ("5h", "18000", "{.data.limits[?(@.unit == 3.0)]}"),
+        ("weekly", "604800", "{.data.limits[?(@.unit == 6.0)]}"),
+    ]

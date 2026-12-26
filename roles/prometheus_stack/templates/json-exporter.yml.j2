@@ -9,19 +9,16 @@ modules:
         credentials_file: {{ executor.credentials_file | to_json }}
     metrics:
 {% for window in executor.windows %}
-{% for metric, value, help in [
-       ('agent_quota_used_percent', 'used_percent', 'Percentage of the executor quota window consumed.'),
-       ('agent_quota_window_seconds', 'window_seconds', 'Length of the executor quota window in seconds.'),
-       ('agent_quota_reset_timestamp_seconds', 'reset_timestamp_seconds', 'Unix timestamp in seconds when the executor quota window resets.')] %}
-      - name: {{ metric | to_json }}
-        type: value
-        path: {{ (executor.response_paths[value]
-                  | replace('{unit}', window.unit | string)
-                  | replace('{number}', window.number | string)) | to_json }}
-        help: {{ help | to_json }}
+      - name: agent_quota
+        type: object
+        path: {{ window.path | to_json }}
+        help: Executor quota window.
         labels:
           executor: {{ executor.name | to_json }}
           window: {{ window.name | to_json }}
-{% endfor %}
+        values:
+          used_percent: {{ executor.used_percent_path | to_json }}
+          window_seconds: {{ window.seconds | string | to_json }}
+          reset_timestamp_milliseconds: {{ executor.reset_milliseconds_path | to_json }}
 {% endfor %}
 {% endfor %}

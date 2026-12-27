@@ -23,9 +23,9 @@
     cribl_stream_github_actions_repo_page_size: 100
     cribl_stream_github_actions_max_discovery_pages: 0
     cribl_stream_github_actions_open_pr_page_size: 100
-    cribl_stream_github_actions_active_pr_page_size: 20
+    cribl_stream_github_actions_active_pr_page_size: 10
     cribl_stream_github_actions_commit_page_size: 5
-    cribl_stream_github_actions_suite_page_size: 30
+    cribl_stream_github_actions_suite_page_size: 20
     cribl_stream_github_actions_check_run_page_size: 100
     cribl_stream_github_actions_agent_proxy_address: "127.0.0.1:8200"
     cribl_stream_github_actions_agent_proxy_url: "http://127.0.0.1:8200"

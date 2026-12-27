@@ -38,6 +38,11 @@
    'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent[7d])'
            ~ ' unless last_over_time(agent_quota_reset_timestamp_seconds[7d]) < time())',
    'summary': '$executor has used $value percent of its $window window. Work moves to other lanes at 100.'},
+  {'uid': 'codex-limit-reset', 'title': 'Our Codex limit was reset', 'op': 'gt', 'limit': 1,
+   'expr': 'max by (executor, window) (max_over_time((last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d])'
+           ~ ' and (last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d])'
+           ~ ' - last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d] offset 5m) > 3600))[1h:1m]))',
+   'summary': 'Codex limit was reset; its next reset is {{ humanizeTimestamp $values.A.Value }}.'},
 ] %}
 ---
 apiVersion: 1
@@ -77,7 +82,7 @@ groups:
         annotations:
           summary: >-
             {{ rule.summary
-               | replace('$value', '{{ humanize $values.A.Value }}')
+               | replace('$value ', '{{ humanize $values.A.Value }} ')
                | replace('$repo', '{{ $labels.repo }}')
                | replace('$window', '{{ $labels.window }}')
                | replace('$executor', '{{ $labels.executor }}') }}

@@ -120,7 +120,7 @@
                 metricRows.push({
                   metric: 'github_actions_job_queue_seconds',
                   value: queueSeconds,
-                job_id: String(jobId),
+                  job_id: String(jobId),
                   org: fields.org,
                   repo: fields.repo,
                   workflow,
@@ -128,17 +128,19 @@
                   event: eventName,
                 });
               }
-              if (durationSeconds !== null) {
+              // A job that did not run gets no sample: each job is its own series.
+              if (durationSeconds > 0) {
                 metricRows.push({
                   metric: 'github_actions_job_duration_seconds',
                   value: durationSeconds,
-                job_id: String(jobId),
+                  job_id: String(jobId),
                   org: fields.org,
                   repo: fields.repo,
                   workflow,
                   runner_class: 'unknown',
                   event: eventName,
                   conclusion: conclusion || 'unknown',
+                  completed_at: fields.completed_at,
                 });
               }
             }

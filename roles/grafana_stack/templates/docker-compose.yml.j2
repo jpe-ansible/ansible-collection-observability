@@ -17,7 +17,7 @@ services:
       - "-httpListenAddr=:{{ grafana_stack_vm_port }}"
       - "-retentionPeriod={{ grafana_stack_vm_retention }}"
 {% for flag in grafana_stack_vm_extra_flags %}
-      - "{{ flag }}"
+      - {{ flag | to_json }}
 {% endfor %}
       - "-streamAggr.config={{ grafana_stack_vm_stream_aggr_config_container_path }}"
     volumes:

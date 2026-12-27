@@ -92,8 +92,7 @@
             const eventName = lower(workflowRun.event) || 'unknown';
             const workflow = valueOr(workflowRun.workflow && workflowRun.workflow.name, 'unknown');
             const queueSeconds = secondsBetween(checkRun.startedAt, suite.createdAt);
-            const durationSeconds = timestamp(checkRun.completedAt) === null
-              ? null : Math.max(0, secondsBetween(checkRun.completedAt, checkRun.startedAt) || 0);
+            const durationSeconds = secondsBetween(checkRun.completedAt, checkRun.startedAt);
             const status = lower(checkRun.status);
             const conclusion = lower(checkRun.conclusion);
             const fields = {
@@ -129,7 +128,8 @@
                   event: eventName,
                 });
               }
-              if (durationSeconds !== null) {
+              // A job that did not run gets no sample: each job is its own series.
+              if (durationSeconds > 0) {
                 metricRows.push({
                   metric: 'github_actions_job_duration_seconds',
                   value: durationSeconds,

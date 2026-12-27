@@ -186,7 +186,7 @@ def test_repeated_completed_job_polls_keep_one_completion_sample():
     assert rows[0]["_time"] == pytest.approx(completed.timestamp())
 
 
-def test_completed_jobs_without_runner_time_or_with_negative_elapsed_have_zero_duration():
+def test_completed_jobs_that_never_ran_get_no_duration_sample():
     functions = render("pipelines/github_actions_metrics/conf.yml.j2")["functions"]
     codes = [f["conf"]["code"] for f in functions if f["id"] == "code"]
     completed = datetime.now(timezone.utc).replace(microsecond=0)
@@ -213,5 +213,4 @@ def test_completed_jobs_without_runner_time_or_with_negative_elapsed_have_zero_d
                             input=json.dumps([codes, [poll]]), capture_output=True, text=True, check=True)
     rows = [row for row in json.loads(result.stdout)
             if row.get("metric") == "github_actions_job_duration_seconds"]
-    assert [(row["value"], row["job_id"], row["completed_at"]) for row in rows] == [
-        (0, "61", completed.isoformat()), (0, "64", completed.isoformat())]
+    assert rows == []

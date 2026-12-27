@@ -101,6 +101,11 @@ ntfy_docker_zammad_topic_groups:
   router-budget: Incidents
   openbao: Homelab Infrastructure
   ai-jobs: AI/LLM Serving
+  storage: Homelab Infrastructure
+  cicd: Homelab Infrastructure
+  workstation: Homelab Infrastructure
+  automation: Homelab Infrastructure
+  security: Incidents
 # Zammad connection for the subscriber's own token (svc-ntfy, seeded by
 # https://github.com/dryvist/ansible-proxmox-apps/blob/050af779ad18a53a7ffc327f7eb95fda8a461f78/roles/zammad/files/zammad_bootstrap.rb).
 # Bao-first via the apps domain,

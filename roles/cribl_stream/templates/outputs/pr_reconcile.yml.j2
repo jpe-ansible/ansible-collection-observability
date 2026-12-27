@@ -22,9 +22,5 @@
     responseRetrySettings:
       - {httpStatus: 429, initialBackoff: 1000, backoffRate: 2, maxBackoff: 60000}
     responseHonorRetryAfterHeader: true
-    onBackpressure: queue
-    pqMode: always
-    pqPath: "$CRIBL_HOME/state/queues"
-    pqMaxFileSize: "1 MB"
-    pqMaxSize: "100 MB"
-    pqOnBackpressure: block
+    failedRequestLoggingMode: none
+    onBackpressure: block

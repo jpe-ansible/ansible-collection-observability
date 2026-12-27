@@ -433,6 +433,12 @@
   tags:
     - cribl_stream_langfuse_experiments
 
+- name: Retire the GitHub events Agent when delivery is disabled
+  ansible.builtin.import_tasks: github_events_disabled.yml
+  when: not cribl_stream_github_events_enabled | bool
+  tags:
+    - cribl_stream_github_actions
+
 - name: Deploy GitHub Actions telemetry collectors and OpenBao agent proxy
   ansible.builtin.include_tasks:
     file: github_actions.yml

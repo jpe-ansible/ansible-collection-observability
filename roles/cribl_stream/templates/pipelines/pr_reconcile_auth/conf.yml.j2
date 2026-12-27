@@ -1,8 +1,14 @@
 ---
 output: default
 functions:
-  - id: lookup
+  - id: eval
     filter: "true"
+    conf:
+      remove: [__headers]
+  - id: lookup
+    filter: >-
+      (!__e.__outputId || __e.__outputId === 'webhook:pr_reconcile') &&
+      !!(__e.owner && __e.repository && __e.delivery_id)
     conf:
       file: github-events-dispatch.csv
       matchMode: regex
@@ -10,3 +16,10 @@ functions:
       addToEvent: false
       inFields: [{eventField: owner}]
       outFields: [{lookupField: authorization, eventField: __headers.Authorization}]
+  - id: eval
+    filter: "!/^Bearer [^\\s]+$/.test(__e.__headers?.Authorization)"
+    conf:
+      remove: [__headers]
+  - id: drop
+    filter: "!__e.__headers"
+    conf: {}

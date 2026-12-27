@@ -26,14 +26,3 @@ listener "tcp" {
   address     = "{{ cribl_stream_github_actions_agent_proxy_address }}"
   tls_disable = true
 }
-{% if cribl_stream_github_events_enabled | default(false) | bool %}
-
-# Supervise the file renderer with its own AppRole under this unit.
-env_template "BAO_AGENT_CONFIG_PATH" {
-  contents = "{{ cribl_stream_github_actions_approle_dir }}/events.hcl"
-}
-
-exec {
-  command = ["{{ cribl_stream_github_actions_openbao_bin }}", "agent"]
-}
-{% endif %}

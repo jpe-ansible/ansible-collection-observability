@@ -6,3 +6,8 @@ cribl_stream_required_packages:
 
 # Derived from cribl_stream_alerts_ntfy_url; override that instead.
 cribl_stream_alerts_ntfy_publish_url: "{{ cribl_stream_alerts_ntfy_url | regex_replace('/+$', '') }}/"
+
+cribl_stream_github_events_agent_service: openbao-cribl-github-events.service
+cribl_stream_github_events_files:
+  - "{{ cribl_stream_install_dir }}/.aws/github-events.json"
+  - "{{ cribl_stream_install_dir }}/data/lookups/github-events-dispatch.csv"

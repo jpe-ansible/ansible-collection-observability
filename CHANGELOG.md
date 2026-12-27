@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.24.0...v0.24.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cribl_stream:** collect the jobs of every recent commit ([#144](https://github.com/jpe-ansible/ansible-collection-observability/issues/144)) ([29b38c5](https://github.com/jpe-ansible/ansible-collection-observability/commit/29b38c56e42d7464fc7a41ddb315075448af4842))
+
 ## [0.24.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.23.0...v0.24.0) (2026-12-27)
 
 

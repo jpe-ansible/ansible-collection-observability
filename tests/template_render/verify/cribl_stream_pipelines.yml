@@ -1,0 +1,33 @@
+---
+- name: Verify the pipeline archive delivers the rendered bytes
+  hosts: localhost
+  connection: local
+  gather_subset: ['!all', '!min', 'user']
+  vars_files:
+    - ../../collection_roles.yml
+  vars:
+    cribl_stream_role_dir: "{{ observability_roles_dir }}/cribl_stream"
+    cribl_stream_install_dir: "{{ render_tmp }}"
+    cribl_stream_user: "{{ ansible_facts.user_uid }}"
+    cribl_stream_group: "{{ ansible_facts.user_gid }}"
+    cribl_stream_pipelines: [ipfix, bmc_hw_metrics]
+    cribl_stream_netflow_port: 2055
+    cribl_stream_bmc_node_name: "fixture-α"
+
+  tasks:
+    - name: Install the pipeline tree in the fixture
+      ansible.builtin.include_tasks: "{{ cribl_stream_role_dir }}/tasks/pipelines.yml"
+
+    - name: Compare extracted bytes with each individual template
+      ansible.builtin.assert:
+        that:
+          - >-
+            lookup('ansible.builtin.file', render_tmp ~ '/local/cribl/pipelines/' ~ item ~ '/conf.yml', rstrip=false)
+            == lookup('ansible.builtin.template',
+                      cribl_stream_role_dir ~ '/templates/pipelines/' ~ item ~ '/conf.yml.j2')
+      loop: "{{ cribl_stream_pipelines }}"
+
+  handlers:
+    - name: Restart cribl stream
+      ansible.builtin.debug:
+        msg: Pipeline tree installed

@@ -1,3 +1,8 @@
 ---
+# Single-instance setup runs as the service user via sudo.
+cribl_stream_required_packages:
+  - tar
+  - sudo
+
 # Derived from cribl_stream_alerts_ntfy_url; override that instead.
 cribl_stream_alerts_ntfy_publish_url: "{{ cribl_stream_alerts_ntfy_url | regex_replace('/+$', '') }}/"

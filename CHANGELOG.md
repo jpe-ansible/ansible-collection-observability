@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.29.0...v0.29.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ntfy_docker:** give every alert area a ticket group ([#173](https://github.com/jpe-ansible/ansible-collection-observability/issues/173)) ([f232fa1](https://github.com/jpe-ansible/ansible-collection-observability/commit/f232fa1a0ef97cc30613f64d0ca918e9ad5e52b5))
+
 ## [0.29.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.28.0...v0.29.0) (2026-12-27)
 
 

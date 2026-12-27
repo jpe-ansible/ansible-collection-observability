@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.26.0...v0.26.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **node_exporter:** check the listen address when the role runs ([#154](https://github.com/jpe-ansible/ansible-collection-observability/issues/154)) ([070a0e4](https://github.com/jpe-ansible/ansible-collection-observability/commit/070a0e42634a0e9c8fbfa8b56793385190a76559))
+
 ## [0.26.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.25.0...v0.26.0) (2026-12-27)
 
 

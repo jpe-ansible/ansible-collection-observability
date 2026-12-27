@@ -60,7 +60,6 @@ cribl_stream_base_pipelines:
   - ansi_csi_strip
   - secret_redaction
   - grafana_alerts_ntfy
-  - grafana_alerts_slack
   - llm_to_clickhouse_claude
   - llm_to_clickhouse_codex
   - llm_to_clickhouse_gemini
@@ -72,13 +71,8 @@ cribl_stream_base_pipelines:
   - trace_archive_spans
   - trace_archive_sessions
 
-# The alert hub already forwards this topic to Slack and Zammad. Derive the
-# public hub address from the shared ingress domain rather than pinning a host.
+# Derive the public hub address from the shared ingress domain rather than pinning a host.
 cribl_stream_alerts_ntfy_url: "https://ntfy.{{ ingress_domain }}"
-cribl_stream_alerts_ntfy_topic: observability
-# Route Grafana alerts labeled ntfy=true through the hub before all-alert
-# cutover; enable all-alert cutover after every hub destination has a receipt.
-cribl_stream_grafana_ntfy_cutover_verified: false
 # Splunk's web UI is the existing `splunk.<ingress_domain>` route. This link
 # opens alert events by sourcetype without reconstructing the HEC or mgmt URL.
 cribl_stream_alerts_splunk_search_url: >-

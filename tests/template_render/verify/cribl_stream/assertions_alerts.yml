@@ -1,14 +1,8 @@
 ---
-- name: Assert Grafana alert delivery is grouped and split from Nautobot Slack
+- name: Assert Grafana and Nautobot alert delivery uses the notification hub
   vars:
     _cribl_stream_grafana_functions: >-
       {{ (_cribl_stream_grafana_alerts_pipeline | from_yaml).functions }}
-    _cribl_stream_nautobot_functions: >-
-      {{ (_cribl_stream_nautobot_alerts_pipeline | from_yaml).functions }}
-    _cribl_stream_verified_ntfy_functions: >-
-      {{ (_cribl_stream_grafana_alerts_ntfy_verified | from_yaml).functions }}
-    _cribl_stream_verified_slack_functions: >-
-      {{ (_cribl_stream_grafana_alerts_slack_verified | from_yaml).functions }}
     _cribl_stream_policy: >-
       {{ (lookup('ansible.builtin.template',
           observability_roles_dir ~ '/grafana_stack/templates/alerting/notification-policies.yml.j2')
@@ -16,37 +10,19 @@
   ansible.builtin.assert:
     that:
       - "'grafana_alerts_ntfy' in _cribl_stream_defaults.cribl_stream_pipelines"
-      - "'grafana_alerts_slack' in _cribl_stream_defaults.cribl_stream_pipelines"
-      - not (_cribl_stream_defaults.cribl_stream_grafana_ntfy_cutover_verified | bool)
-      - _cribl_stream_grafana_functions[0].filter == "sourcetype === 'grafana:alert'"
-      - "'github_actions_ntfy' in _cribl_stream_grafana_functions[0].conf.code"
+      - _cribl_stream_grafana_functions[0].filter == "sourcetype === 'nautobot:drift'"
       - _cribl_stream_grafana_functions[1].id == 'drop'
       - "'grafana:alert:canary' in _cribl_stream_grafana_functions[1].filter"
-      - "'github_actions_ntfy' in _cribl_stream_grafana_functions[1].filter"
-      - >-
-        _cribl_stream_grafana_functions[2].filter ==
-        "sourcetype === 'grafana:alert:canary' || (sourcetype ===
-        'grafana:alert' && github_actions_ntfy)"
-      - _cribl_stream_grafana_functions | length == 3
-      - _cribl_stream_nautobot_functions[0].filter == "sourcetype === 'nautobot:drift'"
-      - _cribl_stream_nautobot_functions[1].filter == "sourcetype === 'grafana:alert'"
-      - "'github_actions_ntfy' in _cribl_stream_nautobot_functions[1].conf.code"
-      - "'critical' in _cribl_stream_nautobot_functions[2].filter"
-      - >-
-        'grafana:alert' in _cribl_stream_nautobot_functions[2].filter
-        and 'false || github_actions_ntfy' in _cribl_stream_nautobot_functions[2].filter
-      - >-
-        _cribl_stream_verified_ntfy_functions[0].filter ==
-        "sourcetype === 'grafana:alert'"
-      - >-
-        _cribl_stream_verified_ntfy_functions[1].filter ==
-        "sourcetype !== 'grafana:alert:canary' && sourcetype !== 'grafana:alert'"
-      - >-
-        _cribl_stream_verified_ntfy_functions[2].filter ==
-        "sourcetype === 'grafana:alert:canary' || sourcetype === 'grafana:alert'"
-      - >-
-        'grafana:alert' in _cribl_stream_verified_slack_functions[2].filter
-        and 'true || github_actions_ntfy' in _cribl_stream_verified_slack_functions[2].filter
+      - "'severity === ' in _cribl_stream_grafana_functions[1].filter"
+      - "'critical' in _cribl_stream_grafana_functions[1].filter"
+      - _cribl_stream_grafana_functions[2].filter == "sourcetype === 'nautobot:drift'"
+      - '"topic: ''alert''" in _cribl_stream_grafana_functions[2].conf.code'
+      - "'grafana:alert' in _cribl_stream_grafana_functions[3].filter"
+      - "'grafana:alert:canary' in _cribl_stream_grafana_functions[3].filter"
+      - "'levels.includes' in _cribl_stream_grafana_functions[3].conf.code"
+      - "'topic:' in _cribl_stream_grafana_functions[3].conf.code"
+      - "'alert' in _cribl_stream_grafana_functions[3].conf.code"
+      - _cribl_stream_grafana_functions | length == 4
       - _cribl_stream_policy.group_by == ['alertname', 'grafana_folder']
       - _cribl_stream_policy.group_wait == '30s'
       - _cribl_stream_policy.group_interval == '1h'
@@ -72,6 +48,6 @@
       - _cribl_stream_policy.routes[6].group_interval == '15m'
       - _cribl_stream_policy.routes[6].repeat_interval == '4h'
     fail_msg: >-
-      Grafana alerts must take one of the two delivery paths; critical Nautobot must remain on the separate direct Slack
-      leg; alerts group per rule and folder; warning and info repeat at most daily
+      Grafana and critical Nautobot alerts must use the notification hub;
+      alerts group per rule and folder; warning and info repeat at most daily
       and critical goes to the critical channel at most every four hours.

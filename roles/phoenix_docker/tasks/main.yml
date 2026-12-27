@@ -1,0 +1,216 @@
+---
+- name: Validate Phoenix endpoints and credentials
+  ansible.builtin.assert:
+    that:
+      - phoenix_docker_hostname | trim | length > 0
+      - 1 <= phoenix_docker_web_port | int <= 65535
+      - 1 <= phoenix_docker_grpc_port | int <= 65535
+      - 1 <= phoenix_docker_metrics_port | int <= 65535
+      - 1 <= phoenix_docker_postgres_exporter_port | int <= 65535
+      - phoenix_docker_secret | length >= 32
+      - phoenix_docker_secret is search('[a-z]')
+      - phoenix_docker_secret is search('[0-9]')
+      - phoenix_docker_postgres_password | trim | length > 0
+      - phoenix_docker_admin_secret | trim | length > 0
+      - phoenix_docker_default_admin_initial_password | trim | length > 0
+      - >-
+        not (phoenix_docker_oidc_enabled | bool)
+        or (phoenix_docker_oidc_config_url | trim | length > 0
+            and phoenix_docker_oidc_client_secret | trim | length > 0)
+    fail_msg: Supply the required Phoenix inputs and both OIDC settings when single sign-on is enabled.
+  no_log: true
+
+- name: Create Phoenix data directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "0755"
+  loop: "{{ phoenix_docker_directories }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Check for an existing Phoenix signing secret
+  ansible.builtin.stat:
+    path: "{{ phoenix_docker_data_dir }}/.phoenix_secret"
+  register: phoenix_docker_secret_stat
+  no_log: true
+
+- name: Read the existing Phoenix signing secret
+  ansible.builtin.slurp:
+    src: "{{ phoenix_docker_data_dir }}/.phoenix_secret"
+  register: phoenix_docker_secret_file
+  when: phoenix_docker_secret_stat.stat.exists
+  no_log: true
+
+- name: Require the existing Phoenix signing secret to match the caller value
+  ansible.builtin.assert:
+    that:
+      - (phoenix_docker_secret_file.content | b64decode | trim) == phoenix_docker_secret
+    fail_msg: The existing Phoenix signing secret differs from phoenix_docker_secret.
+    quiet: true
+  when: phoenix_docker_secret_stat.stat.exists
+  no_log: true
+
+- name: Write the Phoenix signing secret when the file is absent
+  ansible.builtin.copy:
+    dest: "{{ phoenix_docker_data_dir }}/.phoenix_secret"
+    content: "{{ phoenix_docker_secret }}"
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+  when: not phoenix_docker_secret_stat.stat.exists
+  no_log: true
+
+- name: Prepare Phoenix pre-change database dump
+  ansible.builtin.import_tasks: predump.yml
+  tags: [phoenix_docker_predump]
+
+- name: Deploy Phoenix docker-compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ phoenix_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"  # contains the datastore password + app secrets
+  no_log: true
+  notify: Restart phoenix
+
+- name: Deploy Phoenix via docker compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ phoenix_docker_data_dir }}"
+    state: present
+  register: phoenix_docker_compose_result
+  changed_when: >-
+    (phoenix_docker_compose_result.actions | default([]))
+    | selectattr('status', 'in', ['Creating', 'Recreating', 'Pulling', 'Building'])
+    | list | length > 0
+  no_log: true
+
+- name: Restart the Phoenix app container on request
+  community.docker.docker_compose_v2:
+    project_src: "{{ phoenix_docker_data_dir }}"
+    services: [phoenix]
+    state: restarted
+  when: phoenix_docker_restart | bool
+  no_log: true
+
+# =============================================================================
+# Health check
+# =============================================================================
+# First boot runs the Postgres migrations before the server listens, so the
+# port wait and the health poll are both generous.
+
+- name: Wait for Phoenix web port to be ready
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ phoenix_docker_web_port }}"
+    timeout: 180
+
+- name: Verify Phoenix health endpoint responds
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ phoenix_docker_web_port }}/healthz"
+    method: GET
+    status_code: 200
+  register: phoenix_docker_health
+  retries: 30
+  delay: 10
+  until: phoenix_docker_health.status == 200
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Verify Phoenix Prometheus metrics endpoint responds
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ phoenix_docker_metrics_port }}/metrics"
+    method: GET
+    status_code: 200
+  register: phoenix_docker_metrics_health
+  retries: 6
+  delay: 5
+  until: phoenix_docker_metrics_health.status == 200
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - phoenix_docker_enable_prometheus | bool
+
+# =============================================================================
+# Trace retention policy
+# =============================================================================
+# PHOENIX_DEFAULT_RETENTION_POLICY_DAYS seeds the Default policy row on first
+# boot only, so read the live policy through the admin GraphQL API and set it to
+# phoenix_docker_retention_days when it differs. maxDays 0 deletes nothing.
+
+- name: Read the live Phoenix default trace retention policy
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ phoenix_docker_web_port }}/graphql"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ phoenix_docker_admin_secret }}"
+    body_format: json
+    body:
+      query: >-
+        query DefaultTraceRetentionPolicy {
+          defaultProjectTraceRetentionPolicy {
+            id
+            rule {
+              __typename
+              ... on TraceRetentionRuleMaxDays {
+                maxDays
+              }
+            }
+          }
+        }
+    status_code: 200
+  register: phoenix_docker_retention_current
+  changed_when: false
+  failed_when: >-
+    (phoenix_docker_retention_current.json.errors | default([])) | length > 0
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Require the live Phoenix default trace retention policy to be readable
+  ansible.builtin.assert:
+    that:
+      - phoenix_docker_retention_current.json.errors is not defined
+      - >-
+        phoenix_docker_retention_current.json.data.defaultProjectTraceRetentionPolicy.id
+        is defined
+    fail_msg: Phoenix did not return the default trace retention policy.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Patch the Phoenix default trace retention policy when it differs
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ phoenix_docker_web_port }}/graphql"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ phoenix_docker_admin_secret }}"
+    body_format: json
+    body: >-
+      {{ {'query': phoenix_docker_retention_mutation,
+          'variables': {'input': {'id':
+          phoenix_docker_retention_current.json.data.defaultProjectTraceRetentionPolicy.id,
+          'rule': {'maxDays': {'maxDays':
+          phoenix_docker_retention_days | int} } } } } }}
+    status_code: 200
+  register: phoenix_docker_retention_patch
+  changed_when: true
+  failed_when: >-
+    (phoenix_docker_retention_patch.json.errors | default([])) | length > 0
+  vars:
+    phoenix_docker_retention_mutation: |-
+      mutation PatchDefaultTraceRetentionPolicy(
+        $input: PatchProjectTraceRetentionPolicyInput!
+      ) {
+        patchProjectTraceRetentionPolicy(input: $input) {
+          node { id }
+        }
+      }
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - >-
+      phoenix_docker_retention_current.json.data.defaultProjectTraceRetentionPolicy.rule.maxDays
+      | default(0) | int != phoenix_docker_retention_days | int

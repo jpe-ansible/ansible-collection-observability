@@ -214,3 +214,6 @@
     - >-
       phoenix_docker_retention_current.json.data.defaultProjectTraceRetentionPolicy.rule.maxDays
       | default(0) | int != phoenix_docker_retention_days | int
+
+- name: Finish the Phoenix role
+  ansible.builtin.meta: noop

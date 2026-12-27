@@ -140,6 +140,38 @@ def test_the_reason_has_its_own_schedule_and_goes_to_the_log_only():
     assert [output["output"] for output in cut["input"]["connections"]] == ["splunk_hec_github_actions"]
 
 
+def test_jobs_of_main_and_of_earlier_commits_and_closed_pull_requests_are_counted():
+    jobs = render("jobs/github_actions.yml.j2", cribl_stream_github_actions_owners=["An-Org"],
+                  cribl_stream_github_actions_graphql_url="https://api.example.invalid/graphql",
+                  cribl_stream_github_actions_agent_proxy_url="http://proxy.example.invalid")
+    for kind, open_lists in (("", 1), ("cut_", 0)):
+        query = jobs[f"github_actions_{kind}an_org"]["collector"]["conf"]["collectBody"]
+        assert query.count("states:OPEN") == open_lists and "refs/heads/main" in query and "commits(last:2)" in query
+
+    ended = datetime.now(timezone.utc) - timedelta(minutes=5)
+
+    def commit(number):
+        job = {"databaseId": number, "name": "job", "status": "COMPLETED", "conclusion": "SUCCESS",
+               "startedAt": (ended - timedelta(minutes=1)).isoformat(), "completedAt": ended.isoformat()}
+        return {"oid": f"c{number}", "checkSuites": {"nodes": [{
+            "databaseId": number, "status": "COMPLETED", "conclusion": "SUCCESS", "checkRuns": {"nodes": [job]},
+            "workflowRun": {"databaseId": number, "runAttempt": 1, "event": "push", "createdAt": ended.isoformat(),
+                            "updatedAt": ended.isoformat(), "workflow": {"name": "CI"}}}]}}
+
+    payload = {"data": {"repository": {
+        "name": "demo", "owner": {"login": "example"}, "pullRequests": {"nodes": []}, "developRef": None,
+        "defaultBranchRef": {"name": "develop", "target": {"history": {"nodes": [commit(1)]}}},
+        "mainRef": {"name": "main", "target": {"history": {"nodes": [commit(2)]}}},
+        "activePullRequests": {"nodes": [{"commits": {"nodes": [{"commit": commit(3)}, {"commit": commit(4)}]}}]},
+    }}}
+    functions = render("pipelines/github_actions_metrics/conf.yml.j2")["functions"]
+    codes = [f["conf"]["code"] for f in functions if f["id"] == "code"][:2]
+    result = subprocess.run(["node", "-e", RUN], input=json.dumps([codes, {"github_payload": payload}]),
+                            capture_output=True, text=True, check=True)
+    assert sorted(row["job_id"] for row in json.loads(result.stdout)
+                  if row["metric"] == "github_actions_job_duration_seconds") == ["1", "2", "3", "4"]
+
+
 def test_repeated_completed_job_polls_keep_one_completion_sample():
     lookback = 10800
     functions = render("pipelines/github_actions_metrics/conf.yml.j2",

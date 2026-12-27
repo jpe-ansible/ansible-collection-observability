@@ -84,7 +84,7 @@ def _run_pipeline(sourcetype, raw):
                 "extra_in_nautobot": ["e1", "e2", "e3", "e4", "e5", "e6"],
                 "tag_drift": ["t1", "t2"],
             }),
-            "critical",
+            "alert",
         ),
         ("nautobot:drift", json.dumps({"severity": "warning"}), None),
         ("nautobot:drift", "not json", None),
@@ -105,8 +105,21 @@ def test_alert_topic_comes_from_event_severity(sourcetype, raw, expected_topic):
             "extra=6 [e1, e2, e3, e4, e5, ...] tag_drift=2"
         )
         assert (event["priority"], event["tags"], event["click"]) == (
-            4, ["warning"], "https://logs.example.test/search",
+            4, ["warning", "observability"], "https://logs.example.test/search",
         )
+
+
+@pytest.mark.parametrize(
+    ("severity", "hub_label", "ticket"),
+    [("warning", None, False), ("warning", "true", True), ("alert", None, True), ("critical", None, True), (None, None, True)],
+)
+def test_only_an_unlabelled_warning_opens_no_ticket(severity, hub_label, ticket):
+    labels = {key: value for key, value in (("severity", severity), ("ntfy", hub_label)) if value}
+    for status in ("firing", "resolved"):
+        raw = json.dumps({"status": status, "alerts": [{"status": status, "labels": labels}]})
+        tags = _run_pipeline("grafana:alert", raw)["tags"]
+        assert tags[1] == "observability"
+        assert ("no-zammad" not in tags) is ticket
 
 
 def test_the_hub_output_uses_event_topic_and_only_message_fields():

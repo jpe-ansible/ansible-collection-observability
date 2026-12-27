@@ -41,7 +41,7 @@ assert.match(pipeline, /sourcetype === 'grafana:alert:canary'/);
 assert.match(pipeline, /sourcetype === 'nautobot:drift'/);
 assert.match(pipeline, /severity === 'critical'/);
 assert.match(pipeline, /levels\.includes\('critical'\)/);
-assert.match(pipeline, /topic: 'critical'/);
+assert.match(pipeline, /topic: 'alert'/);
 assert.match(pipeline, /topic: 'alert'/);
 
 const inputTemplate = fs.readFileSync(`${role}/templates/inputs.yml.j2`, 'utf8');

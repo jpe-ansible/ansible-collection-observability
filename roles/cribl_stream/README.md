@@ -247,9 +247,12 @@ The HEC input sends Grafana alert envelopes to `grafana_alerts_ntfy`. The
 pipeline creates one readable notification per envelope with the state, place,
 summary, time and links for up to five shown alerts. Its topic is `critical` if
 any shown alert is critical, `info` when all shown alerts are info, and `alert`
-for other severities or unreadable events.
+for other severities or unreadable events. The title is the name of the alert,
+and the tag `observability` names the area; the ticket bridge finds the ticket by
+both. The tag `white_check_mark` marks a full recovery and closes the ticket. A
+`warning` without the label `ntfy: "true"` carries `no-zammad` and opens no ticket.
 
-Critical Nautobot drift events use the same pipeline and the `critical` topic.
+Critical Nautobot drift events use the same pipeline and the `alert` topic.
 Their message includes the missing and extra counts, up to five names from each
 list, and the tag drift count. Other drift severities and unreadable drift
 events do not produce hub notifications.

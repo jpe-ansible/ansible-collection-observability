@@ -86,6 +86,7 @@ ntfy_docker_slack_alerts_template: >-
   {{- printf "%.450s" .Message -}}
   {{- with .Click -}}{{- printf " <%.120s|Open>" . -}}{{- end -}}{% endraw %}
 
+# renovate: datasource=github-releases depName=ozskywalker/ntfy-to-slack
 ntfy_docker_to_slack_version: v3.0.0
 ntfy_docker_to_slack_arch: Linux-x86_64
 ntfy_docker_to_slack_release_base: >-

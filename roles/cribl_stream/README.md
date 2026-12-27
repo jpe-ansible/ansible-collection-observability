@@ -243,32 +243,19 @@ describes that lifecycle.
 
 ### Grafana alert delivery
 
-Grafana posts unified-alerting envelopes to the Stream HEC raw endpoint with
-`sourcetype=grafana:alert`. JSON Unroll emits one Splunk event per alert while
-retaining the webhook's top-level fields, and the same HEC input sends one
-readable message per notification through `grafana_alerts_ntfy` to the existing
-`observability` ntfy hub. The hub owns the existing Slack and Zammad fan-out.
-The title of the message is the name of the alert, so the ticket bridge of the
-hub finds the ticket by it; checks that Grafana could not run share one title
-per folder. The body holds the state, the place and the summary
-of up to five alerts, the start or recovery time, the runbook link and one link
-to the alert. A notification in which every alert recovered carries the tag
-`white_check_mark`, which closes the ticket.
+The HEC input sends Grafana alert envelopes to `grafana_alerts_ntfy`. The
+pipeline creates one readable notification per envelope with the state, place,
+summary, time and links for up to five shown alerts. Its topic is `critical` if
+any shown alert is critical, `info` when all shown alerts are info, and `alert`
+for other severities or unreadable events.
 
-While `cribl_stream_grafana_ntfy_cutover_verified` is false (the default), the
-ntfy leg receives canaries and Grafana alerts carrying `ntfy: "true"`; the
-direct Slack leg keeps all other Grafana alerts. Tagged Grafana alerts leave
-the direct Slack leg and use the ntfy hub's existing Slack and Zammad fan-out.
-Set the flag true only after successful receipts confirm the ntfy hub's Slack
-and Zammad destinations; this adds all production Grafana alerts to ntfy while
-continuing to accept canaries, and leaves the direct webhook for critical
-Nautobot drift. A verified cutover requires a configured ntfy URL.
+Critical Nautobot drift events use the same pipeline and the `critical` topic.
+Their message includes the missing and extra counts, up to five names from each
+list, and the tag drift count. Other drift severities and unreadable drift
+events do not produce hub notifications.
 
-The Nautobot drift role posts one HEC JSON event per run with its separate
-`cribl_stream_nautobot_drift_hec_token`. Every drift event continues to Splunk,
-while only `critical` events reach the direct Slack webhook through
-`grafana_alerts_slack` as a readable one-line summary. That direct leg keeps
-its existing persistent-queue and backpressure settings.
+The `ntfy_grafana_alerts` output publishes the event topic, title, message,
+priority, tags and click link as JSON to the configured notification hub.
 
 ### Vikunja task events
 

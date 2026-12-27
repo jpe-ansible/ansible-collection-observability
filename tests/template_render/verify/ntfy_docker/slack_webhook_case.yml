@@ -1,0 +1,23 @@
+---
+- name: Run the webhook validation case
+  block:
+    - name: Plan routes with the test webhook table
+      ansible.builtin.include_tasks: "{{ observability_roles_dir }}/ntfy_docker/tasks/slack_fanout_plan.yml"
+      vars:
+        ntfy_docker_topics:
+          critical: critical
+          alert: alerts
+          info: status
+        ntfy_docker_slack_alerts_key: alerts
+        ntfy_docker_slack_webhooks: "{{ webhook_case.webhooks }}"
+
+    - name: Fail if the webhook case was accepted
+      ansible.builtin.fail:
+        msg: "Webhook case unexpectedly accepted for {{ webhook_case.expected }}."
+  rescue:
+    - name: Assert validation identifies the failing webhook
+      ansible.builtin.assert:
+        that:
+          - >-
+            ansible_failed_result.results | selectattr('failed', 'true') | map(attribute='item') | list
+            == [webhook_case.expected]

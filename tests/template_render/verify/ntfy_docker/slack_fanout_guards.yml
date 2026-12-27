@@ -1,0 +1,15 @@
+---
+- name: Require missing and non-HTTPS webhooks to fail
+  ansible.builtin.include_tasks: ntfy_docker/slack_webhook_case.yml
+  loop_control:
+    loop_var: webhook_case
+  loop:
+    - expected: status
+      webhooks:
+        alerts: https://hooks.example.test/alerts
+        critical: https://hooks.example.test/critical
+    - expected: critical
+      webhooks:
+        alerts: https://hooks.example.test/alerts
+        critical: http://hooks.example.test/critical
+        status: https://hooks.example.test/status

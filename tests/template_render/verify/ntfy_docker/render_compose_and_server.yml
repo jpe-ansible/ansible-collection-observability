@@ -1,0 +1,23 @@
+---
+- name: Render compose and server configuration with the publisher disabled
+  ansible.builtin.template:
+    src: "{{ _template_dir }}/{{ item.src }}"
+    dest: "{{ _fixture_dir }}/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - {src: docker-compose.yml.j2, dest: ntfy-compose.yml}
+    - {src: server.yml.j2, dest: ntfy-server.yml}
+  vars:
+    ntfy_docker_ai_jobs_enabled: false
+
+- name: Assert the rendered service config and disabled publisher stay intact
+  ansible.builtin.assert:
+    that:
+      - "'8080:80' in lookup('file', _fixture_dir ~ '/ntfy-compose.yml')"
+      - "ntfy_docker_image in lookup('file', _fixture_dir ~ '/ntfy-compose.yml')"
+      - "'server.yml:ro' in lookup('file', _fixture_dir ~ '/ntfy-compose.yml')"
+      - "'base-url: \"https://ntfy.example.invalid\"' in lookup('file', _fixture_dir ~ '/ntfy-server.yml')"
+      - "'http://' not in lookup('file', _fixture_dir ~ '/ntfy-server.yml')"
+      - "'cache-file' in lookup('file', _fixture_dir ~ '/ntfy-server.yml')"
+      - "'auth-file' not in lookup('file', _fixture_dir ~ '/ntfy-server.yml')"
+      - "'/var/lib/ntfy' not in lookup('file', _fixture_dir ~ '/ntfy-compose.yml')"

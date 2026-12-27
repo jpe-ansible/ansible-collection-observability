@@ -1,0 +1,16 @@
+---
+pve_health_telemetry_manage: true
+pve_health_telemetry_tag: pve-health
+pve_health_telemetry_script_path: /usr/local/bin/pve-health.sh
+pve_health_telemetry_interval: 60s
+pve_health_telemetry_dstate_settle_seconds: 5
+pve_health_telemetry_dstate_alert_threshold: 2
+pve_health_telemetry_expected_clocksource: tsc
+pve_health_telemetry_temp_critical_ambient_c: 40
+pve_health_telemetry_temp_critical_die_c: 90
+pve_health_telemetry_fan_count_expected: 0
+pve_health_telemetry_backup_check: true
+pve_health_telemetry_backup_dirs:
+  - /var/lib/vz/dump
+pve_health_telemetry_identity_map_path: /etc/pve-health/guest-identity.map
+pve_health_telemetry_inventory: {}

@@ -1,0 +1,24 @@
+---
+- name: Check the health telemetry guard
+  block:
+    - name: Validate the sampler configuration
+      ansible.builtin.include_tasks: "{{ _health_path }}/tasks/validate.yml"
+      vars:
+        pve_syslog_forwarder_health_tag: "{{ 'other' if invalid_health == 'tag' else 'pve-health' }}"
+        pve_health_telemetry_tag: "{{ '' if invalid_health == 'empty' else 'pve-health' }}"
+        pve_health_telemetry_script_path: "{{ '' if invalid_health == 'script' else '/bin/sample' }}"
+        pve_health_telemetry_identity_map_path: "{{ '' if invalid_health == 'map' else '/etc/identity.map' }}"
+
+    - name: Verify the sample
+      ansible.builtin.include_tasks: "{{ _health_path }}/tasks/verify_sample.yml"
+      vars:
+        pve_health_telemetry_sample:
+          stdout: "{{ _sample_fields | reject('eq', invalid_health) | join(' ') }}"
+
+    - name: Fail if the invalid sample was accepted
+      ansible.builtin.fail:
+        msg: Invalid telemetry accepted
+  rescue:
+    - name: Require an assertion refusal
+      ansible.builtin.assert:
+        that: ansible_failed_result.assertion is defined

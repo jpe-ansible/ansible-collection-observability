@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEADMAN_URL={{ proxmox_monitoring_zfs_capacity_deadman_url | quote }}
+STATE_DIR="/var/lib/zfs-capacity-monitor"
+POOL_THRESHOLDS=({{ proxmox_monitoring_zfs_capacity_thresholds | join(' ') }})
+DATASET_THRESHOLDS=({{ proxmox_monitoring_zfs_dataset_capacity_thresholds | join(' ') }})
+HYSTERESIS_POINTS={{ proxmox_monitoring_zfs_capacity_hysteresis_points | int }}
+
+mkdir -p "$STATE_DIR"
+
+breach=0
+
+deadman() {
+  [ -n "$DEADMAN_URL" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null --data-binary "$2" "${DEADMAN_URL}$1?create=1"
+}
+
+notify() {
+  deadman "$3" "$1: $2"
+}
+
+check_capacity() {
+  local kind="$1" name="$2" cap="$3"
+  shift 3
+
+  local band=0 t
+  for t in "$@"; do
+    if [ "$cap" -ge "$t" ]; then band="$t"; fi
+  done
+
+  local state_file="$STATE_DIR/${kind,,}_${name//\//_}.band"
+  local last=0
+  if [ -f "$state_file" ]; then last="$(cat "$state_file")"; fi
+  if [ "$band" -lt "$last" ] && [ "$cap" -gt "$((last - HYSTERESIS_POINTS))" ]; then
+    band="$last"
+  fi
+
+  if [ "$band" -gt 0 ]; then breach=1; fi
+  if [ "$band" = "$last" ]; then return 0; fi
+
+  local sent=0
+  if [ "$band" -gt "$last" ]; then
+    notify "ZFS ${name} at ${cap}%" \
+      "${kind} '${name}' crossed ${band}% capacity (now ${cap}%) on $(hostname)." \
+      "/fail" && sent=1
+  else
+    notify "ZFS ${name} recovered" \
+      "${kind} '${name}' dropped to ${cap}% (below ${last}%) on $(hostname)." \
+      "" && sent=1
+  fi
+
+  if [ "$sent" = 1 ]; then
+    echo "$band" >"$state_file"
+  else
+    echo "zfs-capacity-monitor: ${kind} ${name} at ${cap}% — no transport" \
+      "accepted the alert, band ${last}->${band} not recorded, will retry" >&2
+  fi
+  return 0
+}
+
+if ! pool_list=$(zpool list -H -o name,capacity); then
+  echo "zfs-capacity-monitor: 'zpool list' failed" >&2
+  deadman "/fail" "zfs-capacity-monitor on $(hostname): zpool list failed, capacity is UNKNOWN" || true
+  exit 1
+fi
+
+while IFS=$'\t' read -r pool cap_raw; do
+  [ -n "$pool" ] || continue
+  check_capacity "Pool" "$pool" "${cap_raw%\%}" "${POOL_THRESHOLDS[@]}"
+done <<<"$pool_list"
+
+if ! ds_list=$(zfs list -Hp -t filesystem -o name,used,quota); then
+  echo "zfs-capacity-monitor: 'zfs list' failed" >&2
+  deadman "/fail" "zfs-capacity-monitor on $(hostname): zfs list failed, dataset capacity is UNKNOWN" || true
+  exit 1
+fi
+
+while IFS=$'\t' read -r ds used quota; do
+  [ -n "$ds" ] || continue
+  [ "$quota" -gt 0 ] || continue
+  check_capacity "Dataset" "$ds" "$((used * 100 / quota))" "${DATASET_THRESHOLDS[@]}"
+done <<<"$ds_list"
+
+if [ "$breach" = 0 ]; then
+  deadman "" "zfs-capacity-monitor on $(hostname): all pools and quota'd datasets within bands" || true
+fi

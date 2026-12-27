@@ -1,0 +1,59 @@
+---
+argument_specs:
+  main:
+    short_description: Emit structured hypervisor health and backup identity samples
+    options:
+      pve_health_telemetry_manage:
+        type: bool
+        default: true
+        description: Compatibility setting for callers that select the role.
+      pve_health_telemetry_tag:
+        type: str
+        description: Journal tag for samples.
+      pve_syslog_forwarder_health_tag:
+        type: str
+        description: Matching health route tag.
+      pve_health_telemetry_script_path:
+        type: path
+        description: Installed sampler.
+      pve_health_telemetry_interval:
+        type: str
+        description: Time between samples.
+      pve_health_telemetry_dstate_settle_seconds:
+        type: int
+        default: 5
+        description: Seconds between blocked task samples.
+      pve_health_telemetry_dstate_alert_threshold:
+        type: int
+        default: 2
+        description: Persistent blocked tasks for critical severity.
+      pve_health_telemetry_expected_clocksource:
+        type: str
+        description: Expected kernel clock source.
+      pve_health_telemetry_temp_critical_ambient_c:
+        type: int
+        default: 40
+        description: Critical ambient temperature in Celsius.
+      pve_health_telemetry_temp_critical_die_c:
+        type: int
+        default: 90
+        description: Critical die temperature in Celsius.
+      pve_health_telemetry_fan_count_expected:
+        type: int
+        default: 0
+        description: Expected reporting fans. Zero disables the count check.
+      pve_health_telemetry_backup_check:
+        type: bool
+        default: true
+        description: Check archive type changes and identity mismatches.
+      pve_health_telemetry_backup_dirs:
+        type: list
+        elements: path
+        description: Directories containing vzdump archives.
+      pve_health_telemetry_identity_map_path:
+        type: path
+        description: Guest ID and type map.
+      pve_health_telemetry_inventory:
+        type: dict
+        default: {}
+        description: Published guest records indexed by family and name.

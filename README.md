@@ -20,6 +20,11 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.phoenix_docker` | Arize Phoenix (LLM traces, evaluations, datasets, prompts) with its PostgreSQL, one Docker Compose stack |
 | `jacobpevans.observability.prometheus_pve_exporter` | prometheus-pve-exporter (Docker-in-LXC), co-located with prometheus_stack |
 | `jacobpevans.observability.prometheus_stack` | Prometheus + blackbox_exporter as a single Docker-in-LXC compose stack (one project,... |
+| `jacobpevans.observability.proxmox_monitoring` | Configure performance history, replication telemetry and ZFS capacity alerts |
+| `jacobpevans.observability.pve_health_telemetry` | Emit structured hypervisor health and backup identity samples |
+| `jacobpevans.observability.pve_node_exporter` | Install pinned node_exporter and zfs_exporter services and hardware collectors |
+| `jacobpevans.observability.pve_syslog_forwarder` | Forward host, health, firewall and task logs with separate rsyslog queues |
+| `jacobpevans.observability.pve_textfile_collectors` | Schedule ZFS, Corosync and HA textfile collectors |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |
 | `jacobpevans.observability.status_stack` | Status page (Gatus) and uptime monitors (Uptime Kuma), built from the service catalog |
 | `jacobpevans.observability.syslog_forwarder` | Forward host + service logs to the central syslog pipeline (HAProxy VIP -> Cribl Edge... |
@@ -27,6 +32,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.unifi_metrics` | Full UniFi controller telemetry into Splunk |
 | `jacobpevans.observability.unpoller` | Install unpoller (UniFi controller poller) as a pinned-version systemd service |
 | `jacobpevans.observability.wan_hop_discovery` | Dynamically discover the current first-N echo-reachable public WAN hops (the ISP path)... |
+| `jacobpevans.observability.zfs_fault_alert` | Alert on ZFS checksums, excessive I/O delay and missed events |
 | `jacobpevans.observability.clickhouse_docker` | Dedicated ClickHouse server with read-only users, conversation tables and a trace metrics collector |
 
 ## Install

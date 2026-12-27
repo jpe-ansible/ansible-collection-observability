@@ -1,0 +1,83 @@
+---
+- name: Assert ZFS status, latency, transaction group, fill, and quorum metrics
+  ansible.builtin.assert:
+    that:
+      - >-
+        'pve_zpool_scan_state{pool="tank"} 1'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+      - >-
+        'pve_zpool_scan_pct{pool="tank"} 5.00'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+      - >-
+        'pve_zpool_scan_errors{pool="mirror"} 2'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+      - >-
+        'pve_zpool_health{pool="mirror",state="DEGRADED"} 1'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+      - >-
+        'pve_zpool_scan_end_time_seconds{pool="mirror"} 1791194400'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+      - >-
+        'pve_zpool_read_ops{pool="mirror"} 30'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_iostat.prom')
+      - >-
+        'pve_zpool_wait_seconds{pool="mirror",op="write",kind="syncq"} 14.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_iostat.prom')
+      - >-
+        'pve_zfs_txg_sync_seconds{pool="mirror",quantile="0.99"} 4.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zfs_txg.prom')
+      - >-
+        'pve_zfs_txg_sync_seconds{pool="mirror",quantile="max"} 5.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zfs_txg.prom')
+      - >-
+        'pve_zpool_cap_percent{pool="mirror"} 50'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/pool_fill.prom')
+      - >-
+        'pve_corosync_votes{kind="expected"} 3'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_link_latency_max_microseconds{peer="2",link="1"} 4000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_zpool_read_ops{pool="tank"} 10'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_iostat.prom')
+      - >-
+        'pve_zpool_wait_seconds{pool="tank",op="read",kind="total"} 1.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_iostat.prom')
+      - >-
+        'pve_zpool_wait_seconds{pool="tank",op="write",kind="asyncq"} 8.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_iostat.prom')
+      - >-
+        'pve_zfs_txg_dirty_bytes{pool="tank"} 500'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zfs_txg.prom')
+      - >-
+        'pve_zfs_txg_sync_seconds{pool="tank",quantile="0.5"} 3.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zfs_txg.prom')
+      - >-
+        'pve_zfs_txg_sync_seconds{pool="tank",quantile="max"} 5.000000000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/zfs_txg.prom')
+      - >-
+        'pve_zpool_size_bytes{pool="tank"} 10000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/pool_fill.prom')
+      - >-
+        'pve_zpool_frag_percent{pool="tank"} 20'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/pool_fill.prom')
+      - >-
+        'pve_corosync_link_connected{peer="2",link="0"} 1'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_link_connected{peer="2",link="1"} 0'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_link_latency_avg_microseconds{peer="2",link="0"} 1000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_link_latency_max_microseconds{peer="2",link="0"} 2000'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_quorate 1'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+      - >-
+        'pve_corosync_votes{kind="quorum"} 2'
+        in lookup('ansible.builtin.file', render_tmp ~ '/output/corosync.prom')
+    quiet: true

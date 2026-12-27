@@ -1,0 +1,142 @@
+---
+- name: Validate the watched pool, dispatch paths and destination
+  ansible.builtin.import_tasks: validate.yml
+  tags:
+    - zfs_fault_alert
+
+- name: Wire the ZFS fault alert
+  when: zfs_fault_alert_enabled | bool
+  tags:
+    - zfs_fault_alert
+  block:
+    - name: Create the token directory
+      ansible.builtin.file:
+        path: /etc/zfs-fault-alert
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Write the ntfy publish token (root-only, never logged)
+      ansible.builtin.copy:
+        content: "{{ zfs_fault_alert_ntfy_token }}"
+        dest: /etc/zfs-fault-alert/ntfy-token
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      diff: false
+      when: zfs_fault_alert_ntfy_token | length > 0
+
+    - name: Remove the ntfy publish token when unset
+      ansible.builtin.file:
+        path: /etc/zfs-fault-alert/ntfy-token
+        state: absent
+      when: zfs_fault_alert_ntfy_token | length == 0
+
+    - name: Remove the legacy ticket token
+      ansible.builtin.file:
+        path: /etc/zfs-fault-alert/zammad-token
+        state: absent
+
+    - name: Deploy the shared alert script
+      ansible.builtin.template:
+        src: zfs-fault-alert.sh.j2
+        dest: /usr/local/bin/zfs-fault-alert.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Deploy the zed dispatch watcher under each subclass it handles
+      ansible.builtin.template:
+        src: zfs-fault-watch.sh.j2
+        dest: "/etc/zfs/zed.d/{{ item }}-zfs-fault-watch.sh"
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ zfs_fault_alert_zed_subclasses }}"
+      notify: Restart zed to pick up the new zed.d script
+
+    - name: Deploy the missed-events poller script
+      ansible.builtin.template:
+        src: zfs-missed-events-check.sh.j2
+        dest: /usr/local/bin/zfs-missed-events-check.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create the poller's state directory
+      ansible.builtin.file:
+        path: /var/lib/zfs-fault-alert
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Seed the missed-events cursor to now (never replay history on first deploy)
+      ansible.builtin.shell:
+        cmd: |
+          set -eo pipefail
+          cursor=$(journalctl -u zfs-zed -n0 --show-cursor | sed -n 's/^-- cursor: //p')
+          test -n "$cursor"
+          printf '%s\n' "$cursor" > /var/lib/zfs-fault-alert/missed-events.cursor
+        executable: /bin/bash
+        creates: /var/lib/zfs-fault-alert/missed-events.cursor
+      changed_when: true
+
+    - name: Deploy the missed-events poller unit + timer
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - zfs-missed-events-check.service
+        - zfs-missed-events-check.timer
+      notify: Reload systemd for zfs_fault_alert
+
+    - name: Flush handlers so units are current before enabling
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check ntfy health without publishing
+      ansible.builtin.command: /usr/local/bin/zfs-fault-alert.sh --self-check
+      register: zfs_fault_alert_self_check
+      changed_when: false
+      failed_when: zfs_fault_alert_self_check.rc != 0
+
+    - name: Report the self-check result
+      ansible.builtin.debug:
+        var: zfs_fault_alert_self_check.stdout
+
+- name: Disarm the ZFS fault alert on a host that has opted out
+  when: not (zfs_fault_alert_enabled | bool)
+  tags:
+    - zfs_fault_alert
+  block:
+    - name: Remove the zed dispatch watchers, scripts, units and token
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: >-
+        {{ zfs_fault_alert_zed_subclasses
+           | map('regex_replace', '^(.*)$', '/etc/zfs/zed.d/\1-zfs-fault-watch.sh')
+           | list
+           + ['/usr/local/bin/zfs-fault-alert.sh',
+              '/usr/local/bin/zfs-missed-events-check.sh',
+              '/etc/systemd/system/zfs-missed-events-check.service',
+              '/etc/systemd/system/zfs-missed-events-check.timer',
+              '/etc/zfs-fault-alert'] }}
+      notify:
+        - Restart zed to pick up the new zed.d script
+        - Reload systemd for zfs_fault_alert
+
+- name: Set the missed-events timer state to match zfs_fault_alert_enabled
+  ansible.builtin.systemd:
+    name: zfs-missed-events-check.timer
+    state: "{{ 'started' if (zfs_fault_alert_enabled | bool) else 'stopped' }}"
+    enabled: "{{ zfs_fault_alert_enabled | bool }}"
+  register: zfs_fault_alert_timer
+  failed_when: zfs_fault_alert_enabled | bool and zfs_fault_alert_timer is failed
+  tags:
+    - zfs_fault_alert

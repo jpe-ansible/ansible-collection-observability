@@ -1,0 +1,70 @@
+# {{ ansible_managed }}
+# Stop after the health action so the catch-all cannot duplicate a sample.
+if ($programname == "{{ pve_syslog_forwarder_health_tag }}") then {
+  action(type="omfwd"
+         target="{{ pve_syslog_forwarder_target_host }}"
+         port="{{ pve_syslog_forwarder_health_port }}"
+         protocol="{{ pve_syslog_forwarder_protocol }}"
+         queue.type="LinkedList"
+         queue.filename="cribl_fwd_health"
+         queue.maxDiskSpace="{{ pve_syslog_forwarder_queue_max_disk_space }}"
+         queue.saveOnShutdown="on"
+         action.resumeRetryCount="-1")
+  stop
+}
+
+*.* action(type="omfwd"
+           target="{{ pve_syslog_forwarder_target_host }}"
+           port="{{ pve_syslog_forwarder_target_port }}"
+           protocol="{{ pve_syslog_forwarder_protocol }}"
+           queue.type="LinkedList"
+           queue.filename="cribl_fwd"
+           queue.maxDiskSpace="{{ pve_syslog_forwarder_queue_max_disk_space }}"
+           queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1")
+
+# The drop-in also needs a state directory during standalone validation.
+module(load="imfile" statefile.directory="/var/spool/rsyslog")
+ruleset(name="pve_firewall_fwd") {
+  action(type="omfwd"
+         target="{{ pve_syslog_forwarder_target_host }}"
+         port="{{ pve_syslog_forwarder_target_port }}"
+         protocol="{{ pve_syslog_forwarder_protocol }}"
+         queue.type="LinkedList"
+         queue.filename="cribl_fwd_pvefw"
+         queue.maxDiskSpace="{{ pve_syslog_forwarder_queue_max_disk_space }}"
+         queue.saveOnShutdown="on"
+         action.resumeRetryCount="-1")
+}
+input(type="imfile"
+      file="{{ pve_syslog_forwarder_firewall_log }}"
+      tag="pve-firewall:"
+      severity="warning"
+      facility="local0"
+      ruleset="pve_firewall_fwd")
+
+# Forward only task files and preserve their filenames.
+template(name="pve_task_forward_format" type="string"
+         string="<%pri%>%timereported:::date-rfc3164% %hostname% pve-task: %$!metadata!filename% %msg%\n")
+ruleset(name="pve_task_fwd") {
+  action(type="omfwd"
+         target="{{ pve_syslog_forwarder_target_host }}"
+         port="{{ pve_syslog_forwarder_target_port }}"
+         protocol="{{ pve_syslog_forwarder_protocol }}"
+         template="pve_task_forward_format"
+         queue.type="LinkedList"
+         queue.filename="cribl_fwd_pve_task"
+         queue.maxDiskSpace="{{ pve_syslog_forwarder_queue_max_disk_space }}"
+         queue.saveOnShutdown="on"
+         action.resumeRetryCount="-1")
+}
+input(type="imfile"
+      file="/var/log/pve/tasks/*/UPID:*"
+      tag="pve-task:"
+      severity="info"
+      facility="local0"
+      addMetadata="on"
+      MaxSubmitAtOnce="{{ pve_syslog_forwarder_task_log_max_submit_at_once }}"
+      delay.message="{{ pve_syslog_forwarder_task_log_delay_message_microseconds }}"
+      freshStartTail="{{ pve_syslog_forwarder_task_log_fresh_start_tail }}"
+      ruleset="pve_task_fwd")

@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - pve_node_exporter - Install pinned host and ZFS exporters with packaged hardware collectors.

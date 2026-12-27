@@ -1,0 +1,10 @@
+---
+zfs_fault_alert_enabled: false
+zfs_fault_alert_zed_subclasses:
+  - checksum
+  - delay
+zfs_fault_alert_pool: ""
+zfs_fault_alert_delay_threshold_ms: 30000
+zfs_fault_alert_missed_events_check_interval: 2min
+zfs_fault_alert_ntfy_url: ""
+zfs_fault_alert_ntfy_token: ""

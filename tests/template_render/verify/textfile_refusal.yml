@@ -1,0 +1,18 @@
+---
+- name: Exercise collector validation
+  block:
+    - name: Check collector inputs
+      ansible.builtin.include_tasks: "{{ _collector_path }}/tasks/validate.yml"
+      vars:
+        pve_textfile_collectors_script_dir: "{{ invalid_collector.script | default('/bin') }}"
+        pve_textfile_collectors_textfile_dir: "{{ invalid_collector.output | default('/metrics') }}"
+        pve_textfile_collectors_timeout_seconds: "{{ invalid_collector.timeout | default(20) }}"
+        pve_textfile_collectors_zfs_dataset_include_regexes: "{{ invalid_collector.filters | default(['^pool$']) }}"
+
+    - name: Fail on unsafe collector inputs
+      ansible.builtin.fail:
+        msg: Invalid collector settings accepted
+  rescue:
+    - name: Require an assertion refusal
+      ansible.builtin.assert:
+        that: ansible_failed_result.assertion is defined

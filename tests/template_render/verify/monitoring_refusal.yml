@@ -1,0 +1,26 @@
+---
+- name: Exercise monitoring validation
+  block:
+    - name: Check enabled jobs and retention bounds
+      ansible.builtin.include_tasks: "{{ _monitoring_validation }}"
+      vars:
+        proxmox_monitoring_enable_healthchecks: true
+        proxmox_monitoring_enable_zfs_capacity: true
+        proxmox_monitoring_healthchecks_ping_url: "{{ invalid_monitor.ping | default('https://example.invalid/ping') }}"
+        proxmox_monitoring_zfs_capacity_deadman_url: >-
+          {{ invalid_monitor.capacity | default('https://example.invalid/capacity') }}
+        proxmox_monitoring_atop_loggenerations: "{{ invalid_monitor.generations | default(7) }}"
+        proxmox_monitoring_journald_system_max_use: "{{ invalid_monitor.journal | default('500M') }}"
+        proxmox_monitoring_zfs_capacity_hysteresis_points: "{{ invalid_monitor.clearance | default(2) }}"
+        proxmox_monitoring_zfs_capacity_thresholds: "{{ invalid_monitor.pools | default([50, 94]) }}"
+        proxmox_monitoring_zfs_dataset_capacity_thresholds: "{{ invalid_monitor.datasets | default([85, 95]) }}"
+
+    - name: Fail if an invalid job was accepted
+      ansible.builtin.fail:
+        msg: Invalid monitoring inputs accepted
+  rescue:
+    - name: Require a failed assertion on the destination or bounds
+      ansible.builtin.assert:
+        that: >-
+          ansible_failed_result.assertion is defined or
+          ansible_failed_result.results | default([]) | selectattr('assertion', 'defined') | list | length > 0

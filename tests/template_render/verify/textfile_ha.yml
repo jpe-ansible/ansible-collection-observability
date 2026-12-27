@@ -1,0 +1,75 @@
+---
+- name: Run the HA collector against each fixture case
+  ansible.builtin.command:
+    cmd: "{{ render_tmp }}/scripts/ha"
+  environment:
+    OUTPUT_DIR: "{{ render_tmp }}/output/{{ item.name }}"
+    TIMEOUT: "2"
+    HA_MANAGER: >-
+      {{ '/missing/ha-manager' if item.name == 'absent' else
+         render_tmp ~ '/bin/ha-manager' }}
+    HA_FIXTURE_CASE: "{{ item.name }}"
+  changed_when: false
+  loop:
+    - {name: healthy}
+    - {name: degraded}
+    - {name: failing}
+    - {name: absent}
+
+- name: Read fixture output
+  ansible.builtin.set_fact:
+    _ha_healthy: >-
+      {{ lookup('ansible.builtin.file', render_tmp ~ '/output/healthy/ha.prom') }}
+    _ha_degraded: >-
+      {{ lookup('ansible.builtin.file', render_tmp ~ '/output/degraded/ha.prom') }}
+    _ha_failing: >-
+      {{ lookup('ansible.builtin.file', render_tmp ~ '/output/failing/ha.prom') }}
+    _ha_absent: >-
+      {{ lookup('ansible.builtin.file', render_tmp ~ '/output/absent/ha.prom') }}
+
+- name: Assert healthy HA metrics
+  ansible.builtin.assert:
+    that:
+      - "'pve_textfile_success{script=\"ha\"} 1' in _ha_healthy"
+      - "'pve_textfile_duration_seconds{script=\"ha\"}' in _ha_healthy"
+      - "'pve_ha_quorum_ok 1' in _ha_healthy"
+      - >-
+        'pve_ha_master_active{node="samplea"} 1' in _ha_healthy
+      - "'pve_ha_fencing_armed 1' in _ha_healthy"
+      - >-
+        'pve_ha_lrm_state{node="sampleb",state="idle"} 1'
+        in _ha_healthy
+      - >-
+        'pve_ha_service_state{sid="ct:100001",node="samplec",state="started"} 1'
+        in _ha_healthy
+    quiet: true
+
+- name: Assert degraded HA metrics retain reported states
+  ansible.builtin.assert:
+    that:
+      - "'pve_ha_quorum_ok 0' in _ha_degraded"
+      - >-
+        'pve_ha_master_active{node="samplea"} 0' in _ha_degraded
+      - "'pve_ha_fencing_armed 0' in _ha_degraded"
+      - >-
+        'pve_ha_lrm_state{node="sampleb",state="old"} 1'
+        in _ha_degraded
+      - >-
+        'pve_ha_service_state{sid="ct:100001",node="samplec",state="error"} 1'
+        in _ha_degraded
+      - >-
+        'pve_ha_service_state{sid="vm:100002",node="samplea",state="fence"} 1'
+        in _ha_degraded
+    quiet: true
+
+- name: Assert failed and absent commands emit no HA samples
+  ansible.builtin.assert:
+    that:
+      - "'pve_textfile_success{script=\"ha\"} 0' in _ha_failing"
+      - "'pve_textfile_success{script=\"ha\"} 1' in _ha_absent"
+      - >-
+        (_ha_failing ~ _ha_absent)
+        | regex_findall('(?m)^pve_ha_(quorum_ok|master_active|fencing_armed|lrm_state|service_state)'
+                        ~ '(\\{[^}]*\\})? [01]$')
+        | length == 0
+    quiet: true

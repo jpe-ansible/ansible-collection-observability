@@ -1,0 +1,103 @@
+---
+argument_specs:
+  main:
+    short_description: Install pinned Prometheus host and ZFS exporters
+    options:
+      pve_node_exporter_version:
+        type: str
+        description: Release without a leading v.
+      pve_node_exporter_arch:
+        type: str
+        description: Release architecture, amd64 or arm64.
+      pve_node_exporter_download_url:
+        type: str
+        description: Archive URL, including the release filename.
+      pve_node_exporter_listen_address:
+        type: str
+        description: Bind address for the exporters.
+      pve_node_exporter_port:
+        type: int
+        default: 9100
+        description: Metrics port.
+      pve_node_exporter_user:
+        type: str
+        description: Service account without a login shell.
+      pve_node_exporter_install_dir:
+        type: path
+        description: Versioned installation directory.
+      pve_node_exporter_textfile_collector_enabled:
+        type: bool
+        default: true
+        description: Read custom textfile metrics.
+      pve_node_exporter_textfile_collector_dir:
+        type: path
+        description: Directory for custom metrics.
+      pve_node_exporter_extra_args:
+        type: list
+        elements: str
+        default: []
+        description: Additional command-line options.
+      pve_node_exporter_checksum:
+        type: str
+        description: Download checksum. An empty value omits it on host downloads.
+      pve_node_exporter_packaged_collectors_enabled:
+        type: bool
+        default: true
+        description: Install Debian hardware collectors and enable their timers.
+      pve_node_exporter_packaged_collectors_dir:
+        type: path
+        description: Packaged collector output directory.
+      pve_node_exporter_packaged_collectors_packages:
+        type: list
+        elements: str
+        description: Collector, SMART, NVMe and IPMI packages.
+      pve_node_exporter_packaged_collectors_timers:
+        type: list
+        elements: str
+        description: SMART, NVMe and IPMI sensor timers.
+      pve_node_exporter_zfs_exporter_enabled:
+        type: bool
+        default: true
+        description: Install and start zfs_exporter.
+      pve_node_exporter_zfs_exporter_version:
+        type: str
+        description: ZFS exporter release.
+      pve_node_exporter_zfs_exporter_download_url:
+        type: str
+        description: ZFS release archive URL.
+      pve_node_exporter_zfs_exporter_checksum:
+        type: str
+        description: Mandatory ZFS archive checksum.
+      pve_node_exporter_zfs_exporter_install_dir:
+        type: path
+        description: ZFS installation directory.
+      pve_node_exporter_zfs_exporter_port:
+        type: int
+        default: 9134
+        description: ZFS metrics port.
+      pve_node_exporter_zfs_exporter_filesystem_properties:
+        type: list
+        elements: str
+        description: Properties per filesystem.
+      pve_node_exporter_zfs_exporter_volume_properties:
+        type: list
+        elements: str
+        description: Properties per volume.
+      pve_node_exporter_zfs_exporter_snapshot_collector:
+        type: bool
+        default: false
+        description: Collect snapshot properties.
+      pve_node_exporter_zfs_exporter_snapshot_properties:
+        type: list
+        elements: str
+        description: Nonempty properties per snapshot when enabled.
+      pve_node_exporter_zfs_exporter_snapshot_excludes:
+        type: list
+        elements: str
+        default: []
+        description: Snapshot exclusions must each contain @.
+      pve_node_exporter_zfs_exporter_extra_args:
+        type: list
+        elements: str
+        default: []
+        description: Additional ZFS exporter flags.

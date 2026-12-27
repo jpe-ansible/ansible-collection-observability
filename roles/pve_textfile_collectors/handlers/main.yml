@@ -1,0 +1,5 @@
+---
+- name: Reload systemd for pve_textfile_collectors
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: ansible_facts.virtualization_type | default('') != 'docker'

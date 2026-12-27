@@ -1,0 +1,51 @@
+---
+- name: Verify host monitoring inputs
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/proxmox_monitoring/defaults/main.yml"
+  vars:
+    _monitoring_validation: "{{ observability_roles_dir }}/proxmox_monitoring/tasks/validate.yml"
+  tasks:
+    - name: Accept local statistics with both monitors disabled
+      ansible.builtin.include_tasks: "{{ _monitoring_validation }}"
+      vars:
+        proxmox_monitoring_enable_healthchecks: false
+        proxmox_monitoring_enable_zfs_capacity: false
+
+    - name: Verify retention limits and enabled monitors
+      ansible.builtin.assert:
+        that:
+          - proxmox_monitoring_atop_loggenerations == 7
+          - proxmox_monitoring_log_retention_days == 90
+          - proxmox_monitoring_journald_system_max_use == '500M'
+          - proxmox_monitoring_enable_healthchecks
+          - proxmox_monitoring_enable_zfs_capacity
+
+    - name: Accept configured endpoints
+      ansible.builtin.include_tasks: "{{ _monitoring_validation }}"
+      vars:
+        proxmox_monitoring_healthchecks_ping_url: https://example.invalid/uptime
+        proxmox_monitoring_zfs_capacity_deadman_url: https://example.invalid/capacity
+
+    - name: Refuse invalid monitoring jobs before any service changes
+      ansible.builtin.include_tasks: monitoring_refusal.yml
+      loop:
+        - {ping: ""}
+        - {ping: "invalid"}
+        - {ping: "https://example.invalid/bad path"}
+        - {capacity: ""}
+        - {capacity: "invalid"}
+        - {capacity: "https://bad host.invalid/capacity"}
+        - {generations: 0}
+        - {journal: ""}
+        - {clearance: -1}
+        - {pools: []}
+        - {datasets: [90, 85]}
+        - {pools: [0]}
+        - {datasets: [101]}
+      loop_control:
+        loop_var: invalid_monitor

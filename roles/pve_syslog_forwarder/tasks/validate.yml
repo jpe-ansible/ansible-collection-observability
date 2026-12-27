@@ -1,0 +1,12 @@
+---
+- name: Require a syslog receiver and a separate health route
+  ansible.builtin.assert:
+    that:
+      - pve_syslog_forwarder_target_host is string and pve_syslog_forwarder_target_host | trim | length > 0
+      - 0 < pve_syslog_forwarder_target_port | int <= 65535
+      - 0 < pve_syslog_forwarder_health_port | int <= 65535
+      - pve_syslog_forwarder_health_port | int != pve_syslog_forwarder_target_port | int
+      - pve_syslog_forwarder_health_tag | trim | length > 0
+      - pve_syslog_forwarder_queue_max_disk_space | trim | length > 0
+    fail_msg: Supply pve_syslog_forwarder_target_host, distinct valid ports, a health tag and a queue limit.
+    quiet: true

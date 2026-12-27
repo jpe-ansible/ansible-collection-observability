@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+{{ ansible_managed | comment }}
+set -uo pipefail
+
+CURSOR_FILE=/var/lib/zfs-fault-alert/missed-events.cursor
+
+cursor_arg=()
+if [[ -f "$CURSOR_FILE" ]]; then
+  cursor=$(<"$CURSOR_FILE")
+  [[ -n "$cursor" ]] && cursor_arg=("--after-cursor=$cursor")
+fi
+
+tmp_out=$(mktemp) || exit 1
+trap 'rm -f "$tmp_out"' EXIT
+journalctl -u zfs-zed "${cursor_arg[@]}" --show-cursor --no-pager > "$tmp_out" || exit 1
+
+hits=$(grep -c "Missed events" "$tmp_out" || true)
+
+new_cursor=$(sed -n 's/^-- cursor: //p' "$tmp_out")
+
+# Only advance the cursor after the notification succeeds.
+if [[ "${hits:-0}" -gt 0 ]]; then
+  if ! /usr/local/bin/zfs-fault-alert.sh "zed event-queue overflow (Missed events)" \
+      "count=${hits} since_last_check -- monitoring was blind for this window"; then
+    logger -t zfs-missed-events-check \
+      "alert failed; leaving cursor unadvanced so the next run retries ${hits} missed-event line(s)"
+    exit 1
+  fi
+fi
+
+[[ -n "$new_cursor" ]] || exit 1
+printf '%s\n' "$new_cursor" > "$CURSOR_FILE"

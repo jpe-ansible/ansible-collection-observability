@@ -1,0 +1,36 @@
+---
+- name: Verify pool-specific fault alert settings
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/zfs_fault_alert/defaults/main.yml"
+  vars:
+    _fault_validation: "{{ observability_roles_dir }}/zfs_fault_alert/tasks/validate.yml"
+  tasks:
+    - name: Allow disarming without a destination
+      ansible.builtin.include_tasks: "{{ _fault_validation }}"
+
+    - name: Validate a complete watcher
+      ansible.builtin.include_tasks: "{{ _fault_validation }}"
+      vars:
+        zfs_fault_alert_enabled: true
+        zfs_fault_alert_pool: tank
+        zfs_fault_alert_ntfy_url: https://example.invalid/topic
+
+    - name: Reject incomplete watchers before deployment
+      ansible.builtin.include_tasks: fault_refusal.yml
+      loop:
+        - {pool: ""}
+        - {url: ""}
+        - {url: "https://example.invalid/"}
+        - {url: "invalid"}
+        - {url: "https://example.invalid/bad topic"}
+        - {events: []}
+        - {events: ["../invalid"]}
+        - {delay: 0}
+        - {interval: ""}
+        - {token: "invalid value"}
+      loop_control:
+        loop_var: invalid_watcher

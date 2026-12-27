@@ -1,0 +1,34 @@
+---
+argument_specs:
+  main:
+    short_description: Alert on ZFS checksums, excessive I/O delay and missed events
+    options:
+      zfs_fault_alert_enabled:
+        type: bool
+        default: false
+        description: Install the watcher or disarm it when false.
+      zfs_fault_alert_zed_subclasses:
+        type: list
+        elements: str
+        description: Event subclasses handled by the watcher.
+      zfs_fault_alert_pool:
+        type: str
+        default: ""
+        description: Exact pool name required when enabled.
+      zfs_fault_alert_delay_threshold_ms:
+        type: int
+        default: 30000
+        description: Minimum delay that triggers a notification in milliseconds.
+      zfs_fault_alert_missed_events_check_interval:
+        type: str
+        description: Systemd interval for the journal poller.
+      zfs_fault_alert_ntfy_url:
+        type: str
+        default: ""
+        no_log: true
+        description: Topic URL required when enabled.
+      zfs_fault_alert_ntfy_token:
+        type: str
+        default: ""
+        no_log: true
+        description: Optional bearer token for the topic.

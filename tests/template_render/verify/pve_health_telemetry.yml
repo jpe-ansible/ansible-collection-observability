@@ -1,0 +1,57 @@
+---
+- name: Check health telemetry inputs and the journal readback
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/pve_syslog_forwarder/defaults/main.yml"
+    - "{{ observability_roles_dir }}/pve_health_telemetry/defaults/main.yml"
+  vars:
+    _health_path: "{{ observability_roles_dir }}/pve_health_telemetry"
+    _sample_fields:
+      - severity=info
+      - dstate_persist=0
+      - clocksource=tsc
+      - guest_drift=0
+      - backup_type_change=0
+      - zpool_cap_max=0
+      - zpool_cap_pool=unknown
+    ansible_managed: Test
+  tasks:
+    - name: Project the supplied inventory
+      ansible.builtin.include_tasks: "{{ _health_path }}/tasks/validate.yml"
+      vars:
+        pve_health_telemetry_inventory:
+          containers: {one: {vmid: 101}, missing: {}}
+          vms: {two: {vmid: 102}}
+          docker_vms: {three: {vmid: 103}}
+          splunk_vm: {four: {vmid: 104}}
+
+    - name: Verify only IDs and guest types enter the map
+      ansible.builtin.assert:
+        that:
+          - >-
+            lookup('ansible.builtin.template', _health_path ~ '/templates/guest-identity.map.j2').splitlines()
+            | reject('match', '^#') | list == ['101 lxc', '102 qemu', '103 qemu', '104 qemu']
+
+    - name: Project an absent inventory
+      ansible.builtin.include_tasks: "{{ _health_path }}/tasks/validate.yml"
+
+    - name: Check the empty projection
+      ansible.builtin.assert:
+        that:
+          - pve_health_telemetry_identity_containers == []
+          - pve_health_telemetry_identity_vms == []
+
+    - name: Accept a complete sample
+      ansible.builtin.include_tasks: "{{ _health_path }}/tasks/verify_sample.yml"
+      vars:
+        pve_health_telemetry_sample:
+          stdout: "{{ _sample_fields | join(' ') }}"
+
+    - name: Refuse mismatched routing, invalid paths and each missing journal field
+      ansible.builtin.include_tasks: health_refusal.yml
+      loop: "{{ ['tag', 'empty', 'script', 'map'] + _sample_fields }}"
+      loop_control:
+        loop_var: invalid_health

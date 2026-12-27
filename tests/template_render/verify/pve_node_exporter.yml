@@ -1,0 +1,214 @@
+---
+- name: Verify node exporter units and validate inputs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/pve_node_exporter/defaults/main.yml"
+    - "{{ observability_roles_dir }}/pve_node_exporter/vars/main.yml"
+  vars:
+    _exporter_path: "{{ observability_roles_dir }}/pve_node_exporter"
+    ansible_facts:
+      architecture: x86_64
+      default_ipv4:
+        address: fixture
+    ansible_managed: Test
+    pve_node_exporter_test_template_path: "{{ _exporter_path }}/templates/node_exporter.service.j2"
+    pve_node_exporter_test_zfs_template_path: "{{ _exporter_path }}/templates/zfs_exporter.service.j2"
+    pve_node_exporter_test_zfs_tasks_path: "{{ _exporter_path }}/tasks/zfs_exporter.yml"
+  tasks:
+    - name: Check the default host inputs
+      ansible.builtin.include_tasks: "{{ _exporter_path }}/tasks/validate.yml"
+
+    - name: Reject unsafe host inputs
+      ansible.builtin.include_tasks: pve_exporter_refusal.yml
+      loop:
+        - {arch: unsupported}
+        - {address: ""}
+        - {version: ""}
+        - {port: ""}
+        - {port: 65536}
+        - {checksum: ""}
+        - {properties: []}
+        - {excludes: ['^pool/']}
+      loop_control:
+        loop_var: invalid_exporter
+
+    - name: Check the host download and collector defaults
+      ansible.builtin.assert:
+        that:
+          - pve_node_exporter_packaged_collectors_enabled
+          - pve_node_exporter_zfs_exporter_enabled
+          - >-
+            pve_node_exporter_download_url == 'https://github.com/prometheus/node_exporter/releases/download/v'
+            ~ pve_node_exporter_version ~ '/node_exporter-' ~ pve_node_exporter_version ~ '.linux-amd64.tar.gz'
+          - pve_node_exporter_checksum == 'sha256:' ~ (pve_node_exporter_download_url | dirname) ~ '/sha256sums.txt'
+
+    - name: Render the unit with packaged collectors enabled
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_enabled_unit: >-
+          {{ lookup('ansible.builtin.template', pve_node_exporter_test_template_path) }}
+
+    - name: Render the unit with packaged collectors disabled
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_disabled_unit: >-
+          {{ lookup('ansible.builtin.template', pve_node_exporter_test_template_path) }}
+      vars:
+        pve_node_exporter_packaged_collectors_enabled: false
+
+    - name: Assert the unit includes both textfile collector directories when enabled
+      ansible.builtin.assert:
+        that:
+          - "'ProtectSystem=strict' in pve_node_exporter_test_enabled_unit"
+          - "'--web.listen-address=fixture:9100' in pve_node_exporter_test_enabled_unit"
+          - >-
+            '--collector.textfile.directory=/var/lib/node_exporter/textfile_collector'
+            in pve_node_exporter_test_enabled_unit
+          - "'--collector.textfile.directory=/var/lib/prometheus/node-exporter' in pve_node_exporter_test_enabled_unit"
+          - >-
+            (pve_node_exporter_test_enabled_unit
+            | regex_findall('--collector.textfile.directory=')) | length == 2
+        quiet: true
+
+    - name: Assert the unit includes only the original directory when disabled
+      ansible.builtin.assert:
+        that:
+          - >-
+            '--collector.textfile.directory=/var/lib/node_exporter/textfile_collector'
+            in pve_node_exporter_test_disabled_unit
+          - >-
+            '--collector.textfile.directory=/var/lib/prometheus/node-exporter'
+            not in pve_node_exporter_test_disabled_unit
+          - >-
+            (pve_node_exporter_test_disabled_unit
+            | regex_findall('--collector.textfile.directory=')) | length == 1
+        quiet: true
+
+    - name: Check all three default timers
+      ansible.builtin.assert:
+        that:
+          - >-
+            pve_node_exporter_packaged_collectors_timers
+            == [
+            'prometheus-node-exporter-smartmon.timer',
+            'prometheus-node-exporter-nvme.timer',
+            'prometheus-node-exporter-ipmitool-sensor.timer'
+            ]
+        quiet: true
+
+    - name: Render the zfs_exporter unit from the role defaults
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_zfs_unit: >-
+          {{ lookup('ansible.builtin.template', pve_node_exporter_test_zfs_template_path) }}
+
+    - name: Assert the zfs_exporter unit runs the pinned release on its own port
+      ansible.builtin.assert:
+        that:
+          - pve_node_exporter_zfs_exporter_version is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+          - >-
+            ('Description=Prometheus zfs_exporter (v' ~ pve_node_exporter_zfs_exporter_version ~ ')')
+            in pve_node_exporter_test_zfs_unit
+          - "'ExecStart=/usr/local/bin/zfs_exporter ' in pve_node_exporter_test_zfs_unit"
+          - "'User=node-exporter' in pve_node_exporter_test_zfs_unit"
+          - pve_node_exporter_zfs_exporter_port == 9134
+          - "'--web.listen-address=fixture:9134' in pve_node_exporter_test_zfs_unit"
+        quiet: true
+
+    - name: Assert the zfs_exporter unit exports datasets and pools but no snapshots
+      ansible.builtin.assert:
+        that:
+          - >-
+            ['available', 'compressratio', 'logicalused', 'quota', 'referenced', 'refquota', 'used', 'usedbysnapshots']
+            | difference(pve_node_exporter_zfs_exporter_filesystem_properties) | length == 0
+          - >-
+            ['compressratio', 'logicalused']
+            | difference(pve_node_exporter_zfs_exporter_volume_properties) | length == 0
+          - "'refquota' not in pve_node_exporter_zfs_exporter_volume_properties"
+          - >-
+            ('--properties.dataset-filesystem='
+            ~ (pve_node_exporter_zfs_exporter_filesystem_properties | join(',')))
+            in pve_node_exporter_test_zfs_unit
+          - >-
+            ('--properties.dataset-volume='
+            ~ (pve_node_exporter_zfs_exporter_volume_properties | join(',')))
+            in pve_node_exporter_test_zfs_unit
+          - "'--collector.pool' in pve_node_exporter_test_zfs_unit"
+          - "'--collector.dataset-filesystem' in pve_node_exporter_test_zfs_unit"
+          - "'--collector.dataset-volume' in pve_node_exporter_test_zfs_unit"
+          - "'--no-collector.dataset-snapshot' in pve_node_exporter_test_zfs_unit"
+          - "'--collector.dataset-snapshot' not in pve_node_exporter_test_zfs_unit"
+          - "'--properties.dataset-snapshot' not in pve_node_exporter_test_zfs_unit"
+        quiet: true
+
+    - name: Enable the snapshot collector for the next render
+      ansible.builtin.set_fact:
+        pve_node_exporter_zfs_exporter_snapshot_collector: true
+        pve_node_exporter_zfs_exporter_snapshot_properties:
+          - creation
+        pve_node_exporter_zfs_exporter_snapshot_excludes:
+          - '^pool(/[^@]*)?@copy$'
+
+    - name: Render the zfs_exporter unit with the snapshot collector enabled
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_zfs_snapshot_unit: >-
+          {{ lookup('ansible.builtin.template', pve_node_exporter_test_zfs_template_path) }}
+
+    - name: Assert the zfs_exporter unit exports snapshot creation when enabled
+      ansible.builtin.assert:
+        that:
+          - "'--collector.dataset-snapshot' in pve_node_exporter_test_zfs_snapshot_unit"
+          - "'--properties.dataset-snapshot=creation' in pve_node_exporter_test_zfs_snapshot_unit"
+          - "'--exclude=^pool(/[^@]*)?@copy$$' in pve_node_exporter_test_zfs_snapshot_unit"
+          - "'--no-collector.dataset-snapshot' not in pve_node_exporter_test_zfs_snapshot_unit"
+        quiet: true
+
+    # Runs the role's own validation task, so an argument the assert action
+    # does not accept fails here, not on a node.
+    - name: Run the snapshot collector validation with the enabled settings
+      ansible.builtin.include_tasks: >-
+        {{ _exporter_path }}/tasks/validate.yml
+
+    - name: Render the zfs_exporter download pin for amd64
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_zfs_url_amd64: "{{ pve_node_exporter_zfs_exporter_download_url }}"
+        pve_node_exporter_test_zfs_checksum: "{{ pve_node_exporter_zfs_exporter_checksum }}"
+      vars:
+        ansible_facts:
+          architecture: x86_64
+
+    - name: Render the zfs_exporter download pin for arm64
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_zfs_url_arm64: "{{ pve_node_exporter_zfs_exporter_download_url }}"
+      vars:
+        ansible_facts:
+          architecture: aarch64
+
+    - name: Select the zfs_exporter download task
+      ansible.builtin.set_fact:
+        pve_node_exporter_test_zfs_download: >-
+          {{ (lookup('ansible.builtin.file', pve_node_exporter_test_zfs_tasks_path)
+          | from_yaml | select('contains', 'ansible.builtin.get_url')
+          | first)['ansible.builtin.get_url'] }}
+
+    - name: Assert the pinned zfs_exporter tarball checksum is always verified
+      ansible.builtin.assert:
+        that:
+          - >-
+            pve_node_exporter_test_zfs_url_amd64
+            == ('https://github.com/pdf/zfs_exporter/releases/download/v'
+            ~ pve_node_exporter_zfs_exporter_version ~ '/zfs_exporter-'
+            ~ pve_node_exporter_zfs_exporter_version ~ '.linux-amd64.tar.gz')
+          - >-
+            pve_node_exporter_test_zfs_url_arm64
+            == ('https://github.com/pdf/zfs_exporter/releases/download/v'
+            ~ pve_node_exporter_zfs_exporter_version ~ '/zfs_exporter-'
+            ~ pve_node_exporter_zfs_exporter_version ~ '.linux-arm64.tar.gz')
+          - >-
+            pve_node_exporter_test_zfs_checksum
+            == 'sha256:' ~ (pve_node_exporter_test_zfs_url_amd64 | dirname) ~ '/sha256sums.txt'
+          - "'pve_node_exporter_zfs_exporter_download_url' in pve_node_exporter_test_zfs_download.url"
+          - "'pve_node_exporter_zfs_exporter_checksum' in pve_node_exporter_test_zfs_download.checksum"
+          - "'omit' not in pve_node_exporter_test_zfs_download.checksum"
+          - "'default' not in pve_node_exporter_test_zfs_download.checksum"
+        quiet: true

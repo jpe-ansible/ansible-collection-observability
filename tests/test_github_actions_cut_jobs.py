@@ -21,6 +21,25 @@ for (const part of event.__ghaParts) {
   rows.push(...one.__ghaRows);
 }
 console.log(JSON.stringify(rows));"""
+RUN_METRICS = """const [codes, polls] = JSON.parse(require('fs').readFileSync(0));
+const now = Date.now;
+const rows = [];
+for (const poll of polls) {
+  Date.now = () => poll.time;
+  const event = {_time: poll.time / 1000, github_payload: poll.payload};
+  new Function('__e', codes[0])(event);
+  for (const part of event.__ghaParts) {
+    const one = {_time: event._time, github_payload: part};
+    new Function('__e', codes[1])(one);
+    for (const metric of one.__ghaRows) {
+      const output = {_time: event._time, __ghaMetric: metric};
+      new Function('__e', codes[2])(output);
+      rows.push(output);
+    }
+  }
+}
+Date.now = now;
+console.log(JSON.stringify(rows));"""
 
 
 def render(name, **values):
@@ -119,3 +138,79 @@ def test_the_reason_has_its_own_schedule_and_goes_to_the_log_only():
     assert "annotations" not in jobs["github_actions_an_org"]["collector"]["conf"]["collectBody"]
     assert cut["schedule"]["cronSchedule"] != jobs["github_actions_an_org"]["schedule"]["cronSchedule"]
     assert [output["output"] for output in cut["input"]["connections"]] == ["splunk_hec_github_actions"]
+
+
+def test_repeated_completed_job_polls_keep_one_completion_sample():
+    lookback = 10800
+    functions = render("pipelines/github_actions_metrics/conf.yml.j2",
+                       cribl_stream_github_actions_lookback_seconds=lookback)["functions"]
+    codes = [f["conf"]["code"] for f in functions if f["id"] == "code"]
+    duration = next(f for f in functions if f.get("filter") ==
+                    "__e.metric === 'github_actions_job_duration_seconds'")
+    dimensions = duration["conf"]["dimensions"]
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    completed = now - timedelta(minutes=179)
+    started = completed - timedelta(seconds=615)
+    job = {
+        "databaseId": 61501, "name": "cancelled job", "startedAt": started.isoformat(),
+        "completedAt": completed.isoformat(), "status": "COMPLETED", "conclusion": "CANCELLED",
+    }
+    suite = {
+        "databaseId": 61502, "status": "COMPLETED", "conclusion": "CANCELLED",
+        "createdAt": started.isoformat(),
+        "workflowRun": {"databaseId": 61503, "runAttempt": 1, "updatedAt": completed.isoformat(),
+                        "workflow": {"name": "CI"}, "event": "pull_request"},
+        "checkRuns": {"nodes": [job]},
+    }
+    payload = {"data": {"repository": {
+        "name": "demo", "owner": {"login": "example"}, "pullRequests": {"nodes": []},
+        "defaultBranchRef": {"name": "main", "target": {"history": {"nodes": [
+            {"oid": "fixture", "checkSuites": {"nodes": [suite]}}
+        ]}}},
+    }}}
+    polls = [{"time": int((now - timedelta(minutes=10 * (17 - index))).timestamp() * 1000),
+              "payload": payload} for index in range(18)]
+    result = subprocess.run(["node", "-e", RUN_METRICS],
+                            input=json.dumps([codes, polls]), capture_output=True, text=True, check=True)
+    rows = [row for row in json.loads(result.stdout)
+            if row.get("metric") == "github_actions_job_duration_seconds"]
+    sample_keys = {
+        (tuple((name, row.get(name)) for name in dimensions), row["_time"], row["value"])
+        for row in rows
+    }
+    assert len(rows) == 18
+    assert len(sample_keys) == 1
+    assert dimensions == ["org", "repo", "workflow", "runner_class", "event", "conclusion", "job_id"]
+    assert rows[0]["value"] == 615
+    assert rows[0]["completed_at"] == completed.isoformat()
+    assert rows[0]["_time"] == pytest.approx(completed.timestamp())
+
+
+def test_completed_jobs_that_never_ran_get_no_duration_sample():
+    functions = render("pipelines/github_actions_metrics/conf.yml.j2")["functions"]
+    codes = [f["conf"]["code"] for f in functions if f["id"] == "code"]
+    completed = datetime.now(timezone.utc).replace(microsecond=0)
+    suite = {
+        "databaseId": 62, "status": "COMPLETED", "createdAt": completed.isoformat(),
+        "workflowRun": {"databaseId": 63, "updatedAt": completed.isoformat(),
+                        "workflow": {"name": "CI"}, "event": "pull_request"},
+        "checkRuns": {"nodes": [
+            {"databaseId": 61, "name": "skipped", "startedAt": None,
+             "completedAt": completed.isoformat(), "status": "COMPLETED", "conclusion": "SKIPPED"},
+            {"databaseId": 64, "name": "negative elapsed",
+             "startedAt": (completed + timedelta(seconds=1)).isoformat(),
+             "completedAt": completed.isoformat(), "status": "COMPLETED", "conclusion": "CANCELLED"},
+        ]},
+    }
+    payload = {"data": {"repository": {
+        "name": "demo", "owner": {"login": "example"}, "pullRequests": {"nodes": []},
+        "defaultBranchRef": {"name": "main", "target": {"history": {"nodes": [
+            {"oid": "fixture", "checkSuites": {"nodes": [suite]}}
+        ]}}},
+    }}}
+    poll = {"time": int(completed.timestamp() * 1000), "payload": payload}
+    result = subprocess.run(["node", "-e", RUN_METRICS],
+                            input=json.dumps([codes, [poll]]), capture_output=True, text=True, check=True)
+    rows = [row for row in json.loads(result.stdout)
+            if row.get("metric") == "github_actions_job_duration_seconds"]
+    assert rows == []

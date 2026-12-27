@@ -4,10 +4,10 @@
     that:
       - >-
         not proxmox_monitoring_enable_healthchecks or
-        proxmox_monitoring_healthchecks_ping_url is match('^https?://[^/\s]+/\S+$')
+        proxmox_monitoring_healthchecks_ping_url is match('^https?://[^/\\s]+/\\S+$')
       - >-
         not proxmox_monitoring_enable_zfs_capacity or
-        proxmox_monitoring_zfs_capacity_deadman_url is match('^https?://[^/\s?#]+/[^\s?#]+$')
+        proxmox_monitoring_zfs_capacity_deadman_url is match('^https?://[^/\\s?#]+/[^\\s?#]+$')
     quiet: true
     fail_msg: Supply a ping URL for each enabled monitoring job.
 

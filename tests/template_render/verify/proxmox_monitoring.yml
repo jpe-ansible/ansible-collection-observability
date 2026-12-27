@@ -10,17 +10,20 @@
   vars:
     _monitoring_validation: "{{ observability_roles_dir }}/proxmox_monitoring/tasks/validate.yml"
   tasks:
-    - name: Accept local statistics without optional destinations
+    - name: Accept local statistics with both monitors disabled
       ansible.builtin.include_tasks: "{{ _monitoring_validation }}"
+      vars:
+        proxmox_monitoring_enable_healthchecks: false
+        proxmox_monitoring_enable_zfs_capacity: false
 
-    - name: Verify retention limits and optional job defaults
+    - name: Verify retention limits and enabled monitors
       ansible.builtin.assert:
         that:
           - proxmox_monitoring_atop_loggenerations == 7
           - proxmox_monitoring_log_retention_days == 90
           - proxmox_monitoring_journald_system_max_use == '500M'
-          - not proxmox_monitoring_enable_healthchecks
-          - not proxmox_monitoring_enable_zfs_capacity
+          - proxmox_monitoring_enable_healthchecks
+          - proxmox_monitoring_enable_zfs_capacity
 
     - name: Accept configured endpoints
       ansible.builtin.include_tasks: "{{ _monitoring_validation }}"
@@ -33,8 +36,10 @@
       loop:
         - {ping: ""}
         - {ping: "invalid"}
+        - {ping: "https://example.invalid/bad path"}
         - {capacity: ""}
         - {capacity: "invalid"}
+        - {capacity: "https://bad host.invalid/capacity"}
         - {generations: 0}
         - {journal: ""}
         - {clearance: -1}

@@ -7,8 +7,8 @@ proxmox_monitoring_enable_sysstat: true
 proxmox_monitoring_enable_atop: true
 proxmox_monitoring_atop_loggenerations: 7
 proxmox_monitoring_journald_system_max_use: 500M
-proxmox_monitoring_enable_healthchecks: "{{ proxmox_monitoring_healthchecks_ping_url | length > 0 }}"
-proxmox_monitoring_enable_zfs_capacity: "{{ proxmox_monitoring_zfs_capacity_deadman_url | length > 0 }}"
+proxmox_monitoring_enable_healthchecks: true
+proxmox_monitoring_enable_zfs_capacity: true
 
 proxmox_monitoring_enable_pvesr_telemetry: true
 proxmox_monitoring_pvesr_telemetry_interval: 5

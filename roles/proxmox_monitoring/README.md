@@ -16,6 +16,7 @@ A pool can exhaust usable space before reaching 100 percent. The top default poo
 - hosts: all
   roles:
     - role: proxmox_monitoring
+      proxmox_monitoring_healthchecks_ping_url: "{{ uptime_endpoint }}"
       proxmox_monitoring_zfs_capacity_deadman_url: "{{ capacity_endpoint }}"
 ```
 
@@ -28,13 +29,13 @@ A pool can exhaust usable space before reaching 100 percent. The top default poo
 | `proxmox_monitoring_atop_loggenerations` | 7 | Number of atop log generations to retain. |
 | `proxmox_monitoring_journald_system_max_use` | 500M | Maximum persistent journal size. |
 | `proxmox_monitoring_log_retention_days` | 90 | Legacy input retained for callers. The removed crash job no longer uses it. |
-| `proxmox_monitoring_enable_healthchecks` | URL supplied | Enable the uptime ping. |
+| `proxmox_monitoring_enable_healthchecks` | `true` | Enable the uptime ping. Requires its URL. |
 | `proxmox_monitoring_healthchecks_ping_url` | "" | Caller-provided ping endpoint. |
 | `proxmox_monitoring_healthchecks_interval` | 1 | Minutes between pings. |
 | `proxmox_monitoring_enable_pvesr_telemetry` | true | Log replication status without sending alerts. |
 | `proxmox_monitoring_pvesr_telemetry_interval` | 5 | Minutes between replication samples. |
 | `proxmox_monitoring_pvesr_telemetry_minute` | from interval | Optional cron minute expression for replication. |
-| `proxmox_monitoring_enable_zfs_capacity` | URL supplied | Enable capacity monitoring. |
+| `proxmox_monitoring_enable_zfs_capacity` | `true` | Enable capacity monitoring. Requires its URL. |
 | `proxmox_monitoring_zfs_capacity_deadman_url` | "" | Caller-provided capacity heartbeat endpoint. |
 | `proxmox_monitoring_zfs_capacity_interval` | 15 | Minutes between capacity samples. |
 | `proxmox_monitoring_zfs_capacity_minute` | from interval | Optional cron minute expression for capacity. |

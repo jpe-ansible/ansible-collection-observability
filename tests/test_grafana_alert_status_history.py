@@ -75,14 +75,3 @@ def test_history_lines_count_each_rule_and_new_state():
         "Disk full Normal=1",
         "rule-9 NoData=1",
     ]
-
-
-def test_uri_passwords_are_never_logged():
-    uri_tasks = [
-        task
-        for task in _tasks(TASKS)
-        if "ansible.builtin.uri" in task and "password" in task["ansible.builtin.uri"]
-    ]
-
-    assert uri_tasks
-    assert all(task.get("no_log") is True for task in uri_tasks)

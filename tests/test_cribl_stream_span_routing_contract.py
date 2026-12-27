@@ -18,6 +18,20 @@ def _section(text: str, start: str, end: str) -> str:
 
 
 class CriblSpanRoutingContract(unittest.TestCase):
+    def test_both_trace_inputs_connect_all_four_destinations(self):
+        for path in ("inputs.yml.j2", "inputs/open_telemetry.yml.j2"):
+            with self.subTest(path=path):
+                inputs = (ROLE / "templates" / path).read_text()
+                for output, pipeline in (
+                    ("langfuse_otlp", "otel_traces"),
+                    ("phoenix_otlp", "otel_traces_phoenix"),
+                    ("arize_otlp", "otel_traces_arize"),
+                    ("splunk_hec", "otel_traces_to_splunk"),
+                ):
+                    self.assertIn(
+                        f"- output: {output}\n        pipeline: {pipeline}", inputs
+                    )
+
     def test_s2s_spans_fan_out_to_trace_backends_and_drop_from_splunk(self):
         inputs = (ROLE / "templates" / "inputs.yml.j2").read_text()
         s2s_connections = _section(

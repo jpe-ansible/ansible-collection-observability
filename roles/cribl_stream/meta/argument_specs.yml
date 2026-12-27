@@ -30,15 +30,17 @@ argument_specs:
       cribl_stream_github_events_queue_url:
         type: str
         description: URL of the existing standard SQS queue, including the region.
-      cribl_stream_github_events_role_arn:
+      cribl_stream_github_events_openbao_role_id:
         type: str
-        description: Consumer role ARN that the worker assumes to read the queue.
+        no_log: true
+        description: AppRole ID for the GitHub event consumer.
+      cribl_stream_github_events_openbao_secret_id:
+        type: str
+        no_log: true
+        description: AppRole SecretID for the GitHub event consumer.
       cribl_stream_github_events_dispatch_repository:
         type: str
         description: Fixed owner/repository containing the sweep workflow.
-      cribl_stream_github_events_dispatch_secret:
-        type: str
-        description: Cribl text secret ID for the workflow dispatch bearer token.
       cribl_stream_github_events_dlq_metric:
         type: str
         description: VictoriaMetrics selector for the dead-letter queue visible message count, used by grafana_stack.

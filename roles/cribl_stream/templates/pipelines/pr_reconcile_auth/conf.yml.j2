@@ -1,0 +1,12 @@
+---
+output: default
+functions:
+  - id: lookup
+    filter: "true"
+    conf:
+      file: github-events-dispatch.csv
+      matchMode: regex
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields: [{eventField: owner}]
+      outFields: [{lookupField: authorization, eventField: __headers.Authorization}]

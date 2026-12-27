@@ -1,16 +1,48 @@
 ---
-- name: Restart cribl stream
-  ansible.builtin.systemd:
-    name: "{{ cribl_stream_service_name }}"
-    state: restarted
-    daemon_reload: true
-  when: not ansible_check_mode or cribl_stream_unit_file.stat.exists
-  tags: [always]
-
 - name: Restart Cribl OpenBao Agent
   ansible.builtin.systemd:
     name: "{{ cribl_stream_github_actions_agent_service }}"
     state: restarted
     daemon_reload: true
   when: not ansible_check_mode or cribl_stream_github_actions_agent_unit_file.stat.exists
+  tags: [always]
+
+- name: Wait for the GitHub event files before Stream loads the source and lookup
+  ansible.builtin.wait_for:
+    path: "{{ cribl_stream_install_dir }}/{{ item }}"
+    timeout: 30
+  loop:
+    - .aws/github-events.json
+    - data/lookups/github-events-dispatch.csv
+  when: cribl_stream_github_events_enabled | bool and not ansible_check_mode
+  listen: Restart Cribl OpenBao Agent
+
+- name: Remove the GitHub events profile entry when the renderer stops
+  ansible.builtin.lineinfile:
+    path: "{{ cribl_stream_install_dir }}/.aws/config"
+    search_string: 'credential_process = /usr/bin/cat "{{ cribl_stream_install_dir }}/.aws/github-events.json"'
+    state: absent
+  no_log: true
+  when: not cribl_stream_github_events_enabled | bool
+  listen: Restart Cribl OpenBao Agent
+
+- name: Remove the GitHub event files when the renderer stops
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ cribl_stream_github_actions_approle_dir }}/events.hcl"
+    - "{{ cribl_stream_github_actions_approle_dir }}/events_role_id"
+    - "{{ cribl_stream_github_actions_approle_dir }}/events_secret_id"
+    - "{{ cribl_stream_install_dir }}/.aws/github-events.json"
+    - "{{ cribl_stream_install_dir }}/data/lookups/github-events-dispatch.csv"
+  when: not cribl_stream_github_events_enabled | bool
+  listen: Restart Cribl OpenBao Agent
+
+- name: Restart cribl stream
+  ansible.builtin.systemd:
+    name: "{{ cribl_stream_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode or cribl_stream_unit_file.stat.exists
   tags: [always]

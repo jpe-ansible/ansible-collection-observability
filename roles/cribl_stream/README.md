@@ -21,9 +21,9 @@ Use Debian with Edge connectivity, sufficient CPU and memory, and a 100GB queue 
 Set `cribl_stream_github_events_enabled: true` for Grafana and the consumer. Each worker process groups
 events for itself; the receiving workflow runs one job per repository at a time.
 
-Supply `cribl_stream_github_events_queue_url`, `cribl_stream_github_events_role_arn`,
-`cribl_stream_github_events_dispatch_repository` (owner/repository) and
-`cribl_stream_github_events_dispatch_secret` (Cribl text secret ID).
+Keep `cribl_stream_github_actions_enabled` on. Supply `cribl_stream_github_events_queue_url` and
+`cribl_stream_github_events_dispatch_repository` (owner/repository). The agent uses
+`OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_ROLE_ID` and `OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_SECRET_ID`.
 Set `cribl_stream_github_events_dlq_metric` to the VictoriaMetrics selector for
 the dead-letter queue's `ApproximateNumberOfMessagesVisible`.
 

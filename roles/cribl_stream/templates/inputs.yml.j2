@@ -12,8 +12,7 @@ inputs:
     queueType: standard
     createQueue: false
     awsAuthenticationMethod: auto
-    enableAssumeRole: true
-    assumeRoleArn: {{ cribl_stream_github_events_role_arn | to_json }}
+    enableAssumeRole: false
     numReceivers: 1
     pollTimeout: 20
     maxMessages: 10

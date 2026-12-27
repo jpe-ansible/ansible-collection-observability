@@ -10,15 +10,35 @@
       - "'sqs:github_events' not in _cribl_stream_inputs_per_index"
       - "'pr_reconcile' not in _cribl_stream_outputs_pi"
       - "'pr_reconcile' not in _cribl_stream_defaults.cribl_stream_pipelines"
+      - "'pr_reconcile_auth' not in _cribl_stream_defaults.cribl_stream_pipelines"
       - "'PR reconcile delivery overdue' not in lookup('template', _rules)"
+
+- name: Only the enabled proxy supervises the separate GitHub events login
+  vars:
+    cribl_stream_github_events_enabled: "{{ item }}"
+    cribl_stream_github_actions_openbao_addr: fixture-bao
+    cribl_stream_github_actions_approle_dir: /fixture/approle
+    cribl_stream_github_actions_agent_proxy_address: fixture-proxy
+    cribl_stream_github_actions_openbao_bin: /fixture/bao
+    _proxy: "{{ lookup('template', _template_dir ~ '/collectors/github_actions/openbao-agent.hcl.j2') }}"
+  ansible.builtin.assert:
+    that:
+      - "'api_proxy {' in _proxy and '/fixture/approle/role_id' in _proxy"
+      - "('/fixture/approle/events.hcl' in _proxy) == item"
+      - "('exec {' in _proxy) == item"
+  loop: [false, true]
 
 - name: GitHub events audit every delivery and dispatch one request per repository window
   vars:
     cribl_stream_github_events_enabled: true
     cribl_stream_github_events_queue_url: fixture-queue
-    cribl_stream_github_events_role_arn: fixture-role
     cribl_stream_github_events_dispatch_repository: example/receiver
-    cribl_stream_github_events_dispatch_secret: fixture-reference
+    cribl_stream_github_actions_openbao_addr: fixture-bao
+    cribl_stream_github_actions_approle_dir: /fixture/approle
+    cribl_stream_install_dir: /fixture/stream
+    cribl_stream_user: fixture-user
+    cribl_stream_group: fixture-group
+    _agent: "{{ lookup('template', _template_dir ~ '/collectors/github_actions/github-events.hcl.j2') }}"
     cribl_stream_github_events_dlq_metric: fixture_visible_messages
     cribl_stream_github_actions_api_base_url: fixture-api
     cribl_stream_github_actions_lookback_seconds: 1500
@@ -31,11 +51,18 @@
     _audit: "{{ (lookup('template', _pipelines ~ '/github_actions/conf.yml.j2') | from_yaml).functions[0] }}"
     _metrics: "{{ (lookup('template', _pipelines ~ '/github_actions_metrics/conf.yml.j2') | from_yaml).functions[2] }}"
     _dispatch: "{{ (lookup('template', _pipelines ~ '/pr_reconcile/conf.yml.j2') | from_yaml).functions }}"
+    _auth: "{{ (lookup('template', _pipelines ~ '/' ~ _webhook.pipeline ~ '/conf.yml.j2') | from_yaml).functions[0] }}"
     _alert: "{{ (lookup('template', _rules) | from_yaml).groups[0].rules[0] }}"
   ansible.builtin.assert:
     that:
       - _source.queueName | from_json == 'fixture-queue' and not _source.createQueue
-      - _source.enableAssumeRole and _source.assumeRoleArn == 'fixture-role'
+      - _source.awsAuthenticationMethod == 'auto' and not _source.enableAssumeRole and 'assumeRoleArn' not in _source
+      - "'/fixture/approle/events_secret_id' in _agent and 'remove_secret_id_file_after_reading = false' in _agent"
+      - "'aws/sts/github-events-consumer' in _agent and '/fixture/stream/.aws/github-events.json' in _agent"
+      - "'.Data.session_token' in _agent and 'Expiration' in _agent and '.LeaseDuration' in _agent"
+      - "'github-admin/token/workflow-dispatch' in _agent and '.Data.token' in _agent"
+      - _agent.count('perms = "0400"') == 2 and _agent.count('user = "fixture-user"') == 2
+      - _agent.count('backup = false') == 2 and _agent.count('error_on_missing_key = true') == 2
       - not _source.sendToRoutes and _source.connections | map(attribute='output') | difference(_outputs) == []
       - >-
         _source.connections | map(attribute='pipeline') | list ==
@@ -46,7 +73,11 @@
       - _dispatch[-1].id == 'aggregation' and _dispatch[-1].conf.timeWindow == '10s'
       - _dispatch[-1].conf.groupByFields == ['owner', 'repository'] and not _dispatch[-1].conf.flushOnInputClose
       - _webhook.url == 'fixture-api/repos/example/receiver/actions/workflows/pr-reconcile-sweep.yml/dispatches'
-      - _webhook.method == 'POST' and _webhook.maxPayloadEvents == 1 and _webhook.textSecret == 'fixture-reference'
+      - _webhook.method == 'POST' and _webhook.maxPayloadEvents == 1 and _webhook.authType == 'none'
+      - "'textSecret' not in _webhook and _webhook.pipeline in _cribl_stream_defaults.cribl_stream_pipelines"
+      - _auth.id == 'lookup' and _auth.conf.reloadPeriodSec == 60 and not _auth.conf.addToEvent
+      - "('/fixture/stream/data/lookups/' ~ _auth.conf.file) in _agent"
+      - _auth.conf.outFields[0].eventField == '__headers.Authorization' and 'Bearer ' in _agent
       - >-
         "target_repository: owner + '/' + repository" in _webhook.customSourceExpression
       - _webhook.onBackpressure == 'queue' and _webhook.pqMode == 'always' and _webhook.pqOnBackpressure == 'block'

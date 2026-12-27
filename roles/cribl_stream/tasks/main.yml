@@ -67,9 +67,10 @@
       - cribl_stream_hec_namespace | default('') | length > 0
       - cribl_stream_splunk_hec_token | default('') | length > 0
       - cribl_stream_github_events_queue_url is match('^https://')
-      - cribl_stream_github_events_role_arn | trim | length > 0
+      - cribl_stream_github_actions_enabled | bool
+      - cribl_stream_github_events_openbao_role_id | trim | length > 0
+      - cribl_stream_github_events_openbao_secret_id | trim | length > 0
       - cribl_stream_github_events_dispatch_repository is match('^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$')
-      - cribl_stream_github_events_dispatch_secret | trim | length > 0
       - cribl_stream_github_actions_api_base_url is match('^https://')
     quiet: true
   when: cribl_stream_entry_context.active | bool and cribl_stream_github_events_enabled | bool

@@ -5,8 +5,8 @@
     url: >-
       {{ cribl_stream_github_actions_api_base_url }}/repos/{{ cribl_stream_github_events_dispatch_repository }}/actions/workflows/pr-reconcile-sweep.yml/dispatches
     method: POST
-    authType: textSecret
-    textSecret: {{ cribl_stream_github_events_dispatch_secret | to_json }}
+    authType: none
+    pipeline: pr_reconcile_auth
     extraHttpHeaders:
       - {name: User-Agent, value: Cribl-Stream}
     format: custom

@@ -9,6 +9,11 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["arizephoenix/phoenix", "quay.io/prometheuscommunity/postgres-exporter"],
       "versioning": "regex:^(?<compatibility>version-|v)(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Keep ClickHouse on the 25 release line; its role accepts no upgrade hop at or past 26.",
+      "matchPackageNames": ["clickhouse/clickhouse-server"],
+      "allowedVersions": "<26"
     }
   ]
 }

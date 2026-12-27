@@ -152,6 +152,11 @@ argument_specs:
           router-budget: Incidents
           openbao: Homelab Infrastructure
           ai-jobs: AI/LLM Serving
+          storage: Homelab Infrastructure
+          cicd: Homelab Infrastructure
+          workstation: Homelab Infrastructure
+          automation: Homelab Infrastructure
+          security: Incidents
       ntfy_docker_zammad_api_url:
         description: >-
           Zammad API base URL that the subscriber talks to, derived from the

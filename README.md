@@ -20,6 +20,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.phoenix_docker` | Arize Phoenix (LLM traces, evaluations, datasets, prompts) with its PostgreSQL, one Docker Compose stack |
 | `jacobpevans.observability.prometheus_pve_exporter` | prometheus-pve-exporter (Docker-in-LXC), co-located with prometheus_stack |
 | `jacobpevans.observability.prometheus_stack` | Prometheus + blackbox_exporter as a single Docker-in-LXC compose stack (one project,... |
+| `jacobpevans.observability.proxmox_monitoring` | Configure performance history, replication telemetry and ZFS capacity alerts |
 | `jacobpevans.observability.pve_health_telemetry` | Emit structured hypervisor health and backup identity samples |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |
 | `jacobpevans.observability.status_stack` | Status page (Gatus) and uptime monitors (Uptime Kuma), built from the service catalog |

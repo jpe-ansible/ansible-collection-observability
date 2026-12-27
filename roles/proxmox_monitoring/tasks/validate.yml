@@ -1,0 +1,33 @@
+---
+- name: Require destinations for enabled monitoring jobs
+  ansible.builtin.assert:
+    that:
+      - >-
+        not proxmox_monitoring_enable_healthchecks or
+        proxmox_monitoring_healthchecks_ping_url is match('^https?://[^/\s]+/\S+$')
+      - >-
+        not proxmox_monitoring_enable_zfs_capacity or
+        proxmox_monitoring_zfs_capacity_deadman_url is match('^https?://[^/\s?#]+/[^\s?#]+$')
+    quiet: true
+    fail_msg: Supply a ping URL for each enabled monitoring job.
+
+- name: Require bounded history and nonnegative recovery clearance
+  ansible.builtin.assert:
+    that:
+      - not proxmox_monitoring_enable_atop or proxmox_monitoring_atop_loggenerations | int > 0
+      - proxmox_monitoring_journald_system_max_use is match('^[1-9][0-9]*[KMGTPE]?$')
+      - not proxmox_monitoring_enable_zfs_capacity or proxmox_monitoring_zfs_capacity_hysteresis_points | int >= 0
+    quiet: true
+
+- name: Require ordered capacity thresholds for pools and datasets
+  ansible.builtin.assert:
+    that:
+      - item | length > 0
+      - item | sort == item
+      - item | min > 0
+      - item | max <= 100
+    quiet: true
+  when: proxmox_monitoring_enable_zfs_capacity
+  loop:
+    - "{{ proxmox_monitoring_zfs_capacity_thresholds }}"
+    - "{{ proxmox_monitoring_zfs_dataset_capacity_thresholds }}"

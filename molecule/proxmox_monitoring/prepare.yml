@@ -1,0 +1,8 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Provide Python and root crontab support
+      ansible.builtin.raw: apt-get update && apt-get install -y --no-install-recommends python3 cron
+      changed_when: true

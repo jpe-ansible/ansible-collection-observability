@@ -149,6 +149,18 @@
       loop_control:
         loop_var: collector_namespace
 
+    - name: Verify GitHub event delivery
+      ansible.builtin.include_tasks: cribl_stream/assertions_github_events.yml
+      vars:
+        cribl_stream_victoriametrics_otlp_endpoint: >-
+          {{ _cribl_stream_defaults.cribl_stream_victoriametrics_otlp_endpoint }}
+        cribl_stream_hec_namespace: "11111111-2222-4333-8444-555555555555"
+        cribl_stream_per_index_indexes: "{{ _cribl_stream_defaults.cribl_stream_per_index_indexes }}"
+        grafana_stack_alert_folder: Alerting
+        grafana_stack_alert_eval_interval: 1m
+        grafana_stack_github_actions_open_pr_count_threshold: 40
+        _rules: "{{ observability_roles_dir }}/grafana_stack/templates/alerting/rules-github-actions.yml.j2"
+
     - name: Verify the optional raw trace archive
       ansible.builtin.include_tasks: cribl_stream/assertions_trace_archive.yml
       vars:

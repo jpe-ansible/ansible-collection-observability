@@ -5,6 +5,15 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
+{% if cribl_stream_github_events_enabled | default(false) | string | lower == 'true' %}
+  - id: eval
+    filter: "__inputId === 'sqs:github_events'"
+    final: true
+    conf:
+      add:
+        - {name: index, value: "'github_actions'"}
+        - {name: sourcetype, value: "'github:actions:event'"}
+{% endif %}
   - id: serde
     filter: "true"
     disabled: false

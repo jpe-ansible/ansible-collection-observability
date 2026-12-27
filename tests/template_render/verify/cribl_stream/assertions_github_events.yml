@@ -1,0 +1,55 @@
+---
+- name: GitHub events default to off without queue or dispatch settings
+  vars:
+    cribl_stream_github_events_enabled: "{{ _cribl_stream_defaults.cribl_stream_github_events_enabled }}"
+  ansible.builtin.assert:
+    that:
+      - not cribl_stream_github_events_enabled
+      - lookup('template', _template_dir ~ '/inputs.yml.j2') == _cribl_stream_inputs_per_index
+      - lookup('template', _template_dir ~ '/outputs.yml.j2') == _cribl_stream_outputs_pi
+      - "'sqs:github_events' not in _cribl_stream_inputs_per_index"
+      - "'pr_reconcile' not in _cribl_stream_outputs_pi"
+      - "'pr_reconcile' not in _cribl_stream_defaults.cribl_stream_pipelines"
+      - "'PR reconcile delivery overdue' not in lookup('template', _rules)"
+
+- name: GitHub events audit every delivery and dispatch one request per repository window
+  vars:
+    cribl_stream_github_events_enabled: true
+    cribl_stream_github_events_queue_url: fixture-queue
+    cribl_stream_github_events_role_arn: fixture-role
+    cribl_stream_github_events_dispatch_repository: example/receiver
+    cribl_stream_github_events_dispatch_secret: fixture-reference
+    cribl_stream_github_events_dlq_metric: fixture_visible_messages
+    cribl_stream_github_actions_api_base_url: fixture-api
+    cribl_stream_github_actions_lookback_seconds: 1500
+    cribl_stream_github_actions_cut_lookback_seconds: 7200
+    cribl_stream_github_actions_runners_org: example
+    _source: "{{ (lookup('template', _template_dir ~ '/inputs.yml.j2') | from_yaml).inputs['sqs:github_events'] }}"
+    _outputs: "{{ (lookup('template', _template_dir ~ '/outputs.yml.j2') | from_yaml).outputs }}"
+    _webhook: "{{ _outputs.pr_reconcile }}"
+    _pipelines: "{{ _template_dir }}/pipelines"
+    _audit: "{{ (lookup('template', _pipelines ~ '/github_actions/conf.yml.j2') | from_yaml).functions[0] }}"
+    _metrics: "{{ (lookup('template', _pipelines ~ '/github_actions_metrics/conf.yml.j2') | from_yaml).functions[2] }}"
+    _dispatch: "{{ (lookup('template', _pipelines ~ '/pr_reconcile/conf.yml.j2') | from_yaml).functions }}"
+    _alert: "{{ (lookup('template', _rules) | from_yaml).groups[0].rules[0] }}"
+  ansible.builtin.assert:
+    that:
+      - _source.queueName | from_json == 'fixture-queue' and not _source.createQueue
+      - _source.enableAssumeRole and _source.assumeRoleArn == 'fixture-role'
+      - not _source.sendToRoutes and _source.connections | map(attribute='output') | difference(_outputs) == []
+      - >-
+        _source.connections | map(attribute='pipeline') | list ==
+        ['github_actions', 'github_actions_metrics', 'pr_reconcile']
+      - _audit.final and 'github:actions:event' in _audit.conf.add[1].value
+      - _metrics.final and 'github_actions_events_total' in _metrics.conf.fields[0].outFieldExpr
+      - "'pr_reconcile' in _cribl_stream_defaults.cribl_stream_pipelines"
+      - _dispatch[-1].id == 'aggregation' and _dispatch[-1].conf.timeWindow == '10s'
+      - _dispatch[-1].conf.groupByFields == ['owner', 'repository'] and not _dispatch[-1].conf.flushOnInputClose
+      - _webhook.url == 'fixture-api/repos/example/receiver/actions/workflows/pr-reconcile-sweep.yml/dispatches'
+      - _webhook.method == 'POST' and _webhook.maxPayloadEvents == 1 and _webhook.textSecret == 'fixture-reference'
+      - >-
+        "target_repository: owner + '/' + repository" in _webhook.customSourceExpression
+      - _webhook.onBackpressure == 'queue' and _webhook.pqMode == 'always' and _webhook.pqOnBackpressure == 'block'
+      - 429 in _webhook.responseRetrySettings | map(attribute='httpStatus')
+      - _alert.title == 'PR reconcile delivery overdue'
+      - "'fixture_visible_messages' in _alert.data[0].model.expr and 'offset 30m' in _alert.data[0].model.expr"

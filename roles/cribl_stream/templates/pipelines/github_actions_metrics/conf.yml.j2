@@ -13,6 +13,25 @@ functions:
       type: json
       srcField: _raw
       dstField: github_payload
+{% if cribl_stream_github_events_enabled | default(false) | string | lower == 'true' %}
+  - id: eval
+    filter: "__inputId === 'sqs:github_events'"
+    conf:
+      add:
+        - {name: org, value: github_payload.owner}
+        - {name: repo, value: github_payload.repository}
+        - {name: event, value: github_payload.event}
+        - {name: value, value: "1"}
+  - id: publish_metrics
+    filter: "__inputId === 'sqs:github_events'"
+    final: true
+    conf:
+      fields:
+        - inFieldName: value
+          outFieldExpr: "'github_actions_events_total'"
+          metricType: counter
+      dimensions: [org, repo, event]
+{% endif %}
   # Cribl allows a Code function 5,000 loops and calls per event, so each workflow run becomes its own event.
   - id: code
     filter: "true"

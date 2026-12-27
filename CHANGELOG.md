@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.24.1...v0.25.0) (2026-12-27)
+
+
+### Features
+
+* add host monitoring roles for hypervisors ([#147](https://github.com/jpe-ansible/ansible-collection-observability/issues/147)) ([f4ecd2d](https://github.com/jpe-ansible/ansible-collection-observability/commit/f4ecd2d7c963097f164151793fbd1f8a989fe19b))
+
 ## [0.24.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.24.0...v0.24.1) (2026-12-27)
 
 

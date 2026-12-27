@@ -26,6 +26,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.unifi_metrics` | Full UniFi controller telemetry into Splunk |
 | `jacobpevans.observability.unpoller` | Install unpoller (UniFi controller poller) as a pinned-version systemd service |
 | `jacobpevans.observability.wan_hop_discovery` | Dynamically discover the current first-N echo-reachable public WAN hops (the ISP path)... |
+| `jacobpevans.observability.clickhouse_docker` | Dedicated ClickHouse server with read-only users, conversation tables and a trace metrics collector |
 
 ## Install
 

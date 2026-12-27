@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.27.1...v0.27.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **renovate:** track the dashboards release and ntfy-to-slack ([#163](https://github.com/jpe-ansible/ansible-collection-observability/issues/163)) ([e34789d](https://github.com/jpe-ansible/ansible-collection-observability/commit/e34789d74ccb432d7af582a6bc5c32694bd75a72))
+
 ## [0.27.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.27.0...v0.27.1) (2026-12-27)
 
 

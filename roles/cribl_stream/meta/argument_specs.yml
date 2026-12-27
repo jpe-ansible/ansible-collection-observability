@@ -68,6 +68,7 @@ argument_specs:
         type: str
         no_log: true
         description: Second shared token that the HEC input accepts. Empty leaves it out of the input.
+        default: ""
       cribl_stream_nautobot_drift_hec_token:
         type: str
         no_log: true

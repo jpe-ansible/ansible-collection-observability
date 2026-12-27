@@ -9,7 +9,7 @@ cribl_stream_splunk_hec_token: >-
      or undef(hint='SPLUNK_HEC_TOKEN must be set in the environment') }}
 # A second shared token that the HEC input accepts, so its senders can change
 # to a new token one at a time. Empty leaves it out.
-cribl_stream_splunk_hec_second_token: "{{ lookup('env', 'SPLUNK_HEC_TOKEN_SECOND') | default('', true) }}"
+cribl_stream_splunk_hec_second_token: ""
 # Per-index HEC (one index = one token). When HEC_NAMESPACE (Doppler) is set,
 # single-index sources send to a dedicated splunk_hec_<index> output whose
 # token is derived as uuid5('splunk-hec-<index>', HEC_NAMESPACE) — identical

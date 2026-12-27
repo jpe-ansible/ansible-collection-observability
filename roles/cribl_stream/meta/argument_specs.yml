@@ -23,6 +23,27 @@ argument_specs:
         type: list
         elements: str
         description: Names of the pipelines that the role renders. By default the enabled outputs decide.
+      cribl_stream_github_events_enabled:
+        type: bool
+        default: false
+        description: Audit queued GitHub events and dispatch a pull request sweep per repository.
+      cribl_stream_github_events_queue_url:
+        type: str
+        description: URL of the existing standard SQS queue, including the region.
+      cribl_stream_github_events_openbao_role_id:
+        type: str
+        no_log: true
+        description: AppRole ID for the GitHub event consumer.
+      cribl_stream_github_events_openbao_secret_id:
+        type: str
+        no_log: true
+        description: AppRole SecretID for the GitHub event consumer.
+      cribl_stream_github_events_dispatch_repository:
+        type: str
+        description: Fixed owner/repository containing the sweep workflow.
+      cribl_stream_github_events_dlq_metric:
+        type: str
+        description: VictoriaMetrics selector for the dead-letter queue visible message count, used by grafana_stack.
       cribl_stream_victoriametrics_rw_url:
         type: str
         description: Remote-write address of VictoriaMetrics for the metrics output.

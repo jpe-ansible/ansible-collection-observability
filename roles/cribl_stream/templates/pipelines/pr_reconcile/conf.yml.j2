@@ -1,0 +1,22 @@
+---
+output: pr_reconcile
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+      dstField: ""
+  - id: drop
+    filter: "!__e.owner || !__e.repository"
+    conf: {}
+  - id: aggregation
+    filter: "true"
+    conf:
+      groupByFields: [owner, repository]
+      aggregates: ["first(delivery_id).as(delivery_id)"]
+      timeWindow: 10s
+      lagTolerance: 0s
+      idleBucketTimeLimit: 0s
+      flushOnInputClose: false

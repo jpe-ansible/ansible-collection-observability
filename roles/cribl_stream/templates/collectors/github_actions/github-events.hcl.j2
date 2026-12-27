@@ -1,0 +1,53 @@
+{{ ansible_managed | comment }}
+vault {
+  address = "{{ cribl_stream_github_actions_openbao_addr }}"
+}
+
+auto_auth {
+  method "approle" {
+    config = {
+      role_id_file_path   = "{{ cribl_stream_github_actions_approle_dir }}/events_role_id"
+      secret_id_file_path = "{{ cribl_stream_github_actions_approle_dir }}/events_secret_id"
+      remove_secret_id_file_after_reading = false
+    }
+  }
+}
+
+template {
+  destination = "{{ cribl_stream_install_dir }}/.aws/github-events.json"
+  user = "{{ cribl_stream_user }}"
+  group = "{{ cribl_stream_group }}"
+  perms = "0400"
+  backup = false
+  error_on_missing_key = true
+  contents = <<EOH
+{% raw %}
+{{- with secret "aws/sts/github-events-consumer" -}}
+{
+  "Version": 1,
+  "AccessKeyId": {{ .Data.access_key | toJSON }},
+  "SecretAccessKey": {{ .Data.secret_key | toJSON }},
+  "SessionToken": {{ .Data.session_token | toJSON }},
+  "Expiration": "{{ sprig_date "2006-01-02T15:04:05Z07:00" (sprig_dateModify (printf "%vs" .LeaseDuration) sprig_now) }}"
+}
+{{- end }}
+{% endraw %}
+EOH
+}
+
+template {
+  destination = "{{ cribl_stream_install_dir }}/data/lookups/github-events-dispatch.csv"
+  user = "{{ cribl_stream_user }}"
+  group = "{{ cribl_stream_group }}"
+  perms = "0400"
+  backup = false
+  error_on_missing_key = true
+  contents = <<EOH
+{% raw %}
+{{- with secret "github-admin/token/workflow-dispatch" -}}
+owner,authorization
+.+,Bearer {{ .Data.token }}
+{{- end }}
+{% endraw %}
+EOH
+}

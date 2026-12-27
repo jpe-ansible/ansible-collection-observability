@@ -1,12 +1,15 @@
 {{ ansible_managed | comment }}
 [Unit]
-Description=OpenBao Agent proxy for Cribl GitHub Actions collection
+Description=OpenBao Agent {{ 'for Cribl GitHub events' if cribl_agent.events | default(false) else 'proxy for Cribl GitHub Actions collection' }}
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=exec
-ExecStart={{ cribl_stream_github_actions_openbao_bin }} agent -config={{ cribl_stream_github_actions_agent_config }}
+{% if cribl_agent.events | default(false) %}
+ExecStartPre=/usr/bin/rm -f {{ cribl_stream_github_events_files | map('to_json') | join(' ') }}
+{% endif %}
+ExecStart={{ cribl_stream_github_actions_openbao_bin }} agent -config={{ cribl_agent.config | default(cribl_stream_github_actions_agent_config) }}
 Restart=always
 RestartSec=10s
 

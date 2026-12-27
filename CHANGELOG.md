@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.27.2...v0.28.0) (2026-12-27)
+
+
+### Features
+
+* **cribl_stream:** start pull request runs from GitHub events ([#162](https://github.com/jpe-ansible/ansible-collection-observability/issues/162)) ([9d7272c](https://github.com/jpe-ansible/ansible-collection-observability/commit/9d7272c860abcac9174b7d8e493b9ddec724b4b7))
+* **ntfy_docker:** route alerts by three levels ([#167](https://github.com/jpe-ansible/ansible-collection-observability/issues/167)) ([f9b339f](https://github.com/jpe-ansible/ansible-collection-observability/commit/f9b339fd59fb80024f883468351756e7c7fa7916))
+
 ## [0.27.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.27.1...v0.27.2) (2026-12-27)
 
 

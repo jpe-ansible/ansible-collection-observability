@@ -61,6 +61,23 @@
     - cribl_stream_install
   when: cribl_stream_entry_context.active | bool
 
+- name: Require the audit and dispatch settings of the GitHub event consumer
+  ansible.builtin.assert:
+    that:
+      - cribl_stream_hec_namespace | default('') | length > 0
+      - cribl_stream_splunk_hec_token | default('') | length > 0
+      - cribl_stream_github_events_queue_url is match('^https://')
+      - cribl_stream_github_actions_enabled | bool
+      - cribl_stream_github_events_openbao_role_id | trim | length > 0
+      - cribl_stream_github_events_openbao_secret_id | trim | length > 0
+      - cribl_stream_github_events_dispatch_repository is match('^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$')
+      - cribl_stream_github_actions_api_base_url is match('^https://')
+    quiet: true
+  when: cribl_stream_entry_context.active | bool and cribl_stream_github_events_enabled | bool
+  tags:
+    - always
+    - cribl_stream_install
+
 - name: Check required packages before refreshing the apt cache
   ansible.builtin.command:
     cmd: >-
@@ -291,28 +308,8 @@
   tags:
     - cribl_stream_inputs
 
-# A restart handler only fires when a task reports changed, so config that is
-# already correct on disk but was never LOADED can never repair itself: the
-# template reports ok, nothing notifies, and every future converge is a green
-# no-op over a listener that does not exist. That state is reachable whenever a
-# converge is interrupted between writing config and flushing handlers — which
-# the run-time budget makes an ordinary event, not an edge case. Observed live:
-# inputs.yml declared the OTLP input and carried the right port while nothing
-# was bound to it, so every OTLP producer in the estate got a 503 from the
-# ingress in front of it.
-#
-# So prove the listener rather than inferring it from the file. A refusal marks
-# this task changed, which notifies the same handler and repairs the run it is
-# found in.
-#
-# wait_for, not a shell probe: it is pure Python on the target, so it needs
-# neither bash nor timeout present. A shell probe that cannot run returns
-# non-zero, marks this task changed on EVERY converge, and bounces the service
-# every run — the same defect the outputs.yml reconciliation below avoids.
-#
-# `msg`, NOT `.failed`, is the discriminator: with failed_when false, `.failed`
-# is always false, so a guard written against it can never fire — the exact
-# shape of false green this task exists to remove.
+# An unchanged file cannot trigger a restart. Probe the listener and notify
+# on timeout using msg because failed_when clears the failure flag.
 - name: Prove the OTLP listener is bound
   ansible.builtin.wait_for:
     host: 127.0.0.1
@@ -435,6 +432,12 @@
   when: cribl_stream_langfuse_experiments_enabled | bool
   tags:
     - cribl_stream_langfuse_experiments
+
+- name: Retire the GitHub events Agent when delivery is disabled
+  ansible.builtin.import_tasks: github_events_disabled.yml
+  when: not cribl_stream_github_events_enabled | bool
+  tags:
+    - cribl_stream_github_actions
 
 - name: Deploy GitHub Actions telemetry collectors and OpenBao agent proxy
   ansible.builtin.include_tasks:

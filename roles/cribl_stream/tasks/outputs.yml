@@ -40,6 +40,9 @@
     cribl_stream_trace_archive_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('trace_archive', {}) }}
+    cribl_stream_pr_reconcile_live: >-
+      {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
+          | default({}, true)).get('outputs', {}).get('pr_reconcile', {}) }}
     cribl_stream_arize_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('arize_otlp', {}) }}
@@ -84,6 +87,9 @@
   no_log: true
 
 - name: Deploy Cribl Stream outputs configuration
+  vars:
+    _pr_reconcile: >-
+      {{ (lookup('ansible.builtin.template', 'outputs/pr_reconcile.yml.j2') | from_yaml).pr_reconcile }}
   ansible.builtin.template:
     src: outputs.yml.j2
     dest: "{{ cribl_stream_install_dir }}/local/cribl/outputs.yml"
@@ -115,6 +121,10 @@
                | map('regex_replace', '^', 'splunk_hec_') | list)
               | difference(cribl_stream_outputs_live_ids) | length > 0)
       or 'splunk_hec_otel_traces' in cribl_stream_outputs_live_ids
+      or (cribl_stream_github_events_enabled | bool
+          and (cribl_stream_pr_reconcile_live | dict2items
+               | selectattr('key', 'in', _pr_reconcile) | items2dict) != _pr_reconcile)
+      or (not cribl_stream_github_events_enabled | bool and 'pr_reconcile' in cribl_stream_outputs_live_ids)
       or (cribl_stream_otel_collector_enabled | bool
           and (cribl_stream_otel_collector_live | dict2items
                | selectattr('key', 'in', cribl_stream_otel_collector_expected)

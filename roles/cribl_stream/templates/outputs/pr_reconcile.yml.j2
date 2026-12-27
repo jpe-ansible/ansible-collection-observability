@@ -1,0 +1,26 @@
+  pr_reconcile:
+    id: pr_reconcile
+    type: webhook
+    disabled: false
+    url: >-
+      {{ cribl_stream_github_actions_api_base_url }}/repos/{{ cribl_stream_github_events_dispatch_repository }}/actions/workflows/pr-reconcile-sweep.yml/dispatches
+    method: POST
+    authType: none
+    pipeline: pr_reconcile_auth
+    extraHttpHeaders:
+      - {name: User-Agent, value: Cribl-Stream}
+    format: custom
+    customSourceExpression: >-
+      JSON.stringify({ref: 'main', inputs: {target_repository: owner + '/' + repository, delivery_id}})
+    customContentType: application/json
+    customPayloadExpression: "`${events}`"
+    maxPayloadEvents: 1
+    flushPeriodSec: 1
+    compress: false
+    rejectUnauthorized: true
+    # Stream retries all 5xx responses by default. Include throttling explicitly.
+    responseRetrySettings:
+      - {httpStatus: 429, initialBackoff: 1000, backoffRate: 2, maxBackoff: 60000}
+    responseHonorRetryAfterHeader: true
+    failedRequestLoggingMode: none
+    onBackpressure: block

@@ -13,6 +13,8 @@
       loop:
         - ntfy-to-slack@all-ai.service
         - ntfy-to-slack@critical.service
+        - ntfy-to-slack@alert.service
+        - ntfy-to-slack@info.service
         - ntfy-to-slack@status.service
         - ntfy-subscribe.service
         - ntfy-canary.timer

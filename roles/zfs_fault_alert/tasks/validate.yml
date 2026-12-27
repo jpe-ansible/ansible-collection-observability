@@ -1,0 +1,19 @@
+---
+- name: Restrict watcher paths to supported ZED event subclasses
+  ansible.builtin.assert:
+    that:
+      - zfs_fault_alert_zed_subclasses | difference(['checksum', 'delay']) | length == 0
+    quiet: true
+
+- name: Require an explicit pool, topic and valid watcher settings when enabled
+  ansible.builtin.assert:
+    that:
+      - zfs_fault_alert_pool is match('^[A-Za-z][A-Za-z0-9_.:-]*$')
+      - zfs_fault_alert_ntfy_url is match('^https?://[^/\s?#@]+/(?:[^/\s?#]+/)*[^/\s?#]+$')
+      - zfs_fault_alert_ntfy_token is not search('\s')
+      - zfs_fault_alert_zed_subclasses | length > 0
+      - zfs_fault_alert_delay_threshold_ms | int > 0
+      - zfs_fault_alert_missed_events_check_interval | trim | length > 0
+    fail_msg: Supply a pool, ntfy topic URL, supported events, delay threshold and poll interval.
+    quiet: true
+  when: zfs_fault_alert_enabled | bool

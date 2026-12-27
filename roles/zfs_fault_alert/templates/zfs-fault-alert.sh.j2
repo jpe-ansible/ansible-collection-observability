@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+{{ ansible_managed | comment }}
+set -uo pipefail
+
+TOKEN_FILE=/etc/zfs-fault-alert/ntfy-token
+URL={{ zfs_fault_alert_ntfy_url | quote }}
+
+REASON="${1:?usage: zfs-fault-alert.sh <reason> <detail...>}"
+shift
+DETAIL="$*"
+
+# Pass the optional header on standard input so it stays out of process arguments.
+AUTH=""
+if [[ -r "$TOKEN_FILE" ]]; then
+  AUTH="Authorization: Bearer $(<"$TOKEN_FILE")"
+fi
+
+if [[ "$REASON" == "--self-check" ]]; then
+  base_url="${URL%/*}"
+  if code=$(curl -q --noproxy '*' -fsS -o /dev/null -w '%{http_code}' --max-time 10 \
+    -H @- "${base_url}/v1/health" <<<"$AUTH") && [[ "$code" == "200" ]]; then
+    echo "zfs-fault-alert self-check OK (ntfy hub reachable)"
+    exit 0
+  fi
+  echo "zfs-fault-alert self-check FAILED: ntfy hub returned HTTP $code" >&2
+  exit 1
+fi
+
+logger -t zfs-fault-alert "FIRING: $REASON $DETAIL"
+
+title="$(hostname -f) ${REASON} -- ZFS fault signature, IMMEDIATE REPLACEMENT TRIGGER"
+body="Auto-filed by zed on $(hostname -f) at $(date -u +%FT%TZ).
+
+Reason: ${REASON}
+Detail: ${DETAIL}
+
+Inspect the affected pool and review ZED events immediately."
+
+if ! curl -q --noproxy '*' -fsS --max-time 15 -o /dev/null -X POST \
+    -H "Title: ${title}" -H "Priority: high" -H "Tags: zfs" \
+    -H @- --data-binary "$body" \
+    "$URL" <<<"$AUTH"; then
+  logger -t zfs-fault-alert "FAILED to reach the ntfy hub for: $REASON $DETAIL"
+  exit 1
+fi
+logger -t zfs-fault-alert "published: $REASON $DETAIL"

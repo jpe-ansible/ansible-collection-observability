@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.21.0...v0.22.0) (2026-12-27)
+
+
+### Features
+
+* **grafana_stack:** alert when the Codex limit is reset ([#123](https://github.com/jpe-ansible/ansible-collection-observability/issues/123)) ([d98c605](https://github.com/jpe-ansible/ansible-collection-observability/commit/d98c605988975b655f09786f4cb3734575ee058f))
+
 ## [0.21.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.20.0...v0.21.0) (2026-12-26)
 
 

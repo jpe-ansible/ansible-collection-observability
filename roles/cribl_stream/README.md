@@ -18,8 +18,8 @@ Use Debian with Edge connectivity, sufficient CPU and memory, and a 100GB queue 
 
 ### GitHub event delivery
 
-Set `cribl_stream_github_events_enabled: true` for Grafana and one consumer in its own batch
-with `cribl_stream_worker_count: 1`. Each process groups events independently.
+Set `cribl_stream_github_events_enabled: true` for Grafana and the consumer. Each worker process groups
+events for itself; the receiving workflow runs one job per repository at a time.
 
 Supply `cribl_stream_github_events_queue_url`, `cribl_stream_github_events_role_arn`,
 `cribl_stream_github_events_dispatch_repository` (owner/repository) and

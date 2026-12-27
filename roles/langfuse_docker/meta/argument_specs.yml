@@ -1,0 +1,449 @@
+---
+argument_specs:
+  main:
+    short_description: Run Langfuse and its data stores with Docker Compose
+    description:
+      - Runs Langfuse web and worker services with Postgres, Redis, optional ClickHouse, and S3 blob storage.
+      - Required values are supplied by the role caller.
+    options:
+      langfuse_docker_web_image:
+        description: Image of the web process. Its version must be the worker's.
+        type: str
+        default: docker.langfuse.com/langfuse/langfuse:4.70.0
+      langfuse_docker_worker_image:
+        description: Image of the worker process. Its version must be the web's.
+        type: str
+        default: docker.langfuse.com/langfuse/langfuse-worker:4.70.0
+      langfuse_docker_postgres_image:
+        description: Postgres image.
+        type: str
+      langfuse_docker_redis_image:
+        description: Redis image.
+        type: str
+      langfuse_docker_migration_v4_write_mode:
+        description: Migration v4 write mode.
+        type: str
+        default: dual
+      langfuse_docker_migration_v4_native_otel_behaviour:
+        description: Migration v4 native otel behaviour.
+        type: str
+        default: dual_write
+      langfuse_docker_migration_v4_historic_backfill:
+        description: Migration v4 historic backfill.
+        type: str
+        default: "false"
+      langfuse_docker_skip_ingestion_clickhouse_read_min_project_create_date:
+        description: Skip ingestion clickhouse read min project create date.
+        type: str
+        default: "2025-01-01"
+      langfuse_docker_code_eval_dispatcher:
+        description: Code eval dispatcher.
+        type: str
+      langfuse_docker_code_eval_queue_enabled:
+        description: Code eval queue enabled.
+        type: str
+        default: "true"
+      langfuse_docker_stage0_eval_reconcile_enabled:
+        description: Stage 0 eval reconcile enabled.
+        type: bool
+        default: false
+      langfuse_docker_stage0_trace_reconcile_enabled:
+        description: Stage 0 trace reconcile enabled.
+        type: bool
+        default: false
+      langfuse_docker_stage0_trace_holdout_fraction:
+        description: Stage 0 trace holdout fraction.
+        type: float
+        default: 0.2
+      langfuse_docker_stage0_trace_from_start_time:
+        description: Stage 0 trace from start time.
+        type: str
+        default: "1970-01-01T00:00:00Z"
+      langfuse_docker_stage0_dataset_revision:
+        description: Stage 0 dataset revision.
+        type: str
+        default: d0e2f0c42fef86cc15d1688d25a19f5ba7c85b18
+      langfuse_docker_stage0_dataset_config:
+        description: Stage 0 dataset config.
+        type: str
+        default: all
+      langfuse_docker_stage0_dataset_split:
+        description: Stage 0 dataset split.
+        type: str
+        default: test
+      langfuse_docker_stage0_dataset_length:
+        description: Stage 0 dataset length.
+        type: int
+        default: 20
+      langfuse_docker_stage0_dataset_file:
+        description: Stage 0 dataset file.
+        type: path
+      langfuse_docker_stage0_dataset_sha256:
+        description: Stage 0 dataset SHA-256 digest.
+        type: str
+      langfuse_docker_stage0_evaluator_name:
+        description: Stage 0 evaluator name.
+        type: str
+        default: Typed decisions
+      langfuse_docker_stage0_evaluator_description:
+        description: Stage 0 evaluator description.
+        type: str
+      langfuse_docker_container_name:
+        description: Container name.
+        type: str
+        default: langfuse-web
+      langfuse_docker_worker_container_name:
+        description: Worker container name.
+        type: str
+        default: langfuse-worker
+      langfuse_docker_restart_policy:
+        description: Restart policy.
+        type: str
+        default: unless-stopped
+      langfuse_docker_data_dir:
+        description: Directory of the compose file and all data.
+        type: path
+        default: /opt/langfuse
+      langfuse_docker_postgres_data_dir:
+        description: Postgres data directory.
+        type: path
+      langfuse_docker_clickhouse_data_dir:
+        description: ClickHouse data directory.
+        type: path
+      langfuse_docker_clickhouse_logs_dir:
+        description: ClickHouse logs directory.
+        type: path
+      langfuse_docker_clickhouse_config_dir:
+        description: ClickHouse config directory.
+        type: path
+      langfuse_docker_clickhouse_backups_dir:
+        description: ClickHouse backups directory.
+        type: path
+      langfuse_docker_redis_data_dir:
+        description: Redis data directory.
+        type: path
+      langfuse_docker_clickhouse_log_level:
+        description: ClickHouse log level.
+        type: str
+        default: information
+      langfuse_docker_clickhouse_system_log_ttl_days:
+        description: ClickHouse system log TTL days.
+        type: int
+        default: 14
+      langfuse_docker_clickhouse_system_log_ttl_tables:
+        description: ClickHouse system log TTL tables.
+        type: list
+        elements: str
+      langfuse_docker_clickhouse_uid:
+        description: ClickHouse UID.
+        type: str
+        default: "101"
+      langfuse_docker_directories:
+        description: Directories.
+        type: list
+        elements: dict
+      langfuse_docker_postgres_service:
+        description: Postgres service.
+        type: str
+        default: postgres
+      langfuse_docker_clickhouse_service:
+        description: ClickHouse service.
+        type: str
+        default: clickhouse
+      langfuse_docker_redis_service:
+        description: Redis service.
+        type: str
+        default: redis
+      langfuse_docker_postgres_internal_port:
+        description: Postgres internal port.
+        type: int
+        default: 5432
+      langfuse_docker_clickhouse_http_port:
+        description: ClickHouse http port.
+        type: int
+        default: 8123
+      langfuse_docker_clickhouse_native_port:
+        description: ClickHouse native port.
+        type: int
+        default: 9000
+      langfuse_docker_redis_internal_port:
+        description: Redis internal port.
+        type: int
+        default: 6379
+      langfuse_docker_nextauth_url:
+        description: Nextauth url.
+        type: str
+      langfuse_docker_auth_custom_name:
+        description: Auth custom name.
+        type: str
+        default: OIDC
+      langfuse_docker_auth_custom_issuer:
+        description: OIDC issuer URL, required when OIDC is enabled.
+        type: str
+        default: ""
+      langfuse_docker_auth_custom_client_id:
+        description: Auth custom client id.
+        type: str
+        default: langfuse
+      langfuse_docker_auth_custom_client_secret:
+        description: Client secret of the single sign-on. Empty turns single sign-on off.
+        type: str
+        default: ""
+        no_log: true
+      langfuse_docker_oidc_enabled:
+        description: Oidc enabled.
+        type: bool
+      langfuse_docker_postgres_user:
+        description: Postgres user.
+        type: str
+        default: langfuse
+      langfuse_docker_postgres_db:
+        description: Postgres db.
+        type: str
+        default: langfuse
+      langfuse_docker_clickhouse_user:
+        description: ClickHouse user.
+        type: str
+        default: clickhouse
+      langfuse_docker_clickhouse_db:
+        description: ClickHouse db.
+        type: str
+        default: default
+      langfuse_docker_database_url:
+        description: Database url.
+        type: str
+      langfuse_docker_clickhouse_url:
+        description: ClickHouse url.
+        type: str
+      langfuse_docker_clickhouse_migration_url:
+        description: ClickHouse migration url.
+        type: str
+      langfuse_docker_clickhouse_external_url:
+        description: External ClickHouse HTTP URL, required with external ClickHouse.
+        type: str
+        default: ""
+      langfuse_docker_clickhouse_external_migration_url:
+        description: External ClickHouse native URL, required with external ClickHouse.
+        type: str
+        default: ""
+      langfuse_docker_clickhouse_external_password:
+        description: External ClickHouse password, required with external ClickHouse.
+        type: str
+        no_log: true
+        default: ""
+      langfuse_docker_s3_bucket:
+        description: Bucket for events and media.
+        type: str
+        required: true
+      langfuse_docker_s3_region:
+        description: Region for the S3 bucket.
+        type: str
+        required: true
+      langfuse_docker_s3_event_prefix:
+        description: S3 event prefix.
+        type: str
+        default: events/
+      langfuse_docker_s3_media_prefix:
+        description: S3 media prefix.
+        type: str
+        default: media/
+      langfuse_docker_s3_concurrent_reads:
+        description: S3 concurrent reads.
+        type: int
+        default: 50
+      langfuse_docker_s3_concurrent_writes:
+        description: Maximum concurrent S3 writes.
+        type: int
+        default: 200
+      langfuse_docker_ingestion_queue_concurrency:
+        description: Ingestion queue processing concurrency.
+        type: int
+        default: 60
+      langfuse_docker_otel_ingestion_queue_concurrency:
+        description: OpenTelemetry ingestion queue processing concurrency.
+        type: int
+        default: 40
+      langfuse_docker_redis_seen_event_cache:
+        description: Redis seen event cache.
+        type: str
+        default: "true"
+      langfuse_docker_worker_count:
+        description: Number of worker processes sharing the Postgres connection budget.
+        type: int
+        default: 1
+      langfuse_docker_init_org:
+        description: Organization created on first start.
+        type: str
+        required: true
+      langfuse_docker_init_project:
+        description: Project created on first start.
+        type: str
+        required: true
+      langfuse_docker_llm_connection_whitelisted_host:
+        description: LLM connection whitelisted host.
+        type: str
+      langfuse_docker_restart_services:
+        description: Compose services to restart.
+        type: list
+        elements: str
+        default: []
+      langfuse_docker_clickhouse_image_repo:
+        description: ClickHouse image repo.
+        type: str
+        default: clickhouse/clickhouse-server
+      langfuse_docker_clickhouse_version:
+        description: ClickHouse version.
+        type: str
+        default: "25.12"
+      langfuse_docker_clickhouse_upgrade_path:
+        description: ClickHouse upgrade path.
+        type: list
+        elements: str
+      langfuse_docker_clickhouse_image:
+        description: ClickHouse image.
+        type: str
+      langfuse_docker_postgres_max_connections:
+        description: Maximum simultaneous Postgres connections.
+        type: int
+        default: 200
+      langfuse_docker_web_db_connection_limit:
+        description: Web database connection limit.
+        type: int
+        default: 20
+      langfuse_docker_worker_db_connection_limit:
+        description: Connections per worker, including headroom for non-ingestion work.
+        type: int
+      langfuse_docker_web_database_url:
+        description: Web database url.
+        type: str
+      langfuse_docker_worker_database_url:
+        description: Worker database url.
+        type: str
+      langfuse_docker_stage0_trace_datasets:
+        description: Stage 0 trace datasets.
+        type: list
+        elements: dict
+      langfuse_docker_native_evaluation_enabled:
+        description: Native evaluation enabled.
+        type: bool
+        default: true
+      langfuse_docker_datasets:
+        description: Datasets to reconcile.
+        type: list
+        elements: dict
+      langfuse_docker_model_registry:
+        description: Models of the endpoint with `client_model_id` and `tier`; a judge may name only these.
+        type: list
+        elements: dict
+        default: []
+      langfuse_docker_local_tiers:
+        description: Tiers whose models get the local price.
+        type: list
+        elements: str
+        default: []
+      langfuse_docker_local_unit_price:
+        description: Local unit price.
+        type: int
+        default: 0
+      langfuse_docker_model_prices:
+        description: Model prices to reconcile.
+        type: list
+        elements: dict
+      langfuse_docker_judge_output_schema:
+        description: Judge output schema.
+        type: dict
+      langfuse_docker_public_api_url:
+        description: Public api url.
+        type: str
+      langfuse_docker_web_port:
+        description: Published Langfuse web port.
+        type: int
+        required: true
+      langfuse_docker_hostname:
+        description: Public host name used by Langfuse.
+        type: str
+        required: true
+      langfuse_docker_s3_endpoint:
+        description: S3 endpoint URL.
+        type: str
+        required: true
+      langfuse_docker_s3_access_key_id:
+        description: S3 access key identifier.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_s3_secret_access_key:
+        description: S3 secret access key.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_postgres_password:
+        description: Password for the Postgres user.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_redis_auth:
+        description: Redis authentication value.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_init_user_email:
+        description: Email address of the initial administrator.
+        type: str
+        required: true
+      langfuse_docker_init_user_password:
+        description: Initial administrator password.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_init_public_key:
+        description: Public key of the initial project.
+        type: str
+        required: true
+      langfuse_docker_init_secret_key:
+        description: Secret key of the initial project.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_router_base_url:
+        description: OpenAI-compatible router base URL.
+        type: str
+        required: true
+      langfuse_docker_router_secret_key:
+        description: Credential used for the router connection.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_nextauth_secret:
+        description: Stable NextAuth signing secret, 48 characters.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_salt:
+        description: Stable Langfuse salt, 48 characters.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_encryption_key:
+        description: Stable 64-character hexadecimal encryption key.
+        type: str
+        required: true
+        no_log: true
+      langfuse_docker_clickhouse_password:
+        description: ClickHouse password, required with embedded ClickHouse.
+        type: str
+        no_log: true
+      langfuse_docker_stage0_dataset_name:
+        description: Source name for Stage 0 and the default trace datasets.
+        type: str
+        required: true
+      langfuse_docker_clickhouse_endpoint:
+        description: Select the ClickHouse service for the application.
+        type: str
+        choices: [embedded, external]
+        required: true
+      langfuse_docker_evaluators:
+        description: Judge prompts, models, targets and sampling rates.
+        type: list
+        elements: dict
+        default: []

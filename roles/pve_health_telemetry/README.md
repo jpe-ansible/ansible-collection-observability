@@ -1,6 +1,6 @@
 # pve_health_telemetry
 
-Run after `syslog_forwarder`. The role installs a hardened oneshot service and timer, starts a sample
+Run after `pve_syslog_forwarder`. The role installs a hardened oneshot service and timer, starts a sample
 and checks the journal fields outside check mode. Set the same tag for the sampler and the forwarding rule.
 
 Supply guest records as dictionaries under `containers`, `vms`, `docker_vms` and `splunk_vm`, each record with a `vmid`.
@@ -12,7 +12,12 @@ These checks identify what was backed up. They do not verify restoration.
 
 ```yaml
 - hosts: all
+  become: true
+  collections:
+    - jacobpevans.observability
   roles:
+    - role: pve_syslog_forwarder
+      pve_syslog_forwarder_target_host: "{{ log_receiver }}"
     - role: pve_health_telemetry
       pve_health_telemetry_inventory: "{{ guest_records }}"
 ```

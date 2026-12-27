@@ -5,6 +5,7 @@
   gather_facts: false
   vars_files:
     - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/pve_syslog_forwarder/defaults/main.yml"
     - "{{ observability_roles_dir }}/pve_health_telemetry/defaults/main.yml"
   vars:
     _health_path: "{{ observability_roles_dir }}/pve_health_telemetry"

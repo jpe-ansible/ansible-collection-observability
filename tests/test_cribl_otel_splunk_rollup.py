@@ -1,4 +1,6 @@
 """Splunk leg of the OTLP metrics pipeline rolls up to the configured window."""
+import pytest
+
 from test_cribl_litellm_trace_contract import render
 
 
@@ -26,26 +28,28 @@ def test_zero_window_renders_no_rollup():
 PROMETHEUS_PIPELINE = "prometheus_to_netmon"
 
 
-def _downsample_drops(pipeline, minutes):
-    return [step for step in pipeline["functions"] if f"% {minutes} !== 0" in step.get("filter", "")]
+def _downsample_drops(pipeline):
+    return [step for step in pipeline["functions"]
+            if "Math.floor(_time / 60) %" in step.get("filter", "")]
 
 
-def test_prometheus_downsample_renders_for_listed_jobs_by_default():
-    drops = _downsample_drops(render(PROMETHEUS_PIPELINE), 5)
-    assert len(drops) == 1
-    assert drops[0]["filter"] == (
-        "/^(pve_node_exporter|guest_node_exporter)$/.test(job) "
-        "&& Math.floor(_time / 60) % 5 !== 0"
-    )
-
-
-def test_prometheus_downsample_uses_the_configured_minutes():
-    drops = _downsample_drops(
-        render(PROMETHEUS_PIPELINE, cribl_stream_prometheus_splunk_downsample_minutes=3), 3)
-    assert len(drops) == 1
-    assert "% 3" in drops[0]["filter"]
-
-
-def test_prometheus_downsample_absent_when_minutes_is_zero():
-    pipeline = render(PROMETHEUS_PIPELINE, cribl_stream_prometheus_splunk_downsample_minutes=0)
-    assert _downsample_drops(pipeline, 5) == []
+@pytest.mark.parametrize(
+    ("minutes", "expected"),
+    [
+        (None, "% 5"),
+        (3, "% 3"),
+        (0, None),
+    ],
+)
+def test_prometheus_downsample_follows_the_configured_minutes(minutes, expected):
+    overrides = {} if minutes is None else {
+        "cribl_stream_prometheus_splunk_downsample_minutes": minutes}
+    drops = _downsample_drops(render(PROMETHEUS_PIPELINE, **overrides))
+    if expected is None:
+        assert drops == []
+    else:
+        assert len(drops) == 1
+        assert drops[0]["filter"] == (
+            "/^(pve_node_exporter|guest_node_exporter)$/.test(job) "
+            f"&& Math.floor(_time / 60) {expected} !== 0"
+        )

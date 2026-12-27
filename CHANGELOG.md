@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.23.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.2...v0.23.0) (2026-12-27)
+
+
+### Features
+
+* **clickhouse_docker:** add ClickHouse with optional trace metrics ([#132](https://github.com/jpe-ansible/ansible-collection-observability/issues/132)) ([8c77da4](https://github.com/jpe-ansible/ansible-collection-observability/commit/8c77da4fef7b9039accbc6bd0e04182f5890cbdb))
+* **phoenix_docker:** add Phoenix with checked database readiness ([#96](https://github.com/jpe-ansible/ansible-collection-observability/issues/96)) ([0af1133](https://github.com/jpe-ansible/ansible-collection-observability/commit/0af11334fd38a90b00afae19f70b66ff592d29ec))
+
+
+### Performance
+
+* **ci:** reuse verified checks on identical content ([#137](https://github.com/jpe-ansible/ansible-collection-observability/issues/137)) ([d3eceef](https://github.com/jpe-ansible/ansible-collection-observability/commit/d3eceef5e94b7965bf0f33b46bc2e932040e32f2))
+
 ## [0.22.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.1...v0.22.2) (2026-12-27)
 
 

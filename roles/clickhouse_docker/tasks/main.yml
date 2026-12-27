@@ -80,9 +80,6 @@
 # =============================================================================
 # Default-user lockdown
 # =============================================================================
-# removed entirely rather than merely password-protected (templates/users.d/
-# default-disabled.xml.j2 — see that file for the reasoning). No secret in
-# this file, so no assert_nonempty guard is needed before rendering it.
 
 - name: Deploy the default-user lockdown config
   ansible.builtin.template:
@@ -145,7 +142,6 @@
                | select('version', clickhouse_docker_running.stdout | trim, '>')
                | list) }}
 
-# Refuse a path the mechanism cannot walk safely, rather than walking it
 # The path must end at the pinned release, stay within the supported major
 # line, and never downgrade a newer running image.
 - name: Refuse an unsafe ClickHouse upgrade path
@@ -169,13 +165,7 @@
       {{ clickhouse_docker_upgrade_path | join(' -> ') }}
       (pending: {{ clickhouse_docker_pending_hops | join(', ') | default('none', true) }})
 
-# A restore point before the first hop. The archive is taken with the service
-# stopped: a copy of a running ClickHouse is crash-consistent, which is fine
-# hop loop starts the service again, so stopping here costs nothing extra.
-#
-# It lands on the same mount as the data it copies. That is deliberate and
-# sufficient for its purpose — undoing a bad upgrade — and is explicitly not a
-# mount itself.
+# Stop writes before archiving the data for upgrade rollback.
 - name: Stop ClickHouse before taking the pre-upgrade archive
   community.docker.docker_compose_v2:
     project_src: "{{ clickhouse_docker_data_dir }}"
@@ -264,7 +254,7 @@
 # consumer users are provisioned here, in SQL storage, on every converge.
 # `CREATE USER IF NOT EXISTS` + a repeatable `GRANT` are both converge-safe:
 # a second run issues the same statements again and changes nothing. The
-# `ALTER USER ... IDENTIFIED` after each create re-applies the password from
+# `ALTER USER ... IDENTIFIED` after each create rotates the password.
 
 - name: Require ClickHouse user passwords from the caller
   ansible.builtin.assert:
@@ -353,13 +343,7 @@
 # =============================================================================
 # Prove the default-user lockdown
 # =============================================================================
-# A role that configures the lockdown without verifying it is exactly the
-# false green this estate keeps getting bitten by, so this check is
-# load-bearing: the uri module fails the task (and the play) whenever the
-# response status is outside status_code, so an unexpected 200 fails closed
-# compose service name or a loopback address — both refused for ClickHouse
-# in this estate) and queries the real query endpoint, not /ping (which is
-# deliberately unauthenticated by ClickHouse itself and would prove nothing).
+# Only the query endpoint requires authentication. The health check is public.
 
 - name: Assert an unauthenticated ClickHouse query over HTTP is refused
   ansible.builtin.uri:

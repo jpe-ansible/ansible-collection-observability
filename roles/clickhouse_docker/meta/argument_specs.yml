@@ -73,10 +73,6 @@ argument_specs:
         description: Days to keep ClickHouse's own log tables.
         type: int
         default: 14
-      clickhouse_docker_max_connections:
-        description: Maximum number of simultaneous client connections accepted by ClickHouse.
-        type: int
-        default: 200
       clickhouse_docker_system_log_ttl_tables:
         description: Role setting for clickhouse_docker_system_log_ttl_tables.
         type: list

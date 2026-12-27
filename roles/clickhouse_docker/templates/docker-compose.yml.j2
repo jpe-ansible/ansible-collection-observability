@@ -41,8 +41,7 @@ services:
       - {{ clickhouse_docker_config_d_dir }}/system_logs.xml:/etc/clickhouse-server/config.d/system_logs.xml:ro
       - {{ clickhouse_docker_config_d_dir }}/wall_handlers.xml:/etc/clickhouse-server/config.d/wall_handlers.xml:ro
     healthcheck:
-      # Both loopback families (127.0.0.1 and ::1) have been found refused for
-      # service name or a loopback address) on the externally-published port.
+      # Probe the published endpoint supplied by the caller.
       test: >-
         wget --no-verbose --tries=1 --spider
         {{ clickhouse_docker_http_endpoint }}/ping

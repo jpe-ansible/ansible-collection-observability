@@ -43,7 +43,6 @@ clickhouse_docker_system_log_ttl_days: 14
 clickhouse_docker_system_log_ttl_tables:
   - query_log
   - part_log
-clickhouse_docker_max_connections: 200
 
 # ClickHouse runs as uid/gid 101 (the image's `clickhouse` user). Because the
 # service pins `user: 101:101`, the bind-mounted data directories must be

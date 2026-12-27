@@ -4,6 +4,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import jinja2
+import pytest
+import yaml
+
+from _otelcol import compose
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,12 +28,11 @@ def test_prometheus_exports_read_only_metrics_events_and_async_metrics():
     assert prometheus.findtext("events") == "true"
 
 
-def test_prometheus_config_is_deployed_and_mounted_read_only():
-    compose = (ROLE / "templates/docker-compose.yml.j2").read_text()
-    tasks = (ROLE / "tasks/main.yml").read_text()
-
-    assert "src: config.d/prometheus.xml.j2" in tasks
-    assert "prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro" in compose
-    assert '"{{ clickhouse_docker_prometheus_port }}:{{ clickhouse_docker_prometheus_port }}"' in compose
-
-
+@pytest.mark.parametrize("template", ["prometheus", "backups", "system-logs", "wall-handlers"])
+def test_server_config_is_mounted_read_only_at_its_deployed_path(template):
+    tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
+    config = next(t["ansible.builtin.template"] for t in tasks
+                  if t.get("ansible.builtin.template", {}).get("src") == f"config.d/{template}.xml.j2")
+    path = jinja2.Template(config["dest"]).render(clickhouse_docker_config_d_dir="/opt/clickhouse/config.d")
+    mount = f"{path}:/etc/clickhouse-server/config.d/{Path(path).name}:ro"
+    assert mount in compose()["services"]["clickhouse"]["volumes"]

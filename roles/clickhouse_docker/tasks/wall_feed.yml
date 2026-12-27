@@ -190,7 +190,7 @@
       ansible.builtin.fail:
         msg: >-
           Locked wall_reader out (HOST NONE): clickhouse_docker_wall_gateway_cidr
-          is not an IPv4 subnet from /16 to /30. Set this caller input and
+          is not an IPv4 subnet from /16 to /30. Set this caller input
           and converge again.
 
 # The wall gateway's user reads the two wall views and nothing else. The first

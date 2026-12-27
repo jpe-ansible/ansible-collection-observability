@@ -11,6 +11,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.github_actions_exporter` | Deploy the pinned GitHub Actions Prometheus exporter beside the metrics store, with... |
 | `jacobpevans.observability.grafana_stack` | Grafana OSS + VictoriaMetrics single-node as a single Docker-in-LXC compose stack (one... |
 | `jacobpevans.observability.healthchecks_docker` | Self-hosted Healthchecks on an LXC container via Docker Compose |
+| `jacobpevans.observability.langfuse_docker` | Langfuse with configurable ingestion, storage and evaluation |
 | `jacobpevans.observability.netmon` | Per-WAN network-diagnosis prober |
 | `jacobpevans.observability.network_quality` | Network-quality probing via smokeping_prober (ICMP latency-distribution histograms,... |
 | `jacobpevans.observability.node_exporter` | Install prometheus node_exporter as a pinned-version systemd service on every guest |

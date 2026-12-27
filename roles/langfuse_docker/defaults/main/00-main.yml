@@ -1,0 +1,157 @@
+---
+# Pin matching releases because the v4 data migration is irreversible.
+langfuse_docker_web_image: "docker.langfuse.com/langfuse/langfuse:4.70.0"
+langfuse_docker_worker_image: "docker.langfuse.com/langfuse/langfuse-worker:4.70.0"
+langfuse_docker_postgres_image: "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+langfuse_docker_redis_image: "redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2"
+
+# v4 migration mode
+# `dual` keeps the v3 read/write paths alive alongside the v4 event tables, so
+# the v2 public APIs and existing trace history stay queryable while v4 writes
+# accumulate. Historic backfill stays off — it triples ClickHouse disk.
+langfuse_docker_migration_v4_write_mode: dual
+langfuse_docker_migration_v4_native_otel_behaviour: dual_write
+langfuse_docker_migration_v4_historic_backfill: "false"
+
+# Ingestion merges each event from S3 alone instead of reading the stored row
+# back from ClickHouse first. A date before the first project applies it to
+# every project.
+langfuse_docker_skip_ingestion_clickhouse_read_min_project_create_date: "2025-01-01"
+
+# Stage 0 scoring uses trusted TypeScript evaluators owned in IaC. The
+# insecure-local dispatcher executes evaluator code inside the worker process,
+# so it is set only while evaluator reconciliation is enabled (below). When it
+# is empty, the Compose template omits the variable and Langfuse runs no
+# dispatcher.
+langfuse_docker_code_eval_dispatcher: >-
+  {{ 'insecure-local' if langfuse_docker_stage0_eval_reconcile_enabled | bool else '' }}
+langfuse_docker_code_eval_queue_enabled: "true"
+langfuse_docker_stage0_eval_reconcile_enabled: false
+langfuse_docker_stage0_trace_reconcile_enabled: false
+langfuse_docker_stage0_trace_holdout_fraction: 0.2
+langfuse_docker_stage0_trace_from_start_time: "1970-01-01T00:00:00Z"
+langfuse_docker_stage0_dataset_revision: d0e2f0c42fef86cc15d1688d25a19f5ba7c85b18
+langfuse_docker_stage0_dataset_config: all
+langfuse_docker_stage0_dataset_split: test
+langfuse_docker_stage0_dataset_length: 20
+langfuse_docker_stage0_dataset_file: "{{ role_path }}/files/datasets/typed-decisions-stage0.json"
+langfuse_docker_stage0_dataset_sha256: aaaf49a60cbf8f33e0086f633cad1e890d652380ccf4442dba53ecf80b48f32b
+langfuse_docker_stage0_evaluator_name: Typed decisions
+langfuse_docker_stage0_evaluator_description: >-
+  Scores exact typed answers, numeric equivalence, and probability calibration
+  against the pinned test subset.
+
+langfuse_docker_container_name: langfuse-web
+langfuse_docker_worker_container_name: langfuse-worker
+
+# Restart policy applied to every service in the stack.
+langfuse_docker_restart_policy: unless-stopped
+
+# Persistent state (bind-mounted to /opt/langfuse — durable, snapshotted).
+langfuse_docker_data_dir: /opt/langfuse
+langfuse_docker_postgres_data_dir: "{{ langfuse_docker_data_dir }}/postgres"
+langfuse_docker_clickhouse_data_dir: "{{ langfuse_docker_data_dir }}/clickhouse/data"
+langfuse_docker_clickhouse_logs_dir: "{{ langfuse_docker_data_dir }}/clickhouse/logs"
+langfuse_docker_clickhouse_config_dir: "{{ langfuse_docker_data_dir }}/clickhouse/config"
+langfuse_docker_clickhouse_backups_dir: "{{ langfuse_docker_clickhouse_data_dir }}/backups"
+langfuse_docker_redis_data_dir: "{{ langfuse_docker_data_dir }}/redis"
+
+langfuse_docker_clickhouse_log_level: information
+
+# ClickHouse's own system log tables, not Langfuse data, which keeps no TTL.
+# A changed TTL makes ClickHouse rename the old table to <name>_0 at startup
+# and create a new one; the renamed table is dropped by hand.
+langfuse_docker_clickhouse_system_log_ttl_days: 14
+langfuse_docker_clickhouse_system_log_ttl_tables:
+  - query_log
+  - part_log
+
+# The container runs as this user and needs writable bind mounts.
+langfuse_docker_clickhouse_uid: "101"
+
+# Data dirs to create, with ownership. ClickHouse dirs are pre-owned by uid 101
+# (see above); Postgres and Redis dirs are pre-owned by uid 999.
+langfuse_docker_directories:
+  - path: "{{ langfuse_docker_data_dir }}"
+    owner: root
+    group: root
+  - path: "{{ langfuse_docker_postgres_data_dir }}"
+    owner: "999"
+    group: "999"
+    mode: "0700"
+  - path: "{{ langfuse_docker_clickhouse_data_dir }}"
+    owner: "{{ langfuse_docker_clickhouse_uid }}"
+    group: "{{ langfuse_docker_clickhouse_uid }}"
+  - path: "{{ langfuse_docker_clickhouse_backups_dir }}"
+    owner: "{{ langfuse_docker_clickhouse_uid }}"
+    group: "{{ langfuse_docker_clickhouse_uid }}"
+    mode: "0750"
+  - path: "{{ langfuse_docker_clickhouse_logs_dir }}"
+    owner: "{{ langfuse_docker_clickhouse_uid }}"
+    group: "{{ langfuse_docker_clickhouse_uid }}"
+  - path: "{{ langfuse_docker_clickhouse_config_dir }}"
+    owner: root
+    group: root
+  # Redis writes snapshots as the container user.
+  - path: "{{ langfuse_docker_redis_data_dir }}"
+    owner: "999"
+    group: "999"
+
+# Compose service names — also the Docker DNS hostnames used in the URLs below.
+langfuse_docker_postgres_service: postgres
+langfuse_docker_clickhouse_service: clickhouse
+langfuse_docker_redis_service: redis
+
+# Container-internal wire ports (image contracts — the protocol ports baked into
+# each image, not the externally published service ports). Used only for
+# in-network service-to-service URLs.
+langfuse_docker_postgres_internal_port: 5432
+langfuse_docker_clickhouse_http_port: 8123
+langfuse_docker_clickhouse_native_port: 9000
+langfuse_docker_redis_internal_port: 6379
+
+# Only langfuse-web is published; every other service stays on the Compose
+# network.
+# The caller supplies the published web port and public hostname.
+langfuse_docker_nextauth_url: "https://{{ langfuse_docker_hostname }}"
+
+# OIDC values are caller inputs when single sign-on is enabled.
+langfuse_docker_auth_custom_name: OIDC
+langfuse_docker_auth_custom_issuer: ""
+langfuse_docker_auth_custom_client_id: langfuse
+langfuse_docker_auth_custom_client_secret: ""
+langfuse_docker_oidc_enabled: "{{ langfuse_docker_auth_custom_client_secret | length > 0 }}"
+
+# Database identity + connection URLs (composed here; template stays literal).
+langfuse_docker_postgres_user: langfuse
+langfuse_docker_postgres_db: langfuse
+langfuse_docker_clickhouse_user: clickhouse
+langfuse_docker_clickhouse_db: default
+
+langfuse_docker_database_url: >-
+  postgresql://{{ langfuse_docker_postgres_user }}:{{ langfuse_docker_postgres_password }}@{{
+  langfuse_docker_postgres_service }}:{{ langfuse_docker_postgres_internal_port }}/{{
+  langfuse_docker_postgres_db }}
+langfuse_docker_clickhouse_url: >-
+  http://{{ langfuse_docker_clickhouse_service }}:{{ langfuse_docker_clickhouse_http_port }}
+langfuse_docker_clickhouse_migration_url: >-
+  clickhouse://{{ langfuse_docker_clickhouse_service }}:{{ langfuse_docker_clickhouse_native_port }}
+langfuse_docker_clickhouse_external_url: ""
+langfuse_docker_clickhouse_external_migration_url: ""
+langfuse_docker_clickhouse_external_password: ""
+
+# External S3 blob storage.
+langfuse_docker_s3_event_prefix: "events/"
+langfuse_docker_s3_media_prefix: "media/"
+langfuse_docker_s3_concurrent_reads: 50
+langfuse_docker_s3_concurrent_writes: 200
+langfuse_docker_ingestion_queue_concurrency: 60
+langfuse_docker_otel_ingestion_queue_concurrency: 40
+langfuse_docker_redis_seen_event_cache: "true"
+langfuse_docker_worker_count: 1
+
+langfuse_docker_llm_connection_whitelisted_host: >-
+  {{ langfuse_docker_router_base_url | urlsplit('hostname') }}
+
+# Compose services to restart this converge (e.g. ["langfuse-worker"]); empty restarts nothing.
+langfuse_docker_restart_services: []

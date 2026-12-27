@@ -1,0 +1,202 @@
+---
+
+# Deploy Langfuse and its supporting services with Docker Compose.
+
+- name: Require Langfuse credentials and external endpoints from the caller
+  ansible.builtin.assert:
+    that:
+      - langfuse_docker_clickhouse_endpoint in ['embedded', 'external']
+      - langfuse_docker_s3_bucket | trim | length > 0
+      - langfuse_docker_s3_region | trim | length > 0
+      - langfuse_docker_stage0_dataset_name | trim | length > 0
+      - langfuse_docker_web_port | default(0) | int > 0
+      - langfuse_docker_web_port | default(0) | int <= 65535
+      - langfuse_docker_hostname | default('') | trim | length > 0
+      - langfuse_docker_s3_endpoint | default('') | trim | length > 0
+      - langfuse_docker_s3_access_key_id | default('') | string | length > 0
+      - langfuse_docker_s3_secret_access_key | default('') | string | length > 0
+      - langfuse_docker_postgres_password | default('') | string | length > 0
+      - langfuse_docker_redis_auth | default('') | string | length > 0
+      - langfuse_docker_init_org | default('') | string | length > 0
+      - langfuse_docker_init_project | default('') | string | length > 0
+      - langfuse_docker_init_user_email | default('') | string | length > 0
+      - langfuse_docker_init_user_password | default('') | string | length > 0
+      - langfuse_docker_init_public_key | default('') | string | length > 0
+      - langfuse_docker_init_secret_key | default('') | string | length > 0
+      - langfuse_docker_router_base_url | default('') | trim | length > 0
+      - langfuse_docker_router_secret_key | default('') | string | length > 0
+      - >-
+        langfuse_docker_clickhouse_endpoint != 'external'
+        or (langfuse_docker_clickhouse_external_url | default('') | length > 0
+            and langfuse_docker_clickhouse_external_migration_url | default('') | length > 0
+            and langfuse_docker_clickhouse_external_password | default('') | length > 0)
+      - >-
+        not (langfuse_docker_oidc_enabled | bool)
+        or (langfuse_docker_auth_custom_issuer | default('') | length > 0
+            and langfuse_docker_auth_custom_client_secret | default('') | length > 0)
+    fail_msg: >-
+      Set all required Langfuse inputs. External ClickHouse needs its HTTP URL,
+      native URL and password; enabled OIDC needs an issuer and client secret.
+  no_log: true
+
+- name: Require embedded ClickHouse credentials from the caller
+  ansible.builtin.assert:
+    that:
+      - langfuse_docker_clickhouse_password | default('') | string | length > 0
+    fail_msg: Set langfuse_docker_clickhouse_password when ClickHouse is embedded.
+  when: langfuse_docker_clickhouse_endpoint == 'embedded'
+  no_log: true
+
+- name: Create Langfuse data directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode | default('0755') }}"
+  loop: "{{ langfuse_docker_directories }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# ClickHouse server configuration (config.d override)
+# Rendered before any compose run: docker-compose.yml bind-mounts this file into
+# the ClickHouse container, and Docker creates a directory at that path if the
+# file is absent.
+
+- name: Deploy the ClickHouse config.d override
+  ansible.builtin.template:
+    src: clickhouse-system-logs.xml.j2
+    dest: "{{ langfuse_docker_clickhouse_config_dir }}/system_logs.xml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart langfuse
+
+- name: Deploy the ClickHouse backups config
+  ansible.builtin.template:
+    src: config.d/backups.xml.j2
+    dest: "{{ langfuse_docker_clickhouse_config_dir }}/backups.xml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart langfuse
+
+- name: Seed caller-provided Langfuse application secrets
+  ansible.builtin.import_tasks: seed_secrets.yml
+
+- name: Check and upgrade embedded ClickHouse
+  ansible.builtin.import_tasks: upgrade.yml
+  when: langfuse_docker_clickhouse_endpoint == 'embedded'
+
+- name: Deploy Langfuse docker-compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ langfuse_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"  # contains datastore passwords + app secrets
+  no_log: true
+  notify: Restart langfuse
+
+- name: Deploy Langfuse via docker compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ langfuse_docker_data_dir }}"
+    state: present
+    # Removes containers for services the template no longer renders.
+    remove_orphans: true
+  register: langfuse_docker_compose_result
+  changed_when: >-
+    (langfuse_docker_compose_result.actions | default([]))
+    | selectattr('status', 'in', ['Creating', 'Recreating', 'Pulling', 'Building'])
+    | list | length > 0
+  no_log: true
+
+- name: Restart the requested Langfuse services
+  community.docker.docker_compose_v2:
+    project_src: "{{ langfuse_docker_data_dir }}"
+    services: "{{ langfuse_docker_restart_services }}"
+    state: restarted
+  when: langfuse_docker_restart_services | length > 0
+  no_log: true
+
+# Health Check
+# First boot runs postgres + clickhouse migrations before the web server listens,
+# so the port wait and the health poll are both generous.
+
+- name: Wait for Langfuse web port to be ready
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ langfuse_docker_web_port }}"
+    timeout: 180
+
+- name: Verify Langfuse health endpoint responds
+  ansible.builtin.uri:
+    # The web container serves its health route under /api/public/health;
+    # /api/health is the worker's route and 404s here on both 3.x and 4.x.
+    url: "http://127.0.0.1:{{ langfuse_docker_web_port }}/api/public/health"
+    method: GET
+    status_code: 200
+  register: langfuse_docker_health
+  retries: 30
+  delay: 10
+  until: langfuse_docker_health.status == 200
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Verify Langfuse worker health endpoint responds
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:3030/api/health?failIfQueueConsumptionStuck=true"
+    method: GET
+    status_code: 200
+  register: langfuse_docker_worker_health
+  retries: 30
+  delay: 10
+  until: langfuse_docker_worker_health.status == 200
+  changed_when: false
+  when: not ansible_check_mode
+
+# Headless Provisioning of LLM Provider
+
+- name: Provision LiteLLM router in Langfuse
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ langfuse_docker_web_port }}/api/public/llm-connections"
+    method: PUT
+    url_username: "{{ langfuse_docker_init_public_key }}"
+    url_password: "{{ langfuse_docker_init_secret_key }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      provider: "litellm-router"
+      adapter: "openai"
+      baseURL: "{{ langfuse_docker_router_base_url }}"
+      secretKey: "{{ langfuse_docker_router_secret_key }}"
+    # The upsert returns 200 for updates and 201 for creates.
+    status_code: [200, 201]
+  register: langfuse_docker_llm_connection
+  # A web container that has just passed its health check can still time out
+  # on this first API write, so retry it before failing the converge.
+  retries: 5
+  delay: 10
+  until: langfuse_docker_llm_connection.status in [200, 201]
+  changed_when: false
+  # The request body carries the router master key.
+  no_log: true
+  failed_when: langfuse_docker_llm_connection.status not in [200, 201]
+
+- name: Reconcile native datasets, prices, and judge evaluators
+  ansible.builtin.include_tasks: reconcile-native-evaluation.yml
+  when:
+    - not ansible_check_mode
+    - langfuse_docker_native_evaluation_enabled | bool
+
+- name: Reconcile the Stage 0 typed-decisions dataset and evaluator
+  ansible.builtin.include_tasks: reconcile-stage0-evaluation.yml
+  when:
+    - not ansible_check_mode
+    - langfuse_docker_stage0_eval_reconcile_enabled | bool
+
+- name: Reconcile the Stage 0 agent-trace train and holdout datasets
+  ansible.builtin.include_tasks: reconcile-stage0-trace-datasets.yml
+  when:
+    - not ansible_check_mode
+    - langfuse_docker_stage0_trace_reconcile_enabled | bool

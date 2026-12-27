@@ -1,42 +1,28 @@
 # phoenix_docker
 
-Deploys Arize Phoenix with Docker Compose: the Phoenix server, its PostgreSQL
-database and a PostgreSQL exporter. Phoenix receives OTLP traces and shows
-traces, evaluations, datasets and prompts.
-
-## Usage
-
-```yaml
-- name: Configure Arize Phoenix
-  hosts: phoenix_group
-  become: true
-  gather_facts: true
-  roles:
-    - role: jacobpevans.observability.phoenix_docker
-```
-
-The role installs Docker through `jacobpevans.platform.docker_engine`.
+Deploys Arize Phoenix, PostgreSQL and a database metrics exporter with Docker
+Compose. The role installs Docker through `jacobpevans.platform.docker_engine`.
 
 ## Inputs
 
-| Variable | Purpose |
-| --- | --- |
-| `ai_subdomain` | Zone of the public name `phoenix.<zone>` and of the login server |
-| `phoenix_docker_postgres_password` | Database password |
-| `phoenix_docker_admin_secret` | Bearer token of the system user; the role reads and sets the retention policy with it |
-| `phoenix_docker_default_admin_initial_password` | Password of the first administrator, read by Phoenix on first boot only |
-| `phoenix_docker_oidc_client_secret` | Client secret of the single sign-on login; empty leaves that login out |
-| `openbao_secrets_kv_mount`, `openbao_secrets_converge_writer_token` | Where and with which token the role stores the session signing key |
-| `phoenix_docker_retention_days` | Days a trace is kept; `0` keeps every trace |
+The caller supplies the public hostname, the four published ports, the database
+password, the administrator token and initial password, and a stable session
+signing key. Use the existing signing key when moving a running deployment.
+The role checks the local copy before applying changes and refuses a mismatch.
 
-The ports come from `tofu_data.constants.service_ports`: `phoenix_web`,
-`phoenix_grpc`, `phoenix_metrics` and `phoenix_postgres_exporter`.
+For OIDC, supply a discovery URL and client secret. Without a client secret,
+Phoenix uses local login by default. See [the argument spec](meta/argument_specs.yml)
+for input names, types and defaults.
 
 ## Changes to a running stack
 
-When the Compose file changes, the role first takes a database dump. That run
-starts the dump and stops with a message. Run the play again after the dump is
-complete: the role checks the dump, keeps it in `phoenix_docker_dump_dir` and
-applies the change.
+Before changing Compose on an existing database, the role starts a dump and
+stops the run. Run the play again after the dump completes. The role validates
+the dump, saves it in `phoenix_docker_dump_dir` and applies the change.
 
-`-e phoenix_docker_restart=true` restarts only the Phoenix container.
+Setting `phoenix_docker_predump_enabled` to `false` skips the dump. The role
+still renders Compose and reconciles services. Set `phoenix_docker_restart`
+to `true` to request a separate restart of only the Phoenix container.
+
+The default `phoenix_docker_retention_days` of zero keeps every trace.
+A positive value allows Phoenix to delete older traces.

@@ -8,9 +8,8 @@ argument_specs:
       - Renders a compose project that runs Phoenix, its Postgres database and
         a database metrics exporter, with Docker itself installed by the
         dependency declared in the role metadata.
-      - The role keeps the session signing key in the secrets store, dumps the
-        database before a change of the compose file, waits until Phoenix
-        answers and sets the trace retention.
+      - The role verifies the supplied signing key, protects database changes
+        with a dump and sets trace retention after Phoenix starts.
     options:
       phoenix_docker_image:
         description: Container image of Phoenix, pinned to a specific release.
@@ -29,6 +28,11 @@ argument_specs:
         type: str
         default: phoenix
 
+      phoenix_docker_restart:
+        description: Restart only the Phoenix service after Compose reconciliation.
+        type: bool
+        default: false
+
       phoenix_docker_restart_policy:
         description: Docker restart policy of every service in the project.
         type: str
@@ -44,7 +48,9 @@ argument_specs:
         type: path
 
       phoenix_docker_predump_enabled:
-        description: Whether the role dumps the database before it changes the compose file.
+        description: >-
+          Dump an existing database before changing Compose. When false, the role still renders
+          the Compose file and reconciles the services. Only the dump is disabled.
         type: bool
         default: true
 
@@ -118,43 +124,50 @@ argument_specs:
           - --collector.long_running_transactions
 
       phoenix_docker_web_port:
-        description: >-
-          Host port of the web interface and of trace ingest over HTTP, taken from the inventory's
-          port constants.
+        description: Published port for the web interface and HTTP trace ingestion.
         type: int
+        required: true
 
       phoenix_docker_grpc_port:
-        description: Host port of trace ingest over gRPC, taken from the inventory's port constants.
+        description: Published port for gRPC trace ingestion.
         type: int
+        required: true
 
       phoenix_docker_metrics_port:
-        description: Host port of Phoenix's metrics, taken from the inventory's port constants.
+        description: Published port for Phoenix metrics.
         type: int
+        required: true
 
       phoenix_docker_postgres_exporter_port:
-        description: Host port of the database metrics exporter, taken from the inventory's port constants.
+        description: Published port for database metrics.
         type: int
+        required: true
 
       phoenix_docker_hostname:
-        description: Public host name of Phoenix, built from the shared subdomain by default.
+        description: Public host name of Phoenix.
         type: str
+        required: true
 
       phoenix_docker_public_url:
         description: Public address of Phoenix, built from the host name by default.
         type: str
 
-      phoenix_docker_admin_secret:
-        description: >-
-          Bearer token of the system user; the role reads and sets the retention policy with it and
-          stops when it is empty.
+      phoenix_docker_secret:
+        description: Stable session signing key of at least 32 characters including a lowercase letter and a digit.
         type: str
-        default: ""
+        required: true
+        no_log: true
+
+      phoenix_docker_admin_secret:
+        description: Bearer token used to read and set trace retention.
+        type: str
+        required: true
         no_log: true
 
       phoenix_docker_default_admin_initial_password:
-        description: Password of the first admin, used only on the first start; the role stops when it is empty.
+        description: Password of the first administrator, used only on first start.
         type: str
-        default: ""
+        required: true
         no_log: true
 
       phoenix_docker_oidc_idp:
@@ -173,17 +186,18 @@ argument_specs:
         default: phoenix
 
       phoenix_docker_oidc_config_url:
-        description: Discovery document of the identity provider, built from the shared subdomain by default.
+        description: Discovery URL of the identity provider, required when OIDC is enabled.
         type: str
+        default: ""
 
       phoenix_docker_oidc_client_secret:
-        description: Client secret of the single sign-on login; empty leaves that login out.
+        description: Client secret of the single sign-on login. Leave empty to disable it.
         type: str
         default: ""
         no_log: true
 
       phoenix_docker_oidc_enabled:
-        description: Whether single sign-on is configured; true by default when the client secret is set.
+        description: Whether single sign-on is configured. Enabled by default when the client secret is set.
         type: bool
 
       phoenix_docker_oidc_allow_sign_up:
@@ -204,9 +218,9 @@ argument_specs:
         default: phoenix
 
       phoenix_docker_postgres_password:
-        description: Password of the database user; the role stops when it is empty.
+        description: Password of the database user.
         type: str
-        default: ""
+        required: true
         no_log: true
 
       phoenix_docker_sql_database_url:
@@ -224,6 +238,6 @@ argument_specs:
         type: str
 
       phoenix_docker_retention_days:
-        description: Days Phoenix keeps a trace; 0 keeps every trace.
+        description: Days Phoenix keeps a trace. Zero keeps every trace.
         type: int
         default: 0

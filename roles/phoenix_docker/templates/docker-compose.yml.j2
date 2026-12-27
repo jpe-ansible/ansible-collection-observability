@@ -1,20 +1,5 @@
 ---
-# Arize Phoenix (LLM tracing + evals) via Docker Compose in an LXC.
-# Services: postgres, postgres-exporter, phoenix.
-# Rendered by ansible-proxmox-ai/roles/phoenix_docker — do not edit by hand.
-#
-# Postgres bind-mounts its data under {{ phoenix_docker_data_dir }} (durable,
-# snapshotted); the phoenix container is stateless. OTLP ingest is served by
-# phoenix itself: HTTP at :{{ phoenix_docker_http_internal_port }}/v1/traces
-# (the path Cribl Stream POSTs to) and gRPC at :{{ phoenix_docker_grpc_internal_port }}.
-#
-# Ship stdout/stderr to journald with tag `phoenix` instead of the default
-# json-file driver, which stays on local disk and never reaches the SIEM.
-# Tag is a bare identifier (no ':' or whitespace) so rsyslog's syslog-header
-# regex extracts it as $programname. The host's rsyslog forwarder
-# (ansible-proxmox-apps, inventory/host_vars/phoenix.yml) matches on that tag
-# and forwards it, on this stack's own port (tofu-proxmox constants), to this
-# stack's own dedicated Splunk index. One tag, one index, for the whole stack.
+# Phoenix and its database services share a journald tag.
 x-logging: &phoenix_docker_logging
   driver: journald
   options:
@@ -34,7 +19,12 @@ services:
     volumes:
       - {{ phoenix_docker_postgres_data_dir }}:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U {{ phoenix_docker_postgres_user }}"]
+      # Both clients need the application database to accept a query over TCP.
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${POSTGRES_PASSWORD}" psql -X -w -h 127.0.0.1
+          -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c 'SELECT 1'
       interval: 3s
       timeout: 3s
       retries: 10
@@ -84,24 +74,17 @@ services:
       # Auth: local accounts + API keys on; the bootstrap admin password is
       # honoured on first boot only.
       PHOENIX_ENABLE_AUTH: "true"
-      PHOENIX_SECRET: "{{ phoenix_docker_secrets.phoenix_secret }}"
+      PHOENIX_SECRET: "{{ phoenix_docker_secret }}"
       PHOENIX_ADMIN_SECRET: "{{ phoenix_docker_admin_secret }}"
       PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD: "{{ phoenix_docker_default_admin_initial_password }}"
 {% if phoenix_docker_oidc_enabled | bool %}
-      # SSO via Authelia (generic OIDC). The <IDP> token in the variable name
-      # is also the callback path segment: /oauth2/{{ phoenix_docker_oidc_idp }}/tokens.
       PHOENIX_OAUTH2_{{ phoenix_docker_oidc_idp | upper }}_DISPLAY_NAME: "{{ phoenix_docker_oidc_display_name }}"
       PHOENIX_OAUTH2_{{ phoenix_docker_oidc_idp | upper }}_CLIENT_ID: "{{ phoenix_docker_oidc_client_id }}"
       PHOENIX_OAUTH2_{{ phoenix_docker_oidc_idp | upper }}_CLIENT_SECRET: "{{ phoenix_docker_oidc_client_secret }}"
       PHOENIX_OAUTH2_{{ phoenix_docker_oidc_idp | upper }}_OIDC_CONFIG_URL: "{{ phoenix_docker_oidc_config_url }}"
       PHOENIX_OAUTH2_{{ phoenix_docker_oidc_idp | upper }}_ALLOW_SIGN_UP: "{{ phoenix_docker_oidc_allow_sign_up }}"
 {% endif %}
-    # CMD, not CMD-SHELL. The Phoenix image ships no shell, so a CMD-SHELL probe
-    # cannot run at all: every attempt exits -1 with `exec: "/bin/sh": no such
-    # file or directory` and the container reports unhealthy forever while the
-    # application serves normally. The exec form invokes the interpreter
-    # directly. Trailing `|| exit 1` is dropped with the shell -- a non-zero
-    # exit from the interpreter is already a failed probe.
+    # The image uses an exec probe because it has no shell.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:{{ phoenix_docker_http_internal_port }}/healthz').status == 200 else 1)"]
       interval: 10s

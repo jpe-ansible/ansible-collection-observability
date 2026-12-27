@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.23.0...v0.24.0) (2026-12-27)
+
+
+### Features
+
+* **langfuse_docker:** add Langfuse with configurable ingestion and evaluation ([#133](https://github.com/jpe-ansible/ansible-collection-observability/issues/133)) ([9961af2](https://github.com/jpe-ansible/ansible-collection-observability/commit/9961af23b65428993221aa1c5b506d5f53efe514))
+
 ## [0.23.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.2...v0.23.0) (2026-12-27)
 
 

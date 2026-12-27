@@ -50,14 +50,8 @@ argument_specs:
           matches its own filename instead of a literal hash kept in the role.
         type: str
 
-      node_exporter_listen_address:
-        description: >-
-          Address the metrics endpoint binds to, derived by the role from the
-          address of the target's default route so metrics are reachable only
-          on the network that scrapes them, falling back to every interface
-          when the target has no default route.
-        type: str
-
+      # node_exporter_listen_address is checked in the role's first task: it needs the target's
+      # facts, and Ansible evaluates every option here also in a tagged run that gathers none.
       node_exporter_port:
         description: >-
           TCP port the metrics endpoint listens on, paired with the listen

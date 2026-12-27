@@ -15,9 +15,10 @@
       - ansible_facts['architecture'] in ['x86_64', 'aarch64']
       - node_exporter_version is defined and node_exporter_version | length > 0
       - node_exporter_port is defined and node_exporter_port | string | length > 0
+      - node_exporter_listen_address | length > 0
     fail_msg: >-
       One or more critical configuration variables (architecture, version,
-      or port) are undefined, empty, or unsupported.
+      port, or listen address) are undefined, empty, or unsupported.
     quiet: true
   tags:
     - node_exporter

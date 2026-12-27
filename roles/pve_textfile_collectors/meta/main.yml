@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: pve_textfile_collectors
+  author: JacobPEvans
+  description: Schedule ZFS, Corosync and HA textfile collectors
+  license: Apache-2.0
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions: [bookworm, trixie]
+  galaxy_tags: [monitoring, observability]
+dependencies: []

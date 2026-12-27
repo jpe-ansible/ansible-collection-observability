@@ -1,0 +1,153 @@
+---
+- name: Create fixture directories
+  ansible.builtin.file:
+    path: "{{ render_tmp }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - bin
+    - scripts
+    - output/healthy
+    - output/degraded
+    - output/failing
+    - output/absent
+    - txgs/tank
+    - txgs/mirror
+
+- name: Install the fixture zpool command
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/zpool"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -u
+      case "${1:-}" in
+        list)
+          if [[ "$*" == *"name,size,alloc,free,frag,cap"* ]]; then
+            printf '%s\n' 'tank 10000 5000 5000 20% 50%' 'mirror 20000 10000 10000 30% 50%'
+          else
+            printf '%s\n' tank mirror
+          fi
+          ;;
+        status)
+          case "${3:-}" in
+            tank)
+              printf '%s\n' '  pool: tank' ' state: ONLINE' \
+                ' scan: scrub in progress since Tue Oct  6 12:00:00 2026' \
+                '        5.00% done, 00:20:00 to go' 'errors: No known data errors'
+              ;;
+            mirror)
+              printf '%s\n' '  pool: mirror' ' state: DEGRADED' \
+                ' scan: scrub repaired 1000 in 00:10:00 with 2 errors on Mon Oct  5 10:00:00 2026' \
+                'errors: No known data errors'
+              ;;
+            *) exit 1 ;;
+          esac
+          ;;
+        iostat)
+          case "${4:-}" in
+            tank) printf '%s%s\n' \
+              'tank 100 50 10 20 3000 4000 1000000000 2000000000 '\
+              '3000000000 4000000000 5000000000 6000000000 7000000000 8000000000' ;;
+            mirror) printf '%s%s\n' \
+              'mirror 200 100 30 40 5000 6000 9000000000 10000000000 '\
+              '11000000000 12000000000 13000000000 14000000000 15000000000 16000000000' ;;
+            *) exit 1 ;;
+          esac
+          ;;
+        *) exit 1 ;;
+      esac
+
+- name: Install the fixture zfs command
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/zfs"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      [[ "${1:-}" == list ]] || exit 2
+      exit 0
+
+- name: Install the fixture Corosync statistics command
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/corosync-cmapctl"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      printf '%s\n' \
+        'stats.knet.node2.link0.connected (u8) = 1' \
+        'stats.knet.node2.link0.latency_avg (u32) = 1000' \
+        'stats.knet.node2.link0.latency_max (u32) = 2000' \
+        'stats.knet.node2.link1.connected (u8) = 0' \
+        'stats.knet.node2.link1.latency_avg (u32) = 3000' \
+        'stats.knet.node2.link1.latency_max (u32) = 4000'
+
+- name: Install the fixture Corosync quorum command
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/corosync-quorumtool"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      printf '%s\n' 'Quorate: Yes' 'Expected votes: 3' 'Total votes: 3' 'Quorum: 2'
+
+- name: Install the slow zpool fixture
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/zpool-slow"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      sleep 10
+
+- name: Create transaction group fixture data
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/txgs/{{ item }}/txgs"
+    mode: "0644"
+    content: |
+      txg birth state ndirty nread nwritten reads writes otime qtime wtime stime
+      {% if item == 'mirror' %}
+      0 0 C 8000 0 0 0 0 0 0 0 99000000000
+      {% for txg in range(95) %}
+      {{ txg }} 0 C 8000 0 0 0 0 0 0 0 3000000000
+      {% endfor %}
+      {% endif %}
+      1 1000 C 100 0 0 0 0 0 0 0 1000000000
+      2 2000 C 200 0 0 0 0 0 0 0 2000000000
+      3 3000 C 300 0 0 0 0 0 0 0 3000000000
+      4 4000 C 400 0 0 0 0 0 0 0 4000000000
+      5 5000 C 500 0 0 0 0 0 0 0 5000000000
+      6 6000 S 9000 0 0 0 0 0 0 0 0
+      7 7000 O 9500 0 0 0 0 0 0 0 0
+  loop:
+    - tank
+    - mirror
+
+- name: Install the fixture HA manager command
+  ansible.builtin.copy:
+    dest: "{{ render_tmp }}/bin/ha-manager"
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      case "${HA_FIXTURE_CASE:-}" in
+        healthy)
+          printf '%s\n' \
+            'quorum OK' \
+            'master samplea (active, Tue Oct 13 20:04:41 2026)' \
+            'fencing armed (CRM watchdog active)' \
+            'lrm sampleb (idle, watchdog standby, Tue Oct 13 20:04:37 2026)' \
+            'lrm samplea (active, watchdog active, Tue Oct 13 20:04:33 2026)' \
+            'lrm samplec (active, watchdog active, Tue Oct 13 20:04:41 2026)' \
+            'lrm sampled (idle, watchdog standby, Tue Oct 13 20:04:41 2026)' \
+            'service ct:100001 (samplec, started)' \
+            'service vm:100002 (samplea, started)'
+          ;;
+        degraded)
+          printf '%s\n' \
+            'quorum lost' \
+            'master samplea (standby, Tue Oct 13 20:04:41 2026)' \
+            'fencing disarmed (CRM watchdog inactive)' \
+            'lrm sampleb (old timestamp)' \
+            'service ct:100001 (samplec, error)' \
+            'service vm:100002 (samplea, fence)'
+          ;;
+        failing) exit 1 ;;
+        *) exit 2 ;;
+      esac

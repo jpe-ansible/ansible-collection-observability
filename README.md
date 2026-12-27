@@ -24,6 +24,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | `jacobpevans.observability.pve_health_telemetry` | Emit structured hypervisor health and backup identity samples |
 | `jacobpevans.observability.pve_node_exporter` | Install pinned node_exporter and zfs_exporter services and hardware collectors |
 | `jacobpevans.observability.pve_syslog_forwarder` | Forward host, health, firewall and task logs with separate rsyslog queues |
+| `jacobpevans.observability.pve_textfile_collectors` | Schedule ZFS, Corosync and HA textfile collectors |
 | `jacobpevans.observability.service_deadman` | Timer-driven deadman watchdog alerting (ntfy + healthchecks) on keystone SPOF service... |
 | `jacobpevans.observability.status_stack` | Status page (Gatus) and uptime monitors (Uptime Kuma), built from the service catalog |
 | `jacobpevans.observability.syslog_forwarder` | Forward host + service logs to the central syslog pipeline (HAProxy VIP -> Cribl Edge... |

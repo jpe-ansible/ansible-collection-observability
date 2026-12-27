@@ -30,11 +30,11 @@ def alert_state(tags, priority=None):
     }
 
 
-def correlation_key(topic, title):
+def correlation_key(area, title):
     # The alert identity is the title before the detail separator; producers
     # put changing counts and error text after it. Nothing inside the name is
     # rewritten, so alerts that differ by an id or number stay distinct.
-    return "fk:ntfy:%s:%s" % (topic, (title or "").split(" — ", 1)[0])
+    return "fk:ntfy:%s:%s" % (area, (title or "").split(" — ", 1)[0])
 
 
 def escape_lucene_phrase(value):
@@ -66,7 +66,7 @@ def remembered_ticket(base, token, key, record, now, zammad_call):
         raise
     if not isinstance(ticket, dict) or ticket.get("id") is None:
         return None
-    if _ticket_key(ticket) != key:
+    if ticket_key(ticket) != key:
         return None
 
     state = ticket_state_name(ticket)
@@ -78,19 +78,33 @@ def remembered_ticket(base, token, key, record, now, zammad_call):
     return ticket
 
 
-def find_ticket(base, token, key, zammad_call):
-    active = _search_tickets(base, token, key, ACTIVE_STATES, zammad_call)
-    for result in active:
-        ticket = _expanded_ticket(base, token, result, zammad_call)
-        if ticket and ticket.get("id") is not None and _ticket_key(ticket) == key:
-            ticket["state"] = ticket.get("state") or "open"
-            return ticket
+def find_ticket(base, token, candidates, now, zammad_call):
+    # An open ticket takes precedence over reopening the area key.
+    key = next(iter(candidates))
+    recent = None
+    for candidate, record in candidates.items():
+        ticket = remembered_ticket(base, token, candidate, record, now, zammad_call)
+        if ticket:
+            if ticket_state_name(ticket) != "closed":
+                return ticket
+            if candidate == key:
+                recent = ticket
+            continue
+        active = _search_tickets(base, token, candidate, ACTIVE_STATES, zammad_call)
+        for result in active:
+            ticket = _expanded_ticket(base, token, result, zammad_call)
+            if ticket and ticket.get("id") is not None and ticket_key(ticket) == candidate:
+                ticket["state"] = ticket.get("state") or "open"
+                return ticket
+
+    if recent:
+        return recent
 
     closed = _search_tickets(base, token, key, CLOSED_STATES, zammad_call)
     matches = []
     for result in closed:
         ticket = _expanded_ticket(base, token, result, zammad_call)
-        if ticket and ticket.get("id") is not None and _ticket_key(ticket) == key:
+        if ticket and ticket.get("id") is not None and ticket_key(ticket) == key:
             ticket["state"] = ticket.get("state") or "closed"
             matches.append(ticket)
     if not matches:
@@ -123,7 +137,7 @@ def _expanded_ticket(base, token, ticket, zammad_call):
     return ticket
 
 
-def _ticket_key(ticket):
+def ticket_key(ticket):
     title = ticket.get("title")
     if not isinstance(title, str):
         return None
@@ -209,11 +223,6 @@ def load_repeat_state(state_dir):
     if not isinstance(state, dict):
         raise ValueError("repeat state file must contain a JSON object")
     return state
-
-
-def load_repeat_record(state_dir, key):
-    records = load_repeat_state(state_dir)
-    return records, records.get(repeat_state_key(key), {})
 
 
 def save_repeat_state(state_dir, state, key, record):

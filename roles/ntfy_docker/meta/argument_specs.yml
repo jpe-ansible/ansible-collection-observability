@@ -37,56 +37,11 @@ argument_specs:
           container name and the PROXMOX_SUBDOMAIN environment variable.
         type: str
       ntfy_docker_topics:
-        description: >-
-          Every topic the alert hub carries; every topic except the
-          informational ones forwards to Slack and is a Zammad candidate.
-        type: list
-        elements: str
-        default:
-          - keystone
-          - secrets-security
-          - observability
-          - network
-          - proxmox
-          - ai
-          - ai-jobs
-          - openbao
-          - media
-          - hardware
-          - router-budget
-          - status
-          - youtrack
-          - critical
+        description: Topic to Slack webhook key. The youtrack webhook is optional.
+        type: dict
       ntfy_docker_slack_alerts_key:
-        description: >-
-          Key into the Slack webhook map that selects the all-alerts channel,
-          derived from the platform collection's alerts webhook key variable.
+        description: Key of the Slack webhook shared by alert and area topics.
         type: str
-      ntfy_docker_slack_routes:
-        description: >-
-          Topics that post only to their own Slack channel instead of the
-          all-alerts channel; each needs a seeded webhook.
-        type: list
-        elements: str
-        default:
-          - critical
-      ntfy_docker_inform_topics:
-        description: >-
-          Informational topics that post only to their own Slack channel and
-          never forward to the all-alerts channel or Zammad.
-        type: list
-        elements: str
-        default:
-          - status
-          - youtrack
-      ntfy_docker_slack_optional_inform_topics:
-        description: >-
-          Informational topics whose Slack route is skipped instead of failing
-          the run while their webhook is unseeded.
-        type: list
-        elements: str
-        default:
-          - youtrack
       ntfy_docker_slack_webhooks:
         description: >-
           Slack incoming webhook URLs keyed by webhook key, read from the
@@ -94,9 +49,7 @@ argument_specs:
         type: dict
         no_log: true
       ntfy_docker_slack_alerts_template:
-        description: >-
-          Go template that formats the all-alerts Slack post from the topic,
-          title, truncated message and click link.
+        description: Go template for the message and click link on every Slack forwarder.
         type: str
       ntfy_docker_to_slack_version:
         description: Release version of the ntfy-to-slack forwarder that the role downloads and installs.
@@ -130,13 +83,11 @@ argument_specs:
         type: path
         default: /etc/ntfy-to-slack
       ntfy_docker_zammad_topics:
-        description: >-
-          Topics the Zammad subscriber listens to, derived by removing the
-          informational topics from the full topic list.
+        description: Topics the bridge listens to, including info for recoveries.
         type: list
         elements: str
       ntfy_docker_zammad_priority_filter:
-        description: Message priorities the subscriber acts on; lower priorities stay Slack-only.
+        description: Message priorities the subscriber acts on for area topics.
         type: str
         default: "default,high,urgent"
       ntfy_docker_zammad_apt_keyring:
@@ -188,9 +139,7 @@ argument_specs:
         type: str
         default: keystone
       ntfy_docker_zammad_topic_groups:
-        description: >-
-          Maps each alert topic to the Zammad group that files its tickets;
-          unmapped topics fall back to the catch-all group.
+        description: Area tag to Zammad group. Unmapped or ambiguous areas use Incidents.
         type: dict
         default:
           secrets-security: Homelab Infrastructure
@@ -200,8 +149,7 @@ argument_specs:
           ai: AI/LLM Serving
           media: Media
           hardware: Homelab Infrastructure
-          keystone: Incidents
-          critical: Incidents
+          router-budget: Incidents
           openbao: Homelab Infrastructure
           ai-jobs: AI/LLM Serving
       ntfy_docker_zammad_api_url:
@@ -253,7 +201,7 @@ argument_specs:
         type: bool
         default: false
       ntfy_docker_ai_jobs_topic:
-        description: Topic that the publish-only ai-jobs user may write to.
+        description: Job topic the publisher may write to alongside info.
         type: str
         default: ai-jobs
       ntfy_docker_ai_jobs_user:

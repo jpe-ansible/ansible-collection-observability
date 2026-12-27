@@ -26,65 +26,35 @@ ntfy_docker_base_url: >-
 # =============================================================================
 # Alert hub: Slack fan-out
 # =============================================================================
-# Every topic the hub carries. Alert topics are forwarded to the all-alerts
-# Slack channel, while informational topics use their own channel. Every topic
-# is a Zammad candidate unless it is informational. A publisher on a topic
-# missing here reaches neither, so adding a publisher topic is an edit to this list.
-ntfy_docker_topics:
-  - keystone
-  - secrets-security
-  - observability
-  - network
-  - proxmox
-  - ai
-  - ai-jobs
-  - openbao
-  - media
-  - hardware
-  - router-budget
-  - status
-  - youtrack
-  - critical
-
-# Webhook key (in ntfy_docker_slack_webhooks) of the one high-priority channel
-# every alert topic is forwarded to. Required: the converge fails while it is
-# unseeded.
+# Topic to Slack webhook key. Area topics share the alert destination.
 ntfy_docker_slack_alerts_key: "{{ platform_alerts_slack_webhook_key }}"
-
-# Alert topics that post ONLY to a channel of their own, keyed by the same
-# topic name in ntfy_docker_slack_webhooks, instead of the all-alerts channel.
-# They stay Zammad candidates. Required once listed: the converge fails while
-# any listed topic's webhook is unseeded. critical carries paging alerts
-# (Splunk severity 5) to the critical-alerts channel.
-ntfy_docker_slack_routes:
-  - critical
-
-# Informational topics: each posts ONLY to its own Slack channel (keyed by the
-# topic name in ntfy_docker_slack_webhooks). They get no all-alerts forwarder
-# and no Zammad ticket, so their routine news never reaches the alert channel.
-# Must be a subset of ntfy_docker_topics. Each topic posts only when its webhook
-# is seeded, and an unseeded required topic fails the converge.
-ntfy_docker_inform_topics:
-  - status
-  - youtrack
-
-# Optional informational topics skip their Slack route while its webhook is
-# unseeded. They never fall back to the all-alerts channel.
-ntfy_docker_slack_optional_inform_topics:
-  - youtrack
+ntfy_docker_topics:
+  critical: critical
+  alert: &alerts "{{ ntfy_docker_slack_alerts_key }}"
+  info: status
+  keystone: *alerts
+  secrets-security: *alerts
+  observability: *alerts
+  network: *alerts
+  proxmox: *alerts
+  ai: *alerts
+  ai-jobs: *alerts
+  openbao: *alerts
+  media: *alerts
+  hardware: *alerts
+  router-budget: *alerts
+  status: status
+  youtrack: youtrack
 
 # Slack incoming-webhook URLs keyed by webhook key, from OpenBao
 # ext-notify/slack/webhooks/rw (openbao_secrets domain "ntfy" --
 # see dryvist.homelab.openbao_secrets).
 ntfy_docker_slack_webhooks: "{{ bao_ntfy_secrets | default({}, true) }}"
 
-# Slack text for the all-alerts channel (ntfy-to-slack Go template): topic, title, the message cut to 450
-# characters and the click link, at most 800 characters per post.
+# Title, message and click target on one line; the level is the channel.
 ntfy_docker_slack_alerts_template: >-
-  {% raw %}{{- printf "[%.40s] " .Topic -}}
-  {{- if .Title -}}{{- printf "*%.150s*: " .Title -}}{{- end -}}
-  {{- printf "%.450s" .Message -}}
-  {{- with .Click -}}{{- printf " <%.120s|Open>" . -}}{{- end -}}{% endraw %}
+  {% raw %}{{ with .Title }}*{{ printf "%.150s" . }}*: {{ end -}}
+  {{ printf "%.450s" .Message }}{{ with .Click }} <{{ . }}|Open>{{ end }}{% endraw %}
 
 # renovate: datasource=github-releases depName=ozskywalker/ntfy-to-slack
 ntfy_docker_to_slack_version: v3.0.0
@@ -99,10 +69,8 @@ ntfy_docker_to_slack_env_dir: /etc/ntfy-to-slack
 # =============================================================================
 # Alert hub: Zammad subscriber (native ntfy CLI, one shared subscribe service)
 # =============================================================================
-# Every alert topic is a Zammad candidate (informational topics are excluded);
-# ntfy_docker_zammad_topic_groups below decides where each one files.
-ntfy_docker_zammad_topics: "{{ ntfy_docker_topics | difference(ntfy_docker_inform_topics) | sort }}"
-# low/min priority messages stay Slack-only and never open a ticket.
+# Info carries recoveries. Status and youtrack are Slack-only.
+ntfy_docker_zammad_topics: "{{ ntfy_docker_topics.keys() | difference(['status', 'youtrack']) | sort }}"
 ntfy_docker_zammad_priority_filter: "default,high,urgent"
 ntfy_docker_zammad_apt_keyring: /etc/apt/keyrings/ntfy.gpg
 ntfy_docker_zammad_client_config: /etc/ntfy/client.yml
@@ -120,8 +88,7 @@ ntfy_docker_zammad_close_denylist:
 # attempt).
 ntfy_docker_zammad_failure_threshold: 3
 ntfy_docker_zammad_keystone_topic: keystone
-# topic -> Zammad group. Falls back to "Incidents" (the catch-all seeded by
-# every zammad_group.yml deployment) for a topic with no explicit mapping.
+# Area tag to Zammad group. Missing or ambiguous areas go to Incidents.
 # Every value here MUST be a group zammad_groups actually seeds.
 ntfy_docker_zammad_topic_groups:
   secrets-security: Homelab Infrastructure
@@ -131,8 +98,7 @@ ntfy_docker_zammad_topic_groups:
   ai: AI/LLM Serving
   media: Media
   hardware: Homelab Infrastructure
-  keystone: Incidents
-  critical: Incidents
+  router-budget: Incidents
   openbao: Homelab Infrastructure
   ai-jobs: AI/LLM Serving
 # Zammad connection for the subscriber's own token (svc-ntfy, seeded by
@@ -165,14 +131,8 @@ ntfy_docker_canary_check_name: ntfy-canary
 # =============================================================================
 # ai-jobs publisher
 # =============================================================================
-# Off by default. On: the server opens its auth database, one publish-only
-# user holds write-only access to ntfy_docker_ai_jobs_topic, and that user's
-# single access token is published to the open-llm bucket.
-#
-# ponytail: server-wide default access stays read-write, so anonymous callers
-# read and publish every topic, and this token publishes to any topic. The
-# user's ACL only denies the token reads on the topic. `ntfy access everyone
-# <topic> read-only` would limit publishing on the topic to token holders.
+# The job publisher writes to its job topic and info. Its wildcard deny
+# keeps the server's anonymous read-write default off this identity.
 ntfy_docker_ai_jobs_enabled: false
 ntfy_docker_ai_jobs_topic: ai-jobs
 ntfy_docker_ai_jobs_user: ai-jobs-publisher

@@ -1,7 +1,5 @@
 ---
-# Publish-only ntfy user for the ai-jobs topic: one user, one write-only ACL
-# entry on that topic, one access token, and the token published to the
-# open-llm bucket. Included from main.yml when ntfy_docker_ai_jobs_enabled.
+# The job publisher uses one access token for job reports and info.
 # Every ntfy call runs inside the container against the auth database the
 # compose volume persists. That database holds the token, and the publish
 # repeats on every converge, so a failed publish is healed by the next run.
@@ -60,10 +58,10 @@
       {{ ntfy_docker_ai_jobs_access.stdout_lines
          | select('match', '^- .* access to topic ') | list }}
     ntfy_docker_ai_jobs_acl_wanted:
-      - "- write-only access to topic {{ ntfy_docker_ai_jobs_topic }}"
+      - "{{ ntfy_docker_ai_jobs_topic }}"
+      - info
 
-# The user keeps exactly one entry, write-only on the topic. Any other entry
-# is cleared first, so the token cannot gain reach by drift.
+# Reset unexpected grants without interrupting a publisher that only needs an added topic.
 - name: Reset the user's topic access
   ansible.builtin.command:
     argv:
@@ -74,12 +72,15 @@
       - access
       - --reset
       - "{{ ntfy_docker_ai_jobs_user }}"
-  when:
-    - ntfy_docker_ai_jobs_acl_entries | length > 0
-    - ntfy_docker_ai_jobs_acl_entries != ntfy_docker_ai_jobs_acl_wanted
+  when: >-
+    ntfy_docker_ai_jobs_acl_entries | difference(
+      ['- no access to topic *'] +
+      (ntfy_docker_ai_jobs_acl_wanted | map('regex_replace', '^', '- write-only access to topic ') | list)
+    ) | length > 0
+  register: ntfy_docker_ai_jobs_acl_reset
   changed_when: true
 
-- name: Grant the user write-only access to the topic
+- name: Limit the publisher to write-only job reports
   ansible.builtin.command:
     argv:
       - docker
@@ -88,9 +89,13 @@
       - ntfy
       - access
       - "{{ ntfy_docker_ai_jobs_user }}"
-      - "{{ ntfy_docker_ai_jobs_topic }}"
-      - write-only
-  when: ntfy_docker_ai_jobs_acl_entries != ntfy_docker_ai_jobs_acl_wanted
+      - "{{ item }}"
+      - "{{ 'deny' if item == '*' else 'write-only' }}"
+  loop: "{{ ['*'] + ntfy_docker_ai_jobs_acl_wanted }}"
+  when: >-
+    ntfy_docker_ai_jobs_acl_reset is changed or
+    ('- ' ~ ('no' if item == '*' else 'write-only') ~ ' access to topic ' ~ item)
+    not in ntfy_docker_ai_jobs_acl_entries
   changed_when: true
 
 - name: List the user's access tokens

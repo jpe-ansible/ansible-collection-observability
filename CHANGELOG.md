@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.0...v0.22.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cribl_stream:** count every workflow job once ([#126](https://github.com/jpe-ansible/ansible-collection-observability/issues/126)) ([38bb5c3](https://github.com/jpe-ansible/ansible-collection-observability/commit/38bb5c3579a5cf0f8ddca67273732caee53ca1e3))
+
 ## [0.22.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.21.0...v0.22.0) (2026-12-27)
 
 

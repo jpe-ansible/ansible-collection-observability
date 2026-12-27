@@ -1,7 +1,7 @@
 ---
 cribl_stream_github_events_enabled: false
-cribl_stream_github_events_openbao_role_id: "{{ lookup('env', 'OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_ROLE_ID') }}"
-cribl_stream_github_events_openbao_secret_id: "{{ lookup('env', 'OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_SECRET_ID') }}"
+cribl_stream_github_events_openbao_role_id: ""
+cribl_stream_github_events_openbao_secret_id: ""
 
 # GitHub Actions REST/GraphQL collection through a loopback OpenBao Agent
 # proxy. The GitHub App token itself is returned only to Cribl's Login auth.

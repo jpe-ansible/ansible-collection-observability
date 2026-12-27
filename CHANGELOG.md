@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.25.0...v0.26.0) (2026-12-27)
+
+
+### Features
+
+* **cribl:** name the job in the job duration metric ([#151](https://github.com/jpe-ansible/ansible-collection-observability/issues/151)) ([d6011bb](https://github.com/jpe-ansible/ansible-collection-observability/commit/d6011bb611238f5edb724d2d608cd1241952dfb4))
+
 ## [0.25.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.24.1...v0.25.0) (2026-12-27)
 
 

@@ -61,19 +61,26 @@
     - cribl_stream_install
   when: cribl_stream_entry_context.active | bool
 
+- name: Check required packages before refreshing the apt cache
+  ansible.builtin.command:
+    cmd: >-
+      dpkg-query -W -f='${db:Status-Status}\n' {{ cribl_stream_required_packages | join(' ') }}
+    expand_argument_vars: false
+  register: cribl_stream_package_status
+  check_mode: false
+  changed_when: false
+  failed_when: cribl_stream_package_status.rc not in [0, 1]
+  tags:
+    - cribl_stream_install
+
 - name: Install required packages
-  # sudo is required because later tasks use `become_user:
-  # {{ cribl_stream_user }}` to run `cribl mode-single` as the non-root
-  # service user. The Proxmox LXC base image does not ship sudo —
-  # without this those tasks fail with `/bin/sh: 1: sudo: not found`.
-  # (curl is intentionally omitted — this role uses get_url, not the
-  # curl CLI, and the tarball is extracted with ansible.builtin.unarchive.)
   ansible.builtin.apt:
-    name:
-      - tar
-      - sudo
+    name: "{{ cribl_stream_required_packages }}"
     state: present
     update_cache: true
+  when: >-
+    cribl_stream_package_status.rc != 0 or
+    cribl_stream_package_status.stdout_lines != ['installed'] * (cribl_stream_required_packages | length)
   tags:
     - cribl_stream_install
 
@@ -336,7 +343,6 @@
     - cribl_stream_entry_context.active | bool
     - cribl_stream_run_outputs | default(false) | bool
 
-# Pipeline directories + configs, rendered on the controller (see pipelines.yml).
 - name: Deploy pipeline directories and configurations
   ansible.builtin.include_tasks:
     file: pipelines.yml
@@ -355,10 +361,7 @@
     - cribl_stream_run_pipelines | default(false) | bool
 
 - name: Deploy the UniFi VLAN lookup table
-  # Cribl's Lookup function crashes ("Cannot read properties of undefined
-  # (reading 'forEach')") reading a header-only CSV, so this only deploys
-  # (and the two pipelines only reference it — see their conf.yml.j2) once
-  # there is at least one row to write.
+  # Cribl's Lookup function requires at least one data row.
   ansible.builtin.template:
     src: lookups/unifi_vlan_map.csv.j2
     dest: "{{ cribl_stream_install_dir }}/local/cribl/lookups/unifi_vlan_map.csv"

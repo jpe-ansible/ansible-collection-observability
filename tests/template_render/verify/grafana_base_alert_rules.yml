@@ -1,0 +1,212 @@
+---
+- name: Render and verify the Grafana base alert rules
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/00-core.yml"
+  vars:
+    ansible_become: false
+    _base_rules_template: "{{ observability_roles_dir }}/grafana_stack/templates/alerting/rules.yml.j2"
+    _ai_telemetry_rules_template: >-
+      {{ observability_roles_dir }}/grafana_stack/templates/alerting/rules-ai-telemetry.yml.j2
+  tasks:
+    - name: Render the base alert rules
+      ansible.builtin.set_fact:
+        _base_rule_groups: "{{ lookup('ansible.builtin.template', _base_rules_template) | from_yaml }}"
+      vars:
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+
+    - name: Assert the GPU and node exporter jobs page at 15m in their own rule
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - "'llm_gpu_engine' in _maintained_rule.data[0].model.expr"
+          - "'dcgm_exporter' in _maintained_rule.data[0].model.expr"
+          - "'guest_node_exporter' in _maintained_rule.data[0].model.expr"
+          - "'pve_node_exporter' in _maintained_rule.data[0].model.expr"
+          - "'== bool 0' in _maintained_rule.data[0].model.expr"
+          - "'absent(up{job=\"llm_gpu_engine\"})' in _maintained_rule.data[0].model.expr"
+          - "'absent(up{job=\"dcgm_exporter\"})' in _maintained_rule.data[0].model.expr"
+          - "'absent(up{job=\"guest_node_exporter\"})' in _maintained_rule.data[0].model.expr"
+          - "'absent(up{job=\"pve_node_exporter\"})' in _maintained_rule.data[0].model.expr"
+          - "'llm_gpu_engine' not in _infra_rule.data[0].model.expr"
+          - "'dcgm_exporter' not in _infra_rule.data[0].model.expr"
+          - "'guest_node_exporter' not in _infra_rule.data[0].model.expr"
+          - "'pve_node_exporter' not in _infra_rule.data[0].model.expr"
+          - _maintained_rule.for == '15m'
+          - _maintained_rule.noDataState == 'OK'
+          - _maintained_rule.condition == 'B'
+          - _infra_rule.for == '5m'
+          - _infra_rule.noDataState == 'OK'
+          - _infra_rule.condition == 'B'
+          - "'$labels.instance' not in _blackbox_rule.annotations.summary"
+          - "'$labels.instance' not in _infra_rule.annotations.summary"
+          - "'$labels.instance' not in _maintained_rule.annotations.summary"
+          - _blackbox_rule.annotations.summary is search('^Probe job .*\\$labels\\.job.* is failing\\.$')
+          - _infra_rule.annotations.summary is search('^Exporter job .*\\$labels\\.job.* is unreachable\\.$')
+          - _maintained_rule.annotations.summary is search('^Exporter job .*\\$labels\\.job.* is unreachable\\.$')
+        fail_msg: >-
+          The GPU engine, DCGM and both node exporter jobs must sit in the
+          dedicated 15m maintained-target rule, fire through an absent arm
+          when one of them has no up series at all, and leave the 5m infra
+          target-down rule untouched.
+        success_msg: The maintained-target rule covers the GPU and node exporter jobs at 15m.
+      vars:
+        _blackbox_rule: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'equalto', 'blackbox-probe-down') | first }}
+        _infra_rule: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'equalto', 'infra-targets-down') | first }}
+        _maintained_rule: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'equalto', 'infra-targets-down-maintained') | first }}
+
+    - name: Assert disk alerts cover PVE and guest filesystems at the escalation levels
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _disk_rules | map(attribute='uid') | list
+            == ['disk-usage-warning', 'disk-usage-high', 'disk-usage-critical']
+          - _disk_rules | map(attribute='labels.severity') | list == ['info', 'warning', 'critical']
+          - >-
+            _disk_rules | map(attribute='data') | map('last') | map(attribute='model')
+            | map(attribute='conditions') | map('first') | map(attribute='evaluator')
+            | map(attribute='params') | map('first') | list == [80, 90, 95]
+          - _disk_rules | selectattr('for', 'equalto', '15m') | list | length == 3
+          - >-
+            _disk_rules | selectattr('keepFiringFor', 'defined')
+            | selectattr('keepFiringFor', 'equalto', '15m') | list | length == 3
+          - _disk_rules[0].data[0].model.expr is search(' <= 90$')
+          - _disk_rules[1].data[0].model.expr is search(' <= 95$')
+          - "'<=' not in _disk_rules[2].data[0].model.expr"
+          - "'job=~' in _disk_rules[0].data[0].model.expr"
+          - "'pve_node_exporter' in _disk_rules[0].data[0].model.expr"
+          - "'guest_node_exporter' in _disk_rules[0].data[0].model.expr"
+          - "'node_filesystem_avail_bytes' in _disk_rules[0].data[0].model.expr"
+          - "'node_filesystem_size_bytes' in _disk_rules[0].data[0].model.expr"
+          - "'fstype!~' in _disk_rules[0].data[0].model.expr"
+          - "'tmpfs|overlay' in _disk_rules[0].data[0].model.expr"
+          - >-
+            _disk_rules | map(attribute='data') | map('first') | map(attribute='model.expr')
+            | map('regex_findall', 'mountpoint[!=~]+"[^"]*"') | map('unique') | map('list') | unique | list
+            == [['mountpoint!~"/bulk/replica(/.*)?"']]
+          - >-
+            _disk_rules | map(attribute='data') | map('last') | map(attribute='model')
+            | map(attribute='conditions') | map('first') | map(attribute='evaluator')
+            | map(attribute='type') | unique | list == ['gt']
+        fail_msg: >-
+          Disk alerts must cover real filesystems from both exporter jobs at
+          80/90/95 percent with info/warning/critical escalation, keep every
+          mountpoint except the quota-bound replica trees, and fire only the
+          highest band with no gap at a boundary.
+        success_msg: Three disk alert levels cover PVE and guest filesystems.
+      vars:
+        _disk_rules: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'match', '^disk-usage-') | list }}
+
+    - name: Assert the disk-fill rule projects free space over the declared horizon
+      ansible.builtin.assert:
+        that:
+          - _fill_rules | length == 1
+          - _fill_rules[0].labels.severity == 'warning'
+          - _fill_rules[0].data[0].model.expr is search('^predict_linear\\(node_filesystem_avail_bytes\\{')
+          - _fill_rules[0].data[0].model.expr is search('\\[24h\\], 604800\\)')
+          - "'node_filesystem_size_bytes' in _fill_rules[0].data[0].model.expr"
+          - _fill_rules[0].data[0].model.expr is search('> 1000000000$')
+          - "'pve_node_exporter' in _fill_rules[0].data[0].model.expr"
+          - "'mountpoint!~' in _fill_rules[0].data[0].model.expr"
+          - "_fill_rules[0].data[1].model.conditions[0].evaluator == {'type': 'lt', 'params': [0]}"
+          - _fill_rules[0]['for'] == '2h'
+          - _fill_rules[0].title is search('7 days')
+        fail_msg: >-
+          The disk-fill rule must extrapolate each real filesystem's free
+          space over the declared window to the 7 day horizon, skip small
+          filesystems, and fire when the projection drops below zero.
+        success_msg: The disk-fill rule projects free space seven days out.
+      vars:
+        _fill_rules: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'equalto', 'disk-fill-projected') | list }}
+
+    - name: Assert the frozen-ETL rule tests the aggregate, not every series
+      ansible.builtin.assert:
+        that:
+          - _frozen_rule_query is match('^sum\\(increase\\(claude_jsonl_cache_read_tokens_total\\[6h\\]\\)\\)$')
+        fail_msg: >-
+          claude-jsonl-etl-frozen must sum the counter over all series; a
+          per-series test fires once for every finished session.
+      vars:
+        _ai_telemetry_rule_groups: >-
+          {{ lookup('ansible.builtin.template', _ai_telemetry_rules_template) | from_yaml }}
+        _frozen_rule_query: >-
+          {{ (_ai_telemetry_rule_groups.groups | map(attribute='rules') | flatten
+              | selectattr('uid', 'equalto', 'claude-jsonl-etl-frozen') | first).data
+             | selectattr('refId', 'equalto', 'A') | map(attribute='model.expr') | first }}
+
+    - name: Assert the backup-lock rule watches the exporter lock metric with the role hold time
+      ansible.builtin.assert:
+        that:
+          - _lock_rule.condition == 'B'
+          - _lock_rule.data[0].datasourceUid == 'prometheus'
+          - "'pve_lock_state' in _lock_expr"
+          - "'job=\"pve_exporter\"' in _lock_expr"
+          - "'state=\"backup\"' in _lock_expr"
+          - "'== 1' in _lock_expr"
+          - _lock_rule.for == (grafana_stack_alert_pve_backup_lock_hold | string)
+          - _lock_rule.noDataState == 'OK'
+          - _lock_rule.execErrState == 'Error'
+          - _lock_rule.labels.severity == 'warning'
+          - >-
+            _lock_rule.data[1].model.conditions[0].evaluator.params[0] | float == 0
+          - _lock_rule.annotations.summary is search('id')
+          - _lock_rule.annotations.summary is search(grafana_stack_alert_pve_backup_lock_hold ~ '')
+        fail_msg: >-
+          The backup-lock alert must test the pve_exporter lock gauge for the
+          backup state, use the role hold time as its pending period, and its
+          summary must name the guest and the hold time.
+      vars:
+        _lock_rule: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'equalto', 'pve-guest-backup-lock-stuck') | first }}
+        _lock_expr: "{{ _lock_rule.data[0].model.expr }}"
+
+    - name: Render the base alert rules without a Prometheus datasource
+      ansible.builtin.set_fact:
+        _base_rule_groups_no_prom: "{{ lookup('ansible.builtin.template', _base_rules_template) | from_yaml }}"
+      vars:
+        grafana_stack_prometheus_url: ""
+
+    - name: Assert the backup-lock rule needs the Prometheus datasource
+      ansible.builtin.assert:
+        that:
+          - >-
+            _base_rule_groups_no_prom.groups | map(attribute='rules') | flatten
+            | selectattr('uid', 'equalto', 'pve-guest-backup-lock-stuck') | list | length == 0
+        fail_msg: >-
+          The backup-lock rule queries the pve_exporter job through the
+          Prometheus datasource and must not render without it.
+
+    - name: Assert the down rules compare as a boolean the threshold can fire on
+      ansible.builtin.assert:
+        that:
+          - "'== bool 0' in _probe_down_query"
+          - "'== bool 0' in _targets_down_query"
+        fail_msg: >-
+          blackbox-probe-down and infra-targets-down must end query A with
+          `== bool 0`: a PromQL comparison without bool filters the series and
+          keeps the sample value 0, which the gt 0 threshold in condition B
+          never fires on.
+      vars:
+        _down_rules: >-
+          {{ _base_rule_groups.groups | map(attribute='rules') | flatten
+             | selectattr('uid', 'in', ['blackbox-probe-down', 'infra-targets-down']) | list }}
+        _probe_down_query: >-
+          {{ (_down_rules | selectattr('uid', 'equalto', 'blackbox-probe-down') | first).data
+             | selectattr('refId', 'equalto', 'A') | map(attribute='model.expr') | first }}
+        _targets_down_query: >-
+          {{ (_down_rules | selectattr('uid', 'equalto', 'infra-targets-down') | first).data
+             | selectattr('refId', 'equalto', 'A') | map(attribute='model.expr') | first }}

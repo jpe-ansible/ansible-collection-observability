@@ -1,5 +1,5 @@
 ## Managed by Ansible (grafana_stack role) — do not edit by hand.
-## GitHub Actions queue, pull-request failures and stalled pull requests.
+## GitHub Actions queue, pull-request and scheduled-run failures, and stalled pull requests.
 ---
 apiVersion: 1
 
@@ -46,16 +46,16 @@ groups:
             model:
               expr: >-
                 (
-                  sum by (org) (increase(github_actions_runs_completed_total{
-                    event="pull_request",conclusion="failure"}[1h]))
+                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                    github_actions_job_duration_seconds{event="pull_request",conclusion="failure"}[1h])))
                   /
-                  sum by (org) (increase(github_actions_runs_completed_total{
-                    event="pull_request",conclusion=~"success|failure"}[1h]))
+                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                    github_actions_job_duration_seconds{event="pull_request",conclusion=~"success|failure"}[1h])))
                 )
                 and on (org)
                 (
-                  sum by (org) (increase(github_actions_runs_completed_total{
-                    event="pull_request",conclusion=~"success|failure"}[1h])) >= 5
+                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                    github_actions_job_duration_seconds{event="pull_request",conclusion=~"success|failure"}[1h]))) >= 5
                 )
               instant: true
               refId: A
@@ -136,3 +136,38 @@ groups:
           summary: >-
             Open pull request count exceeds {{ grafana_stack_github_actions_open_pr_count_threshold }}
             for {{ '{{' }} $labels.org {{ '}}' }}.
+
+  - orgId: 1
+    name: github-actions-scheduled
+    folder: {{ grafana_stack_alert_folder }}
+    interval: {{ grafana_stack_alert_eval_interval }}
+    rules:
+      - uid: github-actions-scheduled-ci-failure
+        title: GitHub Actions scheduled run failed
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                count by (org, repo) (count_over_time({
+                  __name__=~"github_actions_(job|run)_duration_seconds",
+                  org="jpe-ansible",event="schedule",conclusion=~"failure|timed_out|startup_failure"}[1h]))
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: "A scheduled GitHub Actions run failed in {{ '{{' }} $labels.org {{ '}}' }}/{{ '{{' }} $labels.repo {{ '}}' }}."

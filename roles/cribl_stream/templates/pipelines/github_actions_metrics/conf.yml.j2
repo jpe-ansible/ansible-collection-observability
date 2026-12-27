@@ -52,18 +52,21 @@ functions:
       code: |
         const metric = __e.__ghaMetric;
         const eventTime = __e._time;
+        const completedAt = metric.metric === 'github_actions_job_duration_seconds'
+          ? Date.parse(metric.completed_at) : NaN;
         for (const key of Object.keys(__e)) delete __e[key];
         if (eventTime !== undefined) __e._time = eventTime;
         Object.assign(__e, metric);
-  # The collector re-reads completed runs and jobs for two hours. Suppression
-  # deduplicates run attempts before counter aggregation and completed jobs
-  # before publishing one queue and one duration sample; workerAffinity keeps a
-  # collector's tasks together.
+        if (Number.isFinite(completedAt)) __e._time = completedAt / 1000;
+  # Suppression removes repeats seen by one worker; duration timestamps and job IDs
+  # let VictoriaMetrics deduplicate copies emitted by other workers.
   - id: suppress
-    filter: "__e.metric === 'github_actions_runs_completed_total'"
+    filter: >-
+      __e.metric === 'github_actions_runs_completed_total'
+      || __e.metric === 'github_actions_run_duration_seconds'
     disabled: false
     conf:
-      keyExpr: "`${org}:${repo}:${run_id}:${run_attempt}`"
+      keyExpr: "`${metric}:${org}:${repo}:${run_id}:${run_attempt}`"
       numAllowed: 1
       suppressPeriodSec: {{ cribl_stream_github_actions_lookback_seconds }}
       dropEvents: true
@@ -120,6 +123,21 @@ functions:
         - repo
         - workflow
         - runner_class
+        - event
+        - conclusion
+        - job_id
+  - id: publish_metrics
+    filter: "__e.metric === 'github_actions_run_duration_seconds'"
+    disabled: false
+    conf:
+      fields:
+        - inFieldName: value
+          outFieldExpr: "'github_actions_run_duration_seconds'"
+          metricType: gauge
+      dimensions:
+        - org
+        - repo
+        - workflow
         - event
         - conclusion
   - id: publish_metrics

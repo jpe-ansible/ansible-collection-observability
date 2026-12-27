@@ -55,6 +55,7 @@ grafana_stack_vm_stream_aggr_metrics:
 grafana_stack_vm_extra_flags:
   - "-opentelemetry.usePrometheusNaming"
   - "-search.latencyOffset=1s"
+  - "-dedup.minScrapeInterval=1ms"
 
 # Grafana is reached through the Authelia-gated Traefik vhost; root_url makes
 # redirects and rendered links carry the fronted name instead of the guest.

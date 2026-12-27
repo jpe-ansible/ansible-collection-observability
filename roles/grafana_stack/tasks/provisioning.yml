@@ -105,6 +105,7 @@
     - rules-hindsight
     - rules-phoenix
     - rules-ai
+    - rules-ai-efficiency
     - rules-github-actions
     - rules-openbao
     - rules-clickhouse

@@ -1,4 +1,30 @@
 modules:
+{% if prometheus_stack_omlx_status_static_configs | length > 0 %}
+  omlx_status:
+    http_client_config:
+      tls_config: {{ prometheus_stack_omlx_status_tls_config | to_json }}
+{% if prometheus_stack_omlx_status_bearer_token | trim | length > 0 %}
+      authorization:
+        type: Bearer
+        credentials_file: "/run/secrets/omlx_status_bearer"
+{% endif %}
+    metrics:
+      - name: omlx_active_requests
+        type: value
+        value_type: gauge
+        path: "{.active_requests}"
+        help: Active oMLX model requests.
+      - name: omlx_waiting_requests
+        type: value
+        value_type: gauge
+        path: "{.waiting_requests}"
+        help: Waiting oMLX model requests.
+      - name: omlx_requests_total
+        type: value
+        value_type: counter
+        path: "{.total_requests}"
+        help: Total oMLX model requests.
+{% endif -%}
 {% for executor in prometheus_stack_json_exporter_executors if prometheus_stack_json_exporter_quota_enabled | bool and prometheus_stack_json_exporter_credentials.get(executor.credential_name, '') | trim | length > 0 %}
   {{ executor.module }}:
     fail_on_error: true
@@ -9,19 +35,16 @@ modules:
         credentials_file: {{ executor.credentials_file | to_json }}
     metrics:
 {% for window in executor.windows %}
-{% for metric, value, help in [
-       ('agent_quota_used_percent', 'used_percent', 'Percentage of the executor quota window consumed.'),
-       ('agent_quota_window_seconds', 'window_seconds', 'Length of the executor quota window in seconds.'),
-       ('agent_quota_reset_timestamp_seconds', 'reset_timestamp_seconds', 'Unix timestamp in seconds when the executor quota window resets.')] %}
-      - name: {{ metric | to_json }}
-        type: value
-        path: {{ (executor.response_paths[value]
-                  | replace('{unit}', window.unit | string)
-                  | replace('{number}', window.number | string)) | to_json }}
-        help: {{ help | to_json }}
+      - name: agent_quota
+        type: object
+        path: {{ window.path | to_json }}
+        help: Executor quota window.
         labels:
           executor: {{ executor.name | to_json }}
           window: {{ window.name | to_json }}
-{% endfor %}
+        values:
+          used_percent: {{ executor.used_percent_path | to_json }}
+          window_seconds: {{ window.seconds | string | to_json }}
+          reset_timestamp_milliseconds: {{ executor.reset_milliseconds_path | to_json }}
 {% endfor %}
 {% endfor %}

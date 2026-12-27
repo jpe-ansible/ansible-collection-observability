@@ -93,3 +93,18 @@ functions:
           replaceExpr: "'*'"
       fields:
         - _raw
+  # _raw of these events is JSON with the same fields, and Splunk reads them from
+  # there. Sent along as well, each field would have two values.
+  - id: eval
+    filter: "sourcetype === 'macos:process:lifecycle' || sourcetype === 'mlx:metrics'"
+    disabled: false
+    conf:
+      keep:
+        - _raw
+        - _time
+        - host
+        - index
+        - source
+        - sourcetype
+      remove:
+        - "*"

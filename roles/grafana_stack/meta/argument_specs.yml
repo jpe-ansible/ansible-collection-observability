@@ -1,0 +1,327 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Grafana, VictoriaMetrics, and optional vmauth.
+    options:
+      grafana_stack_image:
+        description: Grafana container image.
+        type: str
+      grafana_stack_container_name:
+        description: Name assigned to the Grafana container.
+        type: str
+      grafana_stack_vm_image:
+        description: VictoriaMetrics container image.
+        type: str
+      grafana_stack_vm_container_name:
+        description: Name assigned to the VictoriaMetrics container.
+        type: str
+      grafana_stack_plugin_mirror_base_url:
+        description: Base URL used to fetch plugin metadata and archives.
+        type: str
+      grafana_stack_data_dir:
+        description: Host directory that holds Compose state and role files.
+        type: path
+      grafana_stack_provisioning_subdirs:
+        description: Provisioning directories mounted into Grafana.
+        type: list
+        elements: str
+      grafana_stack_port:
+        description: Host port published for Grafana.
+        type: int
+      grafana_stack_health_retries:
+        description: Number of readiness checks before Grafana fails verification.
+        type: int
+      grafana_stack_health_delay:
+        description: Seconds between Grafana readiness checks.
+        type: int
+      grafana_stack_vm_port:
+        description: Host port published for VictoriaMetrics.
+        type: int
+      grafana_stack_vm_retention:
+        description: Retention period for stored metrics.
+        type: str
+      grafana_stack_vm_stream_aggr_config_host_path:
+        description: Host path for the VictoriaMetrics stream aggregation file.
+        type: path
+      grafana_stack_vm_stream_aggr_config_container_path:
+        description: Container path for the stream aggregation file.
+        type: path
+      grafana_stack_vm_stream_aggr_metrics:
+        description: Metric names and patterns included in stream aggregation.
+        type: list
+        elements: str
+      grafana_stack_vm_extra_flags:
+        description: Additional command-line flags for VictoriaMetrics.
+        type: list
+        elements: str
+      grafana_stack_root_url:
+        description: Public base URL used by Grafana when building links.
+        type: str
+      grafana_stack_allow_embedding:
+        description: Whether Grafana allows its pages to be embedded.
+        type: bool
+      grafana_stack_llm_router_url:
+        description: Base URL used by the Grafana application plugin.
+        type: str
+      grafana_stack_llm_router_env_file:
+        description: Host path for the Grafana application environment file.
+        type: path
+      grafana_stack_admin_password:
+        description: Optional Grafana administrator password.
+        type: str
+        no_log: true
+      grafana_stack_admin_password_file:
+        description: Host path for the persisted Grafana administrator password.
+        type: path
+      grafana_stack_grafana_uid:
+        description: User ID assigned to the Grafana container process.
+        type: str
+      grafana_stack_oidc_client_id:
+        description: Client identifier used for Grafana OIDC authentication.
+        type: str
+      grafana_stack_oidc_issuer:
+        description: OIDC issuer URL configured in Grafana.
+        type: str
+      grafana_stack_prometheus_port:
+        description: Port used to reach the Prometheus-compatible metrics service.
+        type: int
+      grafana_stack_prometheus_host:
+        description: Host name used to reach the Prometheus-compatible metrics service.
+        type: str
+      grafana_stack_prometheus_url:
+        description: URL used by Grafana to query the metrics service.
+        type: str
+      grafana_stack_litellm_prices_enabled:
+        description: Whether to enable the LiteLLM pricing dashboard data source.
+        type: bool
+      grafana_stack_litellm_prices_allowed_host:
+        description: Allowed host used to retrieve LiteLLM pricing data.
+        type: str
+      grafana_stack_clickhouse_enabled:
+        description: Whether to provision the ClickHouse data source.
+        type: bool
+      grafana_stack_clickhouse_host:
+        description: Host name used by Grafana to reach ClickHouse.
+        type: str
+      grafana_stack_clickhouse_port:
+        description: Port used by Grafana to reach ClickHouse.
+        type: int
+      grafana_stack_clickhouse_user:
+        description: User name used by the ClickHouse data source.
+        type: str
+      grafana_stack_clickhouse_database:
+        description: Database selected by the ClickHouse data source.
+        type: str
+      grafana_stack_community_dashboards:
+        description: Community dashboards to download and provision.
+        type: list
+        elements: dict
+      grafana_stack_community_datasource_uid:
+        description: Data source UID substituted in community dashboards.
+        type: str
+      grafana_stack_alert_contact_point_name:
+        description: Name of the alert contact point.
+        type: str
+      grafana_stack_alert_cribl_hec_url:
+        description: HTTP event collector URL for alert delivery.
+        type: str
+      grafana_stack_alert_cribl_hec_token:
+        description: Token used to authenticate alert delivery.
+        type: str
+        no_log: true
+      grafana_stack_alert_cribl_token_file:
+        description: Host path for the alert delivery token environment file.
+        type: path
+      grafana_stack_alert_slack_bot_token:
+        description: Token used by the Slack alert bot.
+        type: str
+        no_log: true
+      grafana_stack_alert_slack_critical_channel_id:
+        description: Channel identifier for critical alert notifications.
+        type: str
+      grafana_stack_alert_slack_env_file:
+        description: Host path for the Slack alert environment file.
+        type: path
+      grafana_stack_alert_folder:
+        description: Grafana folder containing provisioned alert rules.
+        type: str
+      grafana_stack_alert_eval_interval:
+        description: Evaluation interval for provisioned alert rules.
+        type: str
+      grafana_stack_github_actions_open_pr_count_threshold:
+        description: Open pull request count that triggers the alert.
+        type: int
+      grafana_stack_alert_repeat_interval:
+        description: Repeat interval for alert notifications.
+        type: str
+      grafana_stack_alert_warning_repeat_interval:
+        description: Repeat interval for warning notifications.
+        type: str
+      grafana_stack_alert_critical_repeat_interval:
+        description: Repeat interval for critical notifications.
+        type: str
+      grafana_stack_alert_quiet_hours:
+        description: Named mute intervals and matchers for alert routes.
+        type: list
+        elements: dict
+      grafana_stack_alert_wan_latency_seconds:
+        description: WAN latency threshold used by alert rules.
+        type: float
+      grafana_stack_alert_disk_levels:
+        description: Disk usage levels used to generate alert rules.
+        type: list
+        elements: dict
+      grafana_stack_alert_disk_fill:
+        description: Settings for projected disk fill alerts.
+        type: dict
+      grafana_stack_alert_cribl_min_free_bytes:
+        description: Minimum free storage required for the event collector.
+        type: int
+      grafana_stack_alert_secret_age_days:
+        description: Secret age in days that triggers an alert.
+        type: int
+      grafana_stack_alert_workstation_load5:
+        description: Five-minute workstation load threshold for an alert.
+        type: int
+      grafana_stack_alert_pve_load_per_core_ratio:
+        description: Load per core ratio that triggers an alert.
+        type: float
+      grafana_stack_alert_pve_headroom_min_free_ratio:
+        description: Minimum free resource ratio for a headroom alert.
+        type: float
+      grafana_stack_alert_pve_headroom_for:
+        description: Duration required before a headroom alert fires.
+        type: str
+      grafana_stack_alert_git_mirror_max_age_seconds:
+        description: Maximum age of a successful mirror sync before alerting.
+        type: int
+      grafana_stack_alert_hindsight_min_replicas:
+        description: Minimum ready replicas required by the Hindsight alert.
+        type: int
+      grafana_stack_alert_phoenix_postgres_max_transaction_seconds:
+        description: Transaction age in seconds that triggers the database alert.
+        type: int
+      grafana_stack_alert_pve_expected_nodes:
+        description: Expected node count used by the quorum alert.
+        type: int
+      grafana_stack_alert_pve_quorum_for:
+        description: Duration required before a quorum alert fires.
+        type: str
+      grafana_stack_alert_zdr_only_keys:
+        description: Keys checked by the zero-data-retention alert rule.
+        type: list
+        elements: str
+      grafana_stack_alert_zdr_false_models:
+        description: Models that must report zero-data-retention as disabled.
+        type: list
+        elements: str
+      grafana_stack_alert_hermes_key_regex:
+        description: Regular expression matching Hermes credential names.
+        type: str
+      grafana_stack_alert_hermes_error_count:
+        description: Error count that triggers the Hermes alert.
+        type: int
+      grafana_stack_alert_hermes_scheduler_max_heartbeat_age_seconds:
+        description: Maximum scheduler heartbeat age before alerting.
+        type: int
+      grafana_stack_alert_hermes_max_last_success_age_seconds:
+        description: Maximum age of the last successful Hermes run.
+        type: int
+      grafana_stack_alert_llm_fallback_rate:
+        description: Fallback rate threshold used by alert rules.
+        type: float
+      grafana_stack_alert_llm_fallback_rate_window:
+        description: Time window used to calculate the fallback rate.
+        type: str
+      grafana_stack_alert_pve_backup_lock_hold:
+        description: Lock hold duration that triggers the backup alert.
+        type: str
+      grafana_stack_plugin_ids:
+        description: Grafana plugin identifiers to install.
+        type: list
+        elements: str
+      grafana_stack_vmauth_enabled:
+        description: Whether to deploy vmauth for protected metrics routes.
+        type: bool
+      grafana_stack_vmauth_image:
+        description: vmauth container image.
+        type: str
+      grafana_stack_vmauth_container_name:
+        description: Name assigned to the vmauth container.
+        type: str
+      grafana_stack_vmauth_port:
+        description: Host port published for vmauth.
+        type: int
+      grafana_stack_vmauth_hostname:
+        description: Host name used for the vmauth route.
+        type: str
+      grafana_stack_vmauth_url:
+        description: External URL used to reach vmauth.
+        type: str
+      grafana_stack_vmauth_quota_expr:
+        description: Metrics selector allowed for the quota reader.
+        type: str
+      grafana_stack_vmauth_quota_token:
+        description: Bearer token for the quota reader.
+        type: str
+        no_log: true
+      grafana_stack_vmauth_write_token:
+        description: Bearer token for the metrics writer.
+        type: str
+        no_log: true
+      grafana_stack_vmauth_metrics_reader_token:
+        description: Bearer token for the metrics reader.
+        type: str
+        no_log: true
+      grafana_stack_vmauth_metrics_reader_required:
+        description: Whether the metrics reader token must be present.
+        type: bool
+      grafana_stack_vmauth_metrics_reader_paths:
+        description: Request paths allowed for the metrics reader.
+        type: list
+        elements: str
+      grafana_stack_vmauth_writer_label:
+        description: Label attached to metrics written through vmauth.
+        type: str
+      grafana_stack_vmauth_config_host_path:
+        description: Host path for the vmauth configuration file.
+        type: path
+      grafana_stack_vmauth_config_container_path:
+        description: Container path for the vmauth configuration file.
+        type: path
+      grafana_stack_alert_status_rule_names:
+        description: Alert rule names included in status history.
+        type: list
+        elements: str
+      grafana_stack_alert_status_queries:
+        description: Queries used to collect alert status history.
+        type: list
+        elements: str
+      grafana_stack_alert_status_history_days:
+        description: Number of days retained in alert status history.
+        type: int
+      grafana_stack_alert_status_history_limit:
+        description: Maximum number of rows retained in alert status history.
+        type: int
+      grafana_stack_alert_smart_for:
+        description: Duration an alert condition must hold before firing.
+        type: str
+      grafana_stack_alert_smart_stale_seconds:
+        description: Age in seconds after which smart alert data is stale.
+        type: int
+      grafana_stack_crash_loop_restarts:
+        description: Restart count that triggers the crash loop alert.
+        type: int
+      grafana_stack_crash_loop_window_sec:
+        description: Time window used to count container restarts.
+        type: int
+      grafana_stack_dashboards_version:
+        description: Release tag used to fetch dashboard assets.
+        type: str
+      grafana_stack_dashboards_url:
+        description: URL from which dashboard assets are downloaded.
+        type: str
+      grafana_stack_release_alert_rule_files:
+        description: Alert rule files included from the dashboard release.
+        type: list
+        elements: str

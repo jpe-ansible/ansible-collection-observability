@@ -8,7 +8,7 @@
         const newSuites = commit => {
           const suites = [];
           for (const suite of (commit && commit.checkSuites && commit.checkSuites.nodes) || []) {
-            if (!suite.workflowRun || seenSuites.has(suite.databaseId)) continue;
+            if (!suite || !suite.workflowRun || seenSuites.has(suite.databaseId)) continue;
             if (suite.status === 'COMPLETED' && Date.parse(suite.workflowRun.updatedAt) < cutoff) continue;
             seenSuites.add(suite.databaseId);
             suites.push(suite);
@@ -19,8 +19,9 @@
         if (repository) {
           addPart({ pullRequests: repository.pullRequests || { nodes: [] } });
           for (const pullRequest of (repository.activePullRequests && repository.activePullRequests.nodes) || []) {
-            for (const node of (pullRequest.commits && pullRequest.commits.nodes) || []) {
-              for (const suite of newSuites(node.commit)) {
+            // GitHub answers null for an entry that the token may not read.
+            for (const node of (pullRequest && pullRequest.commits && pullRequest.commits.nodes) || []) {
+              for (const suite of newSuites(node && node.commit)) {
                 const commits = { nodes: [{ commit: { checkSuites: { nodes: [suite] } } }] };
                 addPart({ activePullRequests: { nodes: [Object.assign({}, pullRequest, { commits })] } });
               }

@@ -1,0 +1,7 @@
+---
+# Where the roles are. A play lists this file first in vars_files. The plays stand
+# two or three folders below the root of this repository.
+observability_roles_dir: >-
+  {{ lookup('ansible.builtin.first_found',
+            files=['roles'],
+            paths=[playbook_dir ~ '/../..', playbook_dir ~ '/../../..']) }}

@@ -28,6 +28,7 @@ jobs:
       pull-requests: read
     uses: JacobPEvans/.github/.github/workflows/_ansible-changes.yml@v1
     with:
+      caller_tests: '{"test":"tests","molecule":"molecule"}'
       molecule_scenarios: '[]'
       molecule_discover_scenarios: true
 
@@ -39,11 +40,15 @@ jobs:
       contents: read
     uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
     with:
+      caller_job: molecule
+      passed_jobs: ${{ needs.changes.outputs.passed_jobs }}
       scenarios: ${{ needs.changes.outputs.molecule_scenarios || needs.changes.outputs.molecule_discovered_scenarios }}
       pull_request_timeout_minutes: 15
 
   tests:
     name: Role Tests
+    needs: changes
+    if: ${{ needs.changes.outputs.skip_tests != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -60,7 +65,8 @@ jobs:
           path: .ansible/collections
           key: collections-${{ hashFiles('requirements.yml') }}
       - run: ansible-galaxy collection install -r requirements.yml -p .ansible/collections
-      - run: python -m pytest -q -n auto tests
+      - name: Run role tests
+        run: python -m pytest -q -n auto tests
         env:
           ANSIBLE_COLLECTIONS_PATH: .ansible/collections
 
@@ -77,4 +83,6 @@ jobs:
     with:
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
-      caller_allowed_skips: molecule
+      caller_allowed_skips: >-
+        ${{ format('{0},{1}', needs.changes.outputs.molecule == 'false' && 'molecule' || '',
+        needs.changes.outputs.skip_tests == 'true' && 'tests' || '') }}

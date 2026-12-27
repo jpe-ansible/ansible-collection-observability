@@ -1,0 +1,23 @@
+---
+galaxy_info:
+  author: Jacob Evans
+  description: Run Arize Phoenix, PostgreSQL and a PostgreSQL exporter with Docker Compose.
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+  galaxy_tags:
+    - observability
+    - llm
+    - monitoring
+    - docker
+
+dependencies:
+  - role: jacobpevans.platform.docker_engine
+    docker_engine_configure_daemon_json: true
+
+collections:
+  - community.docker
+  - community.general

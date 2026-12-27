@@ -1,0 +1,62 @@
+---
+phoenix_docker_image: "arizephoenix/phoenix:version-23.2.0"
+phoenix_docker_postgres_image: "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+phoenix_docker_postgres_exporter_image: "quay.io/prometheuscommunity/postgres-exporter:v0.20.1"
+
+phoenix_docker_container_name: phoenix
+
+phoenix_docker_restart_policy: unless-stopped
+phoenix_docker_restart: false
+
+phoenix_docker_data_dir: /opt/phoenix
+phoenix_docker_postgres_data_dir: "{{ phoenix_docker_data_dir }}/postgres"
+phoenix_docker_predump_enabled: true
+phoenix_docker_dump_dir: "{{ phoenix_docker_data_dir }}/dumps"
+phoenix_docker_dump_prefix: phoenix-pre-change
+phoenix_docker_dump_container_path: /var/lib/postgresql/data
+phoenix_docker_predump_work_name: "{{ phoenix_docker_dump_prefix }}-inprogress.dump"
+phoenix_docker_predump_done_name: "{{ phoenix_docker_dump_prefix }}-inprogress.done"
+
+phoenix_docker_directories:
+  - path: "{{ phoenix_docker_data_dir }}"
+    owner: root
+    group: root
+  - path: "{{ phoenix_docker_postgres_data_dir }}"
+    owner: root
+    group: root
+
+phoenix_docker_postgres_service: postgres
+phoenix_docker_postgres_exporter_service: postgres-exporter
+
+# Container ports are independent of the four ports supplied by the caller.
+phoenix_docker_postgres_internal_port: 5432
+phoenix_docker_http_internal_port: 6006
+phoenix_docker_grpc_internal_port: 4317
+phoenix_docker_metrics_internal_port: 9090
+phoenix_docker_postgres_exporter_internal_port: 9187
+phoenix_docker_postgres_exporter_collectors:
+  - --collector.long_running_transactions
+
+phoenix_docker_public_url: "https://{{ phoenix_docker_hostname }}"
+
+phoenix_docker_oidc_idp: authelia
+phoenix_docker_oidc_display_name: Authelia
+phoenix_docker_oidc_client_id: phoenix
+phoenix_docker_oidc_config_url: ""
+phoenix_docker_oidc_client_secret: ""
+phoenix_docker_oidc_enabled: >-
+  {{ phoenix_docker_oidc_client_secret | string | trim | length > 0 }}
+phoenix_docker_oidc_allow_sign_up: "true"
+
+phoenix_docker_postgres_user: phoenix
+phoenix_docker_postgres_db: phoenix
+phoenix_docker_sql_database_url: >-
+  postgresql://{{ phoenix_docker_postgres_user }}:{{ phoenix_docker_postgres_password }}@{{
+  phoenix_docker_postgres_service }}:{{ phoenix_docker_postgres_internal_port }}/{{
+  phoenix_docker_postgres_db }}
+
+phoenix_docker_enable_prometheus: "true"
+phoenix_docker_csrf_trusted_origins: "{{ phoenix_docker_public_url }}"
+
+# Zero keeps every trace. A positive limit deletes old traces on the next sweep.
+phoenix_docker_retention_days: 0

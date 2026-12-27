@@ -1,0 +1,25 @@
+---
+- name: Render and verify ntfy_docker templates
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - ../../collection_roles.yml
+    - ../../../roles/ntfy_docker/defaults/main.yml
+  vars:
+    _fixture_dir: "{{ render_tmp }}"
+    _template_dir: "{{ observability_roles_dir }}/ntfy_docker/templates"
+
+  tasks:
+    - name: Render and verify compose and server configuration
+      ansible.builtin.include_tasks: ntfy_docker/render_compose_and_server.yml
+
+    - name: Verify the topic-to-webhook table and optional topic
+      ansible.builtin.include_tasks: ntfy_docker/slack_fanout_routing.yml
+
+    - name: Verify missing and insecure webhook guards
+      ansible.builtin.include_tasks: ntfy_docker/slack_fanout_guards.yml
+
+    - name: Verify the canary units and script
+      ansible.builtin.include_tasks: ntfy_docker/canary.yml

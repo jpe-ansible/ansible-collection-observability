@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.29.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.28.0...v0.29.0) (2026-12-27)
+
+
+### Features
+
+* **cribl_stream:** accept a second shared HEC token ([#169](https://github.com/jpe-ansible/ansible-collection-observability/issues/169)) ([af7c1d6](https://github.com/jpe-ansible/ansible-collection-observability/commit/af7c1d6e1f379e61271ca86336b55d887df4f74c))
+
+
+### Bug Fixes
+
+* **ntfy_docker:** keep up to 900 characters of a message in Slack ([#172](https://github.com/jpe-ansible/ansible-collection-observability/issues/172)) ([12d193b](https://github.com/jpe-ansible/ansible-collection-observability/commit/12d193bc85df324f9c053bf660a47b90042edefd))
+
 ## [0.28.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.27.2...v0.28.0) (2026-12-27)
 
 

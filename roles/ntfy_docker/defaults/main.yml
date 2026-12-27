@@ -54,7 +54,7 @@ ntfy_docker_slack_webhooks: "{{ bao_ntfy_secrets | default({}, true) }}"
 # Title, message and click target on one line; the level is the channel.
 ntfy_docker_slack_alerts_template: >-
   {% raw %}{{ with .Title }}*{{ printf "%.150s" . }}*: {{ end -}}
-  {{ printf "%.450s" .Message }}{{ with .Click }} <{{ . }}|Open>{{ end }}{% endraw %}
+  {{ printf "%.900s" .Message }}{{ with .Click }} <{{ . }}|Open>{{ end }}{% endraw %}
 
 # renovate: datasource=github-releases depName=ozskywalker/ntfy-to-slack
 ntfy_docker_to_slack_version: v3.0.0

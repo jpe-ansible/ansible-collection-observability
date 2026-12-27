@@ -1,0 +1,38 @@
+---
+- name: Compute routes from the role topic-to-webhook table
+  ansible.builtin.include_tasks: "{{ observability_roles_dir }}/ntfy_docker/tasks/slack_fanout_plan.yml"
+  vars:
+    ntfy_docker_slack_alerts_key: alerts
+    ntfy_docker_slack_webhooks:
+      alerts: https://hooks.example.test/alerts
+      critical: https://hooks.example.test/critical
+      status: https://hooks.example.test/status
+
+- name: Render the three levels through their mapped webhook keys
+  ansible.builtin.template:
+    src: "{{ _template_dir }}/ntfy-to-slack.env.j2"
+    dest: "{{ _fixture_dir }}/slack-{{ item.value }}.env"
+    mode: "0600"
+  loop:
+    - {key: critical, value: critical}
+    - {key: alert, value: alert}
+    - {key: info, value: info}
+  vars:
+    ntfy_docker_slack_alerts_key: alerts
+    ntfy_docker_slack_webhooks:
+      alerts: https://hooks.example.test/alerts
+      critical: https://hooks.example.test/critical
+      status: https://hooks.example.test/status
+
+- name: Assert each level routes through its mapped webhook and YouTrack skips
+  ansible.builtin.assert:
+    that:
+      - "ntfy_docker_slack_instances['critical'] == 'critical'"
+      - "ntfy_docker_slack_instances['alert'] == 'alert'"
+      - "ntfy_docker_slack_instances['info'] == 'info'"
+      - "ntfy_docker_slack_instances['all-keystone'] == 'keystone'"
+      - "'youtrack' not in ntfy_docker_slack_instances"
+      - >-
+        'SLACK_WEBHOOK_URL=https://hooks.example.test/critical' in lookup('file', _fixture_dir ~ '/slack-critical.env')
+      - "'SLACK_WEBHOOK_URL=https://hooks.example.test/alerts' in lookup('file', _fixture_dir ~ '/slack-alert.env')"
+      - "'SLACK_WEBHOOK_URL=https://hooks.example.test/status' in lookup('file', _fixture_dir ~ '/slack-info.env')"

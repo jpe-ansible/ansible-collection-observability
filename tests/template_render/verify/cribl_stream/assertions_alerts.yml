@@ -16,8 +16,7 @@
       - "'severity === ' in _cribl_stream_grafana_functions[1].filter"
       - "'critical' in _cribl_stream_grafana_functions[1].filter"
       - _cribl_stream_grafana_functions[2].filter == "sourcetype === 'nautobot:drift'"
-      - "'topic:' in _cribl_stream_grafana_functions[2].conf.code"
-      - "'critical' in _cribl_stream_grafana_functions[2].conf.code"
+      - '"topic: ''alert''" in _cribl_stream_grafana_functions[2].conf.code'
       - "'grafana:alert' in _cribl_stream_grafana_functions[3].filter"
       - "'grafana:alert:canary' in _cribl_stream_grafana_functions[3].filter"
       - "'levels.includes' in _cribl_stream_grafana_functions[3].conf.code"

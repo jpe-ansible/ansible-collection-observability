@@ -1,0 +1,12 @@
+---
+pve_syslog_forwarder_target_host: ""
+pve_syslog_forwarder_target_port: 517
+pve_syslog_forwarder_health_port: 524
+pve_syslog_forwarder_health_tag: pve-health
+pve_syslog_forwarder_protocol: tcp
+pve_syslog_forwarder_config_path: /etc/rsyslog.d/10-forward-cribl.conf
+pve_syslog_forwarder_queue_max_disk_space: 256m
+pve_syslog_forwarder_task_log_max_submit_at_once: 64
+pve_syslog_forwarder_task_log_delay_message_microseconds: 1000
+pve_syslog_forwarder_task_log_fresh_start_tail: "off"
+pve_syslog_forwarder_firewall_log: /var/log/pve-firewall.log

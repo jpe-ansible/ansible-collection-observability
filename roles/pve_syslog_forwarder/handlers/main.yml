@@ -1,0 +1,6 @@
+---
+- name: Restart PVE rsyslog
+  ansible.builtin.systemd:
+    name: rsyslog
+    state: restarted
+  when: not (ansible_check_mode and pve_syslog_forwarder_install is changed)

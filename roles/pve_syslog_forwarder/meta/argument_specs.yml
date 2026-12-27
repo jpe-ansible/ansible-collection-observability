@@ -1,0 +1,46 @@
+---
+argument_specs:
+  main:
+    short_description: Forward system logs and hypervisor telemetry with rsyslog
+    options:
+      pve_syslog_forwarder_target_host:
+        type: str
+        description: Required syslog receiver.
+      pve_syslog_forwarder_target_port:
+        type: int
+        default: 517
+        description: Ordinary syslog port.
+      pve_syslog_forwarder_protocol:
+        type: str
+        choices: [tcp, udp]
+        default: tcp
+        description: Transport for forwarding actions.
+      pve_syslog_forwarder_config_path:
+        type: path
+        description: Validated rsyslog drop-in.
+      pve_syslog_forwarder_queue_max_disk_space:
+        type: str
+        description: Maximum disk usage per queue.
+      pve_syslog_forwarder_health_tag:
+        type: str
+        description: Journal program matched before ordinary logs.
+      pve_syslog_forwarder_health_port:
+        type: int
+        default: 524
+        description: Separate port for health events.
+      pve_syslog_forwarder_firewall_log:
+        type: path
+        description: Firewall file to tail.
+      pve_syslog_forwarder_task_log_max_submit_at_once:
+        type: int
+        default: 64
+        description: Maximum task messages per batch.
+      pve_syslog_forwarder_task_log_delay_message_microseconds:
+        type: int
+        default: 1000
+        description: Delay between task messages in microseconds.
+      pve_syslog_forwarder_task_log_fresh_start_tail:
+        type: str
+        choices: ["on", "off"]
+        default: "off"
+        description: Use off to backfill existing logs on first start.

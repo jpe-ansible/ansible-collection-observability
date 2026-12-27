@@ -1,0 +1,66 @@
+---
+- name: Check forwarding and reject unresolved routes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/pve_syslog_forwarder/defaults/main.yml"
+  vars:
+    ansible_managed: Test
+    _syslog_path: "{{ observability_roles_dir }}/pve_syslog_forwarder"
+    _syslog_template: "{{ _syslog_path }}/templates/10-forward-cribl.conf.j2"
+  tasks:
+    - name: Accept a complete host route
+      ansible.builtin.include_tasks: "{{ _syslog_path }}/tasks/validate.yml"
+      vars:
+        pve_syslog_forwarder_target_host: fixture
+
+    - name: Reject missing or overlapping destinations
+      ansible.builtin.include_tasks: pve_syslog_refusal.yml
+      loop:
+        - {receiver: "{{ pve_syslog_forwarder_target_host }}"}
+        - {receiver: " "}
+        - {port: ""}
+        - {port: 65536}
+        - {health: ""}
+        - {health: 65536}
+        - {health: 1514}
+        - {tag: ""}
+        - {limit: ""}
+      loop_control:
+        loop_var: invalid_route
+
+    - name: Render the rsyslog forwarding config
+      ansible.builtin.set_fact:
+        rendered_syslog: "{{ lookup('ansible.builtin.template', _syslog_template) }}"
+      vars:
+        pve_syslog_forwarder_target_host: fixture
+
+    - name: Assert task logs follow the existing syslog path
+      ansible.builtin.assert:
+        that:
+          - '''file="/var/log/pve/tasks/*/UPID:*"'' in rendered_syslog'
+          - '''addMetadata="on"'' in rendered_syslog'
+          - '''MaxSubmitAtOnce="64"'' in rendered_syslog'
+          - '''delay.message="1000"'' in rendered_syslog'
+          - '''freshStartTail="off"'' in rendered_syslog'
+          - '''template="pve_task_forward_format"'' in rendered_syslog'
+          - '''file="/var/log/pve/tasks/*/*"'' not in rendered_syslog'
+          - rendered_syslog.count('target="fixture"') == 4
+          - rendered_syslog.count('port="517"') == 3
+          - '''protocol="tcp"'' in rendered_syslog'
+          - '''queue.filename="cribl_fwd_pve_task"'' in rendered_syslog'
+          - '''%$!metadata!filename%'' in rendered_syslog'
+          - '''queue.filename="cribl_fwd_pvefw"'' in rendered_syslog'
+          - '''ruleset="pve_firewall_fwd"'' in rendered_syslog'
+          - '''file="/var/log/pve-firewall.log"'' in rendered_syslog'
+          - '''queue.filename="cribl_fwd_health"'' in rendered_syslog'
+          - '''queue.filename="cribl_fwd"'' in rendered_syslog'
+          - rendered_syslog.count('queue.filename=') == 4
+          - rendered_syslog.count('module(load="imfile"') == 1
+          - rendered_syslog.count('queue.maxDiskSpace="256m"') == 4
+          - rendered_syslog.count('action.resumeRetryCount="-1"') == 4
+          - rendered_syslog.index('$programname == "pve-health"') < rendered_syslog.index('port="524"')
+          - rendered_syslog.index('port="524"') < rendered_syslog.index('  stop')
+          - rendered_syslog.index('  stop') < rendered_syslog.index('*.* action')

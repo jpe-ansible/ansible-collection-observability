@@ -1,0 +1,19 @@
+---
+- name: Exercise the receiver guard
+  block:
+    - name: Check the selected inputs
+      ansible.builtin.include_tasks: "{{ _syslog_path }}/tasks/validate.yml"
+      vars:
+        pve_syslog_forwarder_target_host: "{{ invalid_route.receiver | default('fixture') }}"
+        pve_syslog_forwarder_target_port: "{{ invalid_route.port | default(1514) }}"
+        pve_syslog_forwarder_health_port: "{{ invalid_route.health | default(1515) }}"
+        pve_syslog_forwarder_health_tag: "{{ invalid_route.tag | default('health') }}"
+        pve_syslog_forwarder_queue_max_disk_space: "{{ invalid_route.limit | default('256m') }}"
+
+    - name: Fail if the destination was accepted
+      ansible.builtin.fail:
+        msg: Invalid syslog settings passed validation
+  rescue:
+    - name: Verify a role assertion rejected the settings
+      ansible.builtin.assert:
+        that: ansible_failed_result.assertion is defined

@@ -1,0 +1,34 @@
+---
+- name: Validate forwarding settings before installing rsyslog
+  ansible.builtin.import_tasks: validate.yml
+  tags: [pve_syslog_forwarder]
+
+- name: Install rsyslog
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  register: pve_syslog_forwarder_install
+  tags: [pve_syslog_forwarder]
+
+- name: Deploy the validated rsyslog forwarding rules
+  ansible.builtin.template:
+    src: 10-forward-cribl.conf.j2
+    dest: "{{ pve_syslog_forwarder_config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: rsyslogd -N1 -f %s
+  notify: Restart PVE rsyslog
+  tags: [pve_syslog_forwarder]
+
+- name: Enable and start rsyslog
+  ansible.builtin.systemd:
+    name: rsyslog
+    state: started
+    enabled: true
+  when:
+    - ansible_facts.virtualization_type | default('') != 'docker'
+    - not (ansible_check_mode and pve_syslog_forwarder_install is changed)
+  tags: [pve_syslog_forwarder]

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.29.1...v0.30.0) (2026-12-27)
+
+
+### Features
+
+* **cribl_stream:** send every alert through the notification hub ([#177](https://github.com/jpe-ansible/ansible-collection-observability/issues/177)) ([6fbac6b](https://github.com/jpe-ansible/ansible-collection-observability/commit/6fbac6b0e475057a98042a5afbe7b43bc32fa4c5))
+
 ## [0.29.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.29.0...v0.29.1) (2026-12-27)
 
 

@@ -1,4 +1,4 @@
-"""Grafana alerts reach the hub or Slack exactly once, and the hub gets only the message fields."""
+"""Grafana alerts and critical Nautobot drift use the notification hub."""
 
 import json
 import re
@@ -28,105 +28,121 @@ def _yaml(text, **values):
     return yaml.safe_load(env.from_string(text).render(values))
 
 
-def _functions(pipeline, cutover):
-    text = (CRIBL / f"templates/pipelines/{pipeline}/conf.yml.j2").read_text(encoding="utf-8")
-    return _yaml(
-        text,
-        cribl_stream_alerts_splunk_search_url="https://logs.example.test/search",
-        cribl_stream_grafana_ntfy_cutover_verified=cutover,
-    )["functions"]
+def _functions():
+    text = (CRIBL / "templates/pipelines/grafana_alerts_ntfy/conf.yml.j2").read_text(encoding="utf-8")
+    return _yaml(text, cribl_stream_alerts_splunk_search_url="https://logs.example.test/search")["functions"]
 
 
 def _outputs():
     text = (CRIBL / "templates/outputs.yml.j2").read_text(encoding="utf-8")
     start = text.index("{% if cribl_stream_alerts_ntfy_url")
-    end = text.index("{% endif %}", text.index("  slack_grafana_alerts:")) + len("{% endif %}")
+    end = text.index("{% endif %}", start) + len("{% endif %}")
     return _yaml(
         text[start:end],
         cribl_stream_alerts_ntfy_url="https://ntfy.example.test",
         cribl_stream_alerts_ntfy_publish_url="https://ntfy.example.test/",
-        cribl_stream_alerts_ntfy_topic="observability",
-        cribl_stream_alerts_slack_webhook="https://hooks.example.test/alerts",
     )
 
 
-def test_both_pipelines_are_installed_and_the_cutover_is_off_by_default():
-    assert {"grafana_alerts_ntfy", "grafana_alerts_slack"} <= set(DEFAULTS["cribl_stream_base_pipelines"])
-    assert "cribl_stream_base_pipelines" in DEFAULTS["cribl_stream_pipelines"]
-    assert DEFAULTS["cribl_stream_grafana_ntfy_cutover_verified"] is False
+def _grafana(*severities):
+    alerts = []
+    for severity in severities:
+        labels = {"alertname": "Alert"}
+        if severity is not None:
+            labels["severity"] = severity
+        alerts.append({"status": "firing", "labels": labels})
+    return json.dumps({"status": "firing", "alerts": alerts})
 
 
-def test_only_labelled_alerts_take_the_hub_before_the_cutover():
-    hub, slack = _functions("grafana_alerts_ntfy", False), _functions("grafana_alerts_slack", False)
-    # The same classifier runs in both pipelines, so an alert never takes both ways or none.
-    assert hub[0] == slack[1]
-    assert hub[0]["filter"] == "sourcetype === 'grafana:alert'"
-    classify = hub[0]["conf"]["code"] + "\nreturn __e.github_actions_ntfy;"
-    for raw, selected in (
-        ('{"alerts": [{"labels": {"ntfy": "true"}}]}', True),
-        ('{"alerts": [{"labels": {"severity": "warning"}}]}', False),
-        ('{"alerts":[', False),
-    ):
-        assert _node(classify, __e={"_raw": raw}) is selected
-    assert hub[1]["filter"] == (
-        "sourcetype !== 'grafana:alert:canary' && !(sourcetype === 'grafana:alert' && github_actions_ntfy)")
-    assert hub[2]["filter"] == (
-        "sourcetype === 'grafana:alert:canary' || (sourcetype === 'grafana:alert' && github_actions_ntfy)")
+def _run_pipeline(sourcetype, raw):
+    event = {"sourcetype": sourcetype, "_raw": raw}
+    for function in _functions():
+        if "filter" in function and not _node(f"return Boolean({function['filter']});", **event):
+            continue
+        if function["id"] == "drop":
+            return None
+        event = _node(function["conf"]["code"] + "\nreturn __e;", __e=event, **event)
+    return event
 
 
 @pytest.mark.parametrize(
-    ("cutover", "sourcetype", "labelled", "severity", "hub_drops", "slack_drops"),
+    ("sourcetype", "raw", "expected_topic"),
     [
-        (False, "grafana:alert", True, None, False, True),
-        (False, "grafana:alert", False, None, True, False),
-        (True, "grafana:alert", True, None, False, True),
-        (True, "grafana:alert", False, None, False, True),
-        (False, "grafana:alert:canary", False, None, False, True),
-        (True, "grafana:alert:canary", False, None, False, True),
-        (False, "nautobot:drift", False, "critical", True, False),
-        (True, "nautobot:drift", False, "critical", True, False),
-        (True, "nautobot:drift", False, "warning", True, True),
-        (True, "nautobot:drift", False, None, True, True),
+        ("grafana:alert", _grafana("critical"), "critical"),
+        ("grafana:alert", _grafana("alert"), "alert"),
+        ("grafana:alert", _grafana("info"), "info"),
+        ("grafana:alert", _grafana("warning"), "alert"),
+        ("grafana:alert", _grafana("unknown"), "alert"),
+        ("grafana:alert", _grafana(None), "alert"),
+        ("grafana:alert", _grafana("info", "critical"), "critical"),
+        ("grafana:alert", "not json", "alert"),
+        (
+            "nautobot:drift",
+            json.dumps({
+                "severity": "critical",
+                "missing_in_nautobot": ["m1", "m2", "m3", "m4", "m5", "m6"],
+                "extra_in_nautobot": ["e1", "e2", "e3", "e4", "e5", "e6"],
+                "tag_drift": ["t1", "t2"],
+            }),
+            "alert",
+        ),
+        ("nautobot:drift", json.dumps({"severity": "warning"}), None),
+        ("nautobot:drift", "not json", None),
     ],
+    ids=["critical", "alert", "info", "warning", "unknown", "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
 )
-def test_each_event_leaves_on_one_way(cutover, sourcetype, labelled, severity, hub_drops, slack_drops):
-    event = {"sourcetype": sourcetype, "github_actions_ntfy": labelled, "nautobot_drift_event": {"severity": severity}}
-    for pipeline, index, drops in (("grafana_alerts_ntfy", 1, hub_drops), ("grafana_alerts_slack", 2, slack_drops)):
-        function = _functions(pipeline, cutover)[index]
-        assert function["id"] == "drop"
-        assert _node(f"return Boolean({function['filter']});", **event) is drops, pipeline
+def test_alert_topic_comes_from_event_severity(sourcetype, raw, expected_topic):
+    event = _run_pipeline(sourcetype, raw)
+    if expected_topic is None:
+        assert event is None
+        return
+
+    assert event["topic"] == expected_topic
+    if sourcetype == "nautobot:drift":
+        assert event["title"] == "Nautobot drift"
+        assert event["message"] == (
+            "Nautobot drift (critical): missing=6 [m1, m2, m3, m4, m5, ...] "
+            "extra=6 [e1, e2, e3, e4, e5, ...] tag_drift=2"
+        )
+        assert (event["priority"], event["tags"], event["click"]) == (
+            4, ["warning", "observability"], "https://logs.example.test/search",
+        )
 
 
-def test_the_cutover_sends_every_grafana_alert_to_the_hub():
-    hub, slack = _functions("grafana_alerts_ntfy", True), _functions("grafana_alerts_slack", True)
-    assert [function["filter"] for function in hub] == [
-        "sourcetype === 'grafana:alert'",
-        "sourcetype !== 'grafana:alert:canary' && sourcetype !== 'grafana:alert'",
-        "sourcetype === 'grafana:alert:canary' || sourcetype === 'grafana:alert'",
-    ]
-    assert slack[0]["filter"] == "sourcetype === 'nautobot:drift'"
-    assert "true || github_actions_ntfy" in slack[2]["filter"]
+@pytest.mark.parametrize(
+    ("severity", "hub_label", "ticket"),
+    [("warning", None, False), ("warning", "true", True), ("alert", None, True), ("critical", None, True), (None, None, True)],
+)
+def test_only_an_unlabelled_warning_opens_no_ticket(severity, hub_label, ticket):
+    labels = {key: value for key, value in (("severity", severity), ("ntfy", hub_label)) if value}
+    for status in ("firing", "resolved"):
+        raw = json.dumps({"status": status, "alerts": [{"status": status, "labels": labels}]})
+        tags = _run_pipeline("grafana:alert", raw)["tags"]
+        assert tags[1] == "observability"
+        assert ("no-zammad" not in tags) is ticket
 
 
-def test_the_hub_gets_only_the_message_fields():
-    outputs = _outputs()
-    for output in outputs.values():
-        assert (output["customPayloadExpression"], output["customEventDelimiter"]) == ("`${events}`", "\n")
-    hub = outputs["ntfy_grafana_alerts"]
-    assert hub["url"] == "https://ntfy.example.test/"
-    fields = {"message": "one alert", "title": "Alert", "priority": 4, "tags": ["warning"], "click": "https://logs.example.test"}
-    send = f"return {hub['customSourceExpression']};"
+def test_the_hub_output_uses_event_topic_and_only_message_fields():
+    output = _outputs()["ntfy_grafana_alerts"]
+    assert output["url"] == "https://ntfy.example.test/"
+    fields = {
+        "topic": "alert", "message": "one alert", "title": "Alert", "priority": 4,
+        "tags": ["warning"], "click": "https://logs.example.test",
+    }
+    send = f"return {output['customSourceExpression']};"
     body = _node(send, **fields, _raw="the full event", other="not for the hub")
-    assert json.loads(body) == {"topic": "observability", **fields}
-    for wrong in ({"message": ""}, {"message": None}, {"title": None}, {"priority": "4"}, {"priority": None}):
+    assert json.loads(body) == fields
+    for wrong in ({"message": ""}, {"message": None}, {"title": None}, {"priority": "4"}, {"priority": None},
+                  {"topic": "unknown"}, {"topic": None}):
         assert _node(send, **{**fields, **wrong}) is None, wrong
+    assert _node(send, **{key: value for key, value in fields.items() if key != "topic"}) is None
 
 
-def test_the_inputs_connect_each_output_once_and_the_role_requires_the_hub():
+def test_the_input_connects_the_hub_and_the_role_requires_its_destination():
     inputs = (CRIBL / "templates/inputs.yml.j2").read_text(encoding="utf-8")
-    for output, pipeline in (("ntfy_grafana_alerts", "grafana_alerts_ntfy"), ("slack_grafana_alerts", "grafana_alerts_slack")):
-        assert re.findall(rf"output: {output}\n +pipeline: (\S+)", inputs) == [pipeline]
-        assert len(re.findall(rf"output: {output}\b", inputs)) == 1
+    assert "grafana_alerts_ntfy" in DEFAULTS["cribl_stream_base_pipelines"]
+    assert re.findall(r"output: ntfy_grafana_alerts\n +pipeline: (\S+)", inputs) == ["grafana_alerts_ntfy"]
+    assert len(re.findall(r"output: ntfy_grafana_alerts\b", inputs)) == 1
     tasks = yaml.safe_load((CRIBL / "tasks/main.yml").read_text(encoding="utf-8"))
     (guard,) = [task for task in tasks if task["name"] == "Require the ntfy destination for Grafana alert delivery"]
     conditions = " ".join(guard["ansible.builtin.assert"]["that"])

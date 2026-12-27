@@ -1,6 +1,5 @@
-# Grafana HEC events keep their full independent Splunk copy. This pipeline
-# renders one readable ntfy hub message per notification, so the hub can fan it
-# out to Slack and Zammad.
+# Grafana HEC events keep their full independent Splunk copy. Alert messages
+# and critical Nautobot drift use the notification hub.
 ---
 output: default
 streamtags: []
@@ -8,29 +7,44 @@ groups: {}
 asyncFuncTimeout: 1000
 functions:
   - id: code
-    filter: "sourcetype === 'grafana:alert'"
+    filter: "sourcetype === 'nautobot:drift'"
     disabled: false
     conf:
       code: |
         try {
-          const payload = JSON.parse(__e._raw);
-          __e.github_actions_ntfy = Array.isArray(payload.alerts) && payload.alerts.some((alert) =>
-            alert && typeof alert === 'object' && alert.labels && alert.labels.ntfy === 'true');
+          __e.nautobot_drift_event = JSON.parse(__e._raw);
         } catch (err) {
-          __e.github_actions_ntfy = false;
+          __e.nautobot_drift_event = null;
         }
   - id: drop
     filter: >-
-      sourcetype !== 'grafana:alert:canary' &&
-      {{ "sourcetype !== 'grafana:alert'" if cribl_stream_grafana_ntfy_cutover_verified | bool
-         else "!(sourcetype === 'grafana:alert' && github_actions_ntfy)" }}
+      !(sourcetype === 'grafana:alert' || sourcetype === 'grafana:alert:canary'
+      || (sourcetype === 'nautobot:drift' && nautobot_drift_event
+          && nautobot_drift_event.severity === 'critical'))
     disabled: false
     conf: {}
   - id: code
-    filter: >-
-      sourcetype === 'grafana:alert:canary' ||
-      {{ "sourcetype === 'grafana:alert'" if cribl_stream_grafana_ntfy_cutover_verified | bool
-         else "(sourcetype === 'grafana:alert' && github_actions_ntfy)" }}
+    filter: "sourcetype === 'nautobot:drift'"
+    disabled: false
+    conf:
+      code: |
+        const drift = __e.nautobot_drift_event;
+        const missing = drift.missing_in_nautobot || [];
+        const extra = drift.extra_in_nautobot || [];
+        const search = "{{ cribl_stream_alerts_splunk_search_url }}";
+        Object.assign(__e, {
+          topic: 'alert',
+          title: 'Nautobot drift',
+          message: 'Nautobot drift (' + drift.severity + '): missing=' + missing.length + ' [' +
+            missing.slice(0, 5).join(', ') + (missing.length > 5 ? ', ...' : '') +
+            '] extra=' + extra.length + ' [' + extra.slice(0, 5).join(', ') +
+            (extra.length > 5 ? ', ...' : '') + '] tag_drift=' + (drift.tag_drift || []).length,
+          priority: 4,
+          tags: ['warning', 'observability'],
+          click: search,
+        });
+  - id: code
+    filter: "sourcetype === 'grafana:alert' || sourcetype === 'grafana:alert:canary'"
     disabled: false
     conf:
       code: |
@@ -91,6 +105,10 @@ functions:
             const levels = shown.map((alert) => String((alert.labels || {}).severity || 'unknown').toLowerCase());
             const severity = levels.find((level) => level !== 'warning' && level !== 'info') ||
               (levels.includes('warning') ? 'warning' : 'info');
+            const topic = levels.includes('critical') ? 'critical' :
+              (levels.every((level) => level === 'info') ? 'info' : 'alert');
+            // A warning opens a ticket only when its rule carries the label ntfy.
+            const ticketless = severity === 'warning' && !shown.some((alert) => (alert.labels || {}).ntfy === 'true');
             const since = times(firing, 'startsAt');
             const until = times(recovered, 'endsAt');
             const head = resolved
@@ -109,24 +127,26 @@ functions:
               .find((url) => isLink(url) && url.length <= 120);
 
             Object.assign(__e, {
+              topic,
               // The ticket bridge finds the ticket by this title, so it holds nothing that changes. Grafana sends the
               // failed checks of each folder on their own, so the folder keeps their tickets apart.
               title: failedCheck ? failedCheck + (labels.grafana_folder ? ' in ' + clean(labels.grafana_folder, 100) : '')
                 : clean(labels.alertname || payload.title || 'Grafana alert', 140),
               message: [head].concat(lines).join('\n'),
               priority: resolved || severity === 'warning' || severity === 'info' ? 3 : 4,
-              // The ticket bridge closes the ticket on the first tag.
-              tags: resolved ? ['white_check_mark'] : [severity === 'info' ? 'information_source' : 'warning'],
+              // The ticket bridge closes the ticket on the first tag and finds it by the area tag.
+              tags: [resolved ? 'white_check_mark' : severity === 'info' ? 'information_source' : 'warning', 'observability']
+                .concat(ticketless ? ['no-zammad'] : []),
               click: link || search,
             });
           } catch (err) {
             const search = "{{ cribl_stream_alerts_splunk_search_url }}";
             Object.assign(__e, {
+              topic: 'alert',
               title: 'Grafana alert could not be read',
               message: 'The stored event has the details.',
               priority: 4,
-              tags: ['warning'],
+              tags: ['warning', 'observability'],
               click: search,
             });
           }
-          delete __e.github_actions_ntfy;

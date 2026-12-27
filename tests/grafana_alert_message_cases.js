@@ -4,7 +4,7 @@ const assert = require('assert');
 
 const code = fs.readFileSync(process.argv[2], 'utf8');
 const run = (raw) => {
-  const event = { _raw: typeof raw === 'string' ? raw : JSON.stringify(raw), github_actions_ntfy: true };
+  const event = { _raw: typeof raw === 'string' ? raw : JSON.stringify(raw) };
   new Function('__e', code)(event);
   delete event._raw;
   return event;
@@ -18,15 +18,15 @@ const alert = (over) => Object.assign({
 
 const one = run({ status: 'firing', alerts: [alert()] });
 assert.equal(one.title, 'Spend above 50 cents');
+assert.equal(one.topic, 'alert');
 assert.equal(one.message, '🔴 1 firing, warning, since 2026-12-23 06:45 UTC\n• Router spend is above the line (2)');
 assert.deepEqual([one.priority, one.tags, one.click],
-  [3, ['warning'], 'https://grafana.example.test/alerting/grafana/spend/view?orgId=1']);
-assert.ok(!('github_actions_ntfy' in one));
+  [3, ['warning', 'observability', 'no-zammad'], 'https://grafana.example.test/alerting/grafana/spend/view?orgId=1']);
 
 const back = run({ status: 'resolved', alerts: [alert({ status: 'resolved', endsAt: '2026-12-23T07:00:20Z' })] });
 assert.equal(back.title, one.title);
 assert.deepEqual([back.message, back.tags, back.priority],
-  ['🟢 recovered at 2026-12-23 07:00 UTC', ['white_check_mark'], 3]);
+  ['🟢 recovered at 2026-12-23 07:00 UTC', ['white_check_mark', 'observability', 'no-zammad'], 3]);
 
 const disk = { alertname: 'Disk full soon', severity: 'critical' };
 const mixed = run({ status: 'firing', alerts: [
@@ -35,7 +35,7 @@ const mixed = run({ status: 'firing', alerts: [
     labels: { ...disk, instance: host + ':9100', mountpoint: '/tank' },
     annotations: { summary: 'Full in 3 days & < 1 TB', runbook_url: 'https://docs.example.test/disk' },
   }))] });
-assert.deepEqual([mixed.tags, mixed.priority], [['warning'], 4]);
+assert.deepEqual([mixed.tags, mixed.priority], [['warning', 'observability'], 4]);
 assert.equal(mixed.message.split('\n').length, 8);
 assert.ok(mixed.message.startsWith('🔴 6 firing, 1 recovered, critical'));
 assert.ok(mixed.message.includes('• a:9100, /tank: Full in 3 days &amp; &lt; 1 TB'));
@@ -63,10 +63,10 @@ assert.ok(levels.message.startsWith('🔴 2 firing, critical'));
 
 for (const bad of ['not json', '{}', { alerts: [] }, { alerts: [null] }]) {
   const event = run(bad);
-  assert.deepEqual([event.title, event.priority, event.tags], ['Grafana alert could not be read', 4, ['warning']]);
+  assert.deepEqual([event.title, event.priority, event.tags], ['Grafana alert could not be read', 4, ['warning', 'observability']]);
 }
 const partly = run({ status: 'resolved', alerts: [null, alert({ status: 'resolved' })] });
-assert.deepEqual([partly.tags, partly.message.split('\n').pop()], [['warning'], '1 entries could not be read']);
+assert.deepEqual([partly.tags, partly.message.split('\n').pop()], [['warning', 'observability', 'no-zammad'], '1 entries could not be read']);
 for (const bad of ['{"alerts":[', { alerts: [null] }]) {
   const event = run(bad);
   assert.equal(event.click, 'https://logs.example.test/search');
@@ -97,8 +97,8 @@ for (const char of ['x', 'é', '金', '🔥']) {
 
 const critical = { alertname: 'Recovered', severity: 'critical' };
 const over = run({ status: 'resolved', alerts: [alert({ status: 'resolved', labels: critical })] });
-assert.deepEqual([over.message.split('\n')[0].startsWith('🟢 recovered'), over.tags, over.priority],
-  [true, ['white_check_mark'], 3]);
+assert.deepEqual([over.topic, over.message.split('\n')[0].startsWith('🟢 recovered'), over.tags, over.priority],
+  ['critical', true, ['white_check_mark', 'observability'], 3]);
 
 const noData = run({ status: 'firing', alerts: [alert({
   labels: { alertname: 'DatasourceNoData', severity: 'critical', rulename: 'Router spend' }, annotations: {} })] });

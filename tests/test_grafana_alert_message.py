@@ -5,7 +5,6 @@ import tempfile
 from pathlib import Path
 
 import jinja2
-import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,24 +17,22 @@ def _bool(value):
     return value is True or str(value).lower() in ("yes", "on", "1", "true")
 
 
-def _render(cutover_verified):
+def _render():
     env = jinja2.Environment(trim_blocks=True, undefined=jinja2.StrictUndefined)
     env.filters["bool"] = _bool
     text = TEMPLATE.read_text(encoding="utf-8")
     return yaml.safe_load(env.from_string(text).render(
         cribl_stream_alerts_splunk_search_url="https://logs.example.test/search",
-        cribl_stream_grafana_ntfy_cutover_verified=cutover_verified,
     ))["functions"]
 
 
-@pytest.mark.parametrize("cutover_verified", [False, True])
-def test_one_readable_message_per_notification(cutover_verified):
-    functions = _render(cutover_verified)
+def test_one_readable_message_per_notification():
+    functions = _render()
     # One message per notification needs one formatter and no unroll step after it.
-    assert [function["id"] for function in functions] == ["code", "drop", "code"]
+    assert [function["id"] for function in functions] == ["code", "drop", "code", "code"]
     with tempfile.TemporaryDirectory() as folder:
         formatter = Path(folder) / "formatter.js"
-        formatter.write_text(functions[2]["conf"]["code"], encoding="utf-8")
+        formatter.write_text(functions[3]["conf"]["code"], encoding="utf-8")
         # node is a requirement here as it is for the other pipeline tests, so a missing node fails.
         done = subprocess.run(
             ["node", str(CASES), str(formatter)], capture_output=True, text=True, check=False,

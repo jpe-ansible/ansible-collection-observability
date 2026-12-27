@@ -55,9 +55,6 @@
     cribl_stream_ntfy_alerts_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('ntfy_grafana_alerts', {}) }}
-    cribl_stream_nautobot_slack_live: >-
-      {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
-          | default({}, true)).get('outputs', {}).get('slack_grafana_alerts', {}) }}
     # One ClickHouse output stands in for all five: they share a URL and a
     # credential, so a changed value on any of them shows up here.
     cribl_stream_clickhouse_live: >-
@@ -179,14 +176,10 @@
          != cribl_stream_alerts_ntfy_publish_url
       or cribl_stream_ntfy_alerts_live.get('method', '') != 'POST'
       or cribl_stream_ntfy_alerts_live.get('customContentType', '') != 'application/json'
-      or ("topic: '" ~ cribl_stream_alerts_ntfy_topic ~ "'")
-         not in cribl_stream_ntfy_alerts_live.get('customSourceExpression', '')
-      or (cribl_stream_alerts_slack_webhook | default('') | length > 0
-          and ('slack_grafana_alerts' not in cribl_stream_outputs_live_ids
-               or cribl_stream_nautobot_slack_live.get('url', '')
-                  != cribl_stream_alerts_slack_webhook))
-      or (cribl_stream_alerts_slack_webhook | default('') | length == 0
-          and 'slack_grafana_alerts' in cribl_stream_outputs_live_ids)
+      or cribl_stream_ntfy_alerts_live.get('customSourceExpression', '')
+         != ((lookup('ansible.builtin.template', 'outputs.yml.j2') | from_yaml)
+             .outputs.ntfy_grafana_alerts.customSourceExpression)
+      or 'slack_grafana_alerts' in cribl_stream_outputs_live_ids
       or ((cribl_stream_clickhouse_url | default('')) | length > 0
           and ((cribl_stream_clickhouse_tables
                 | map('regex_replace', '^', 'clickhouse_llm_') | list)
@@ -200,4 +193,10 @@
     path: "{{ cribl_stream_install_dir }}/local/cribl/pipelines/otel_traces_arize"
     state: absent
   when: not (cribl_stream_arize_enabled | default(false) | bool)
+  notify: Restart cribl stream
+
+- name: Remove the retired Grafana alerts Slack pipeline
+  ansible.builtin.file:
+    path: "{{ cribl_stream_install_dir }}/local/cribl/pipelines/grafana_alerts_slack"
+    state: absent
   notify: Restart cribl stream

@@ -1,5 +1,7 @@
-"""VictoriaMetrics combines only the declared Cribl metric deltas per minute."""
+"""VictoriaMetrics loads stream aggregation and job-duration dedup settings."""
 
+
+import json
 
 import jinja2
 from jinja2 import meta
@@ -24,7 +26,10 @@ def test_stream_aggregation_rule_is_rendered_and_mounted_read_only():
     assert metrics == ["llm_span_.*", "agent_runs", "agent_launch_events"]
 
     environment = jinja2.Environment(undefined=jinja2.StrictUndefined)
-    environment.filters["bool"] = lambda value: value is True or str(value).lower() == "true"
+    environment.filters.update({
+        "bool": lambda value: value is True or str(value).lower() == "true",
+        "to_json": json.dumps,
+    })
     compose_template = (ROLE / "templates/docker-compose.yml.j2").read_text(encoding="utf-8")
     compose_context = {
         name: "fixture" for name in meta.find_undeclared_variables(environment.parse(compose_template))
@@ -34,7 +39,7 @@ def test_stream_aggregation_rule_is_rendered_and_mounted_read_only():
     compose_context.update(
         grafana_stack_vm_stream_aggr_config_host_path=host_path,
         grafana_stack_vm_stream_aggr_config_container_path=container_path,
-        grafana_stack_vm_extra_flags=[],
+        grafana_stack_vm_extra_flags=defaults["grafana_stack_vm_extra_flags"],
         grafana_stack_provisioning_subdirs=[],
         grafana_stack_allow_embedding=False,
         grafana_stack_litellm_prices_enabled=False,
@@ -43,6 +48,7 @@ def test_stream_aggregation_rule_is_rendered_and_mounted_read_only():
     compose = yaml.safe_load(environment.from_string(compose_template).render(compose_context))
     victoriametrics = compose["services"]["victoriametrics"]
     assert f"-streamAggr.config={container_path}" in victoriametrics["command"]
+    assert "-dedup.minScrapeInterval=1ms" in victoriametrics["command"]
     assert f"{host_path}:{container_path}:ro" in victoriametrics["volumes"]
 
     rule_template = (ROLE / "templates/victoriametrics-stream-aggr.yml.j2").read_text(encoding="utf-8")

@@ -92,7 +92,8 @@
             const eventName = lower(workflowRun.event) || 'unknown';
             const workflow = valueOr(workflowRun.workflow && workflowRun.workflow.name, 'unknown');
             const queueSeconds = secondsBetween(checkRun.startedAt, suite.createdAt);
-            const durationSeconds = secondsBetween(checkRun.completedAt, checkRun.startedAt);
+            const durationSeconds = timestamp(checkRun.completedAt) === null
+              ? null : Math.max(0, secondsBetween(checkRun.completedAt, checkRun.startedAt) || 0);
             const status = lower(checkRun.status);
             const conclusion = lower(checkRun.conclusion);
             const fields = {
@@ -120,7 +121,7 @@
                 metricRows.push({
                   metric: 'github_actions_job_queue_seconds',
                   value: queueSeconds,
-                job_id: String(jobId),
+                  job_id: String(jobId),
                   org: fields.org,
                   repo: fields.repo,
                   workflow,
@@ -132,13 +133,14 @@
                 metricRows.push({
                   metric: 'github_actions_job_duration_seconds',
                   value: durationSeconds,
-                job_id: String(jobId),
+                  job_id: String(jobId),
                   org: fields.org,
                   repo: fields.repo,
                   workflow,
                   runner_class: 'unknown',
                   event: eventName,
                   conclusion: conclusion || 'unknown',
+                  completed_at: fields.completed_at,
                 });
               }
             }

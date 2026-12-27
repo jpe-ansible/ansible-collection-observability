@@ -64,6 +64,11 @@ argument_specs:
         no_log: true
         description: Slack webhook for alert events. Empty renders no Slack output.
         default: ""
+      cribl_stream_splunk_hec_second_token:
+        type: str
+        no_log: true
+        description: Second shared token that the HEC input accepts. Empty leaves it out of the input.
+        default: ""
       cribl_stream_nautobot_drift_hec_token:
         type: str
         no_log: true

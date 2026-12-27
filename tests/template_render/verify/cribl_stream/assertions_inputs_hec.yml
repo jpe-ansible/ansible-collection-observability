@@ -22,6 +22,18 @@
       the Stream HEC input must authenticate the callback and forward through
       the Ansible marker pipeline without replacing the HEC index or sourcetype
 
+- name: Assert the Stream HEC input accepts a second shared token beside the first
+  vars:
+    _cribl_stream_inputs_second_token: >-
+      {{ lookup('ansible.builtin.template', _template_dir ~ '/inputs.yml.j2',
+                template_vars={'cribl_stream_splunk_hec_second_token': 'fixture-second-token'}) }}
+  ansible.builtin.assert:
+    that:
+      - >-
+        (_cribl_stream_inputs_second_token | from_yaml).inputs['splunk_hec:in_splunk_hec'].authTokens
+        | map(attribute='token') | list
+        == [cribl_stream_splunk_hec_token, 'fixture-second-token']
+
 - name: Assert the optional Agent Evals HEC token routes its events to agent_evals
   vars:
     _cribl_stream_inputs_agent_evals_token: >-

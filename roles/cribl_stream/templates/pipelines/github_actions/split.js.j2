@@ -27,7 +27,7 @@
               }
             }
           }
-          for (const branch of [repository.defaultBranchRef, repository.developRef]) {
+          for (const branch of [repository.defaultBranchRef, repository.developRef, repository.mainRef]) {
             for (const commit of (branch && branch.target && branch.target.history && branch.target.history.nodes) || []) {
               for (const suite of newSuites(commit)) {
                 const nodes = [{ oid: commit.oid, checkSuites: { nodes: [suite] } }];

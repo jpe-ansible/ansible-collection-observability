@@ -4,7 +4,7 @@
           const reason = /exceeded the maximum execution time of (\S+)/;
           const oldest = Date.now() - ({{ cribl_stream_github_actions_cut_lookback_seconds }} * 1000);
           const cutCommits = [];
-          for (const ref of [cutRepository.defaultBranchRef, cutRepository.developRef]) {
+          for (const ref of [cutRepository.defaultBranchRef, cutRepository.developRef, cutRepository.mainRef]) {
             if (ref && ref.target) cutCommits.push(...ref.target.history.nodes);
           }
           for (const pullRequest of cutRepository.pullRequests.nodes) {

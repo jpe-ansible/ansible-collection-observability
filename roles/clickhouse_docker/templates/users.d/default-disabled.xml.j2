@@ -1,0 +1,8 @@
+{#- The `default` user is removed entirely with the `remove="1"` config-merge
+   attribute, so clients must authenticate as a named user provisioned by the
+   role. -#}
+<clickhouse>
+    <users>
+        <default remove="1"/>
+    </users>
+</clickhouse>

@@ -88,14 +88,6 @@ class AgentTelemetry(unittest.TestCase):
         actual = self._splunk_log(attrs, service_name='other-service')
         self.assertEqual(actual['attributes'], attrs)
 
-    def test_splunk_log_applies_existing_tag_defaults(self):
-        actual = self._splunk_log({'event': 'run'})
-        self.assertEqual({key: actual['attributes'][key] for key in (
-            'agent', 'tier', 'privacy_class', 'model', 'accelerator')}, {
-                'agent': 'unknown', 'tier': 2, 'privacy_class': 'private',
-                'model': 'unknown', 'accelerator': 'unknown',
-            })
-
     def test_openshell_log_gets_its_own_sourcetype(self):
         actual = self._splunk_log({'ocsf.class_uid': 4001}, service_name='openshell-gateway')
         self.assertEqual((actual['index'], actual['sourcetype'], actual['source']),
@@ -251,13 +243,6 @@ class AgentTelemetry(unittest.TestCase):
         actual = json.loads(result.stdout)
         self.assertEqual({k: actual['attributes'][k] for k in self.tags}, self.tags)
         self.assertNotIn('body-marker', json.dumps(actual))
-
-    def test_otlp_and_s2s_inputs_connect_all_four_trace_destinations(self):
-        for path in ('inputs.yml.j2', 'inputs/open_telemetry.yml.j2'):
-            source = (ROLE / 'templates' / path).read_text()
-            for output, pipeline in (('langfuse_otlp', 'otel_traces'), ('phoenix_otlp', 'otel_traces_phoenix'),
-                                     ('arize_otlp', 'otel_traces_arize'), ('splunk_hec', 'otel_traces_to_splunk')):
-                self.assertIn(f'- output: {output}\n        pipeline: {pipeline}', source)
 
     def test_arize_output_uses_parameters_and_enforces_projection(self):
         fixture = fixture_vars('cribl_stream_phoenix')

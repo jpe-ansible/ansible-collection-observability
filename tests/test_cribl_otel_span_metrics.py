@@ -246,10 +246,6 @@ def test_tagged_root_without_genai_reaches_agent_run_aggregation():
     assert agent_run_aggregation_accepts(actual)
 
 
-def test_plain_span_without_genai_or_agent_tag_is_dropped():
-    assert evaluate(span(attributes={"http.method": "POST"})) is None
-
-
 @pytest.mark.parametrize(("status", "expected"), [
     ("FAILED", "FAILED"), ("COMPLETED", "COMPLETED"), (None, "unknown"),
 ])

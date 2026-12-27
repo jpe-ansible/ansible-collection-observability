@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
@@ -114,70 +115,50 @@ def test_unifi_syslog_to_metrics_skips_lookup_when_networks_undefined():
     assert "lookup" not in fn_ids
 
 
-def test_unifi_syslog_to_metrics_skips_lookup_when_networks_empty():
-    rendered = _render(PIPELINE_DIR / "unifi_syslog_to_metrics" / "conf.yml.j2", [])
-    pipeline = yaml.safe_load(rendered)
-    fn_ids = [fn["id"] for fn in pipeline["functions"]]
+NETWORKS = [{"key": "vlan_siem", "name": "siem", "vlan": 40}]
 
-    assert "lookup" not in fn_ids
-    assert fn_ids == ["drop", "eval", "eval", "aggregation", "publish_metrics", "eval"]
-    # vlan still flows, from the raw vlan_id, not a dropped/undefined field.
-    vlan_add = next(
+# pipeline name: (functions without a network list, functions with one)
+LOOKUP_STEPS = {
+    "unifi_syslog_to_metrics": (
+        ["drop", "eval", "eval", "aggregation", "publish_metrics", "eval"],
+        ["drop", "eval", "lookup", "eval", "aggregation", "publish_metrics", "eval"],
+    ),
+    "ipfix_to_metrics": (
+        ["eval", "eval", "aggregation", "publish_metrics", "publish_metrics", "eval"],
+        ["eval", "lookup", "eval", "aggregation", "publish_metrics", "publish_metrics", "eval"],
+    ),
+}
+
+
+def _vlan_add(pipeline: dict) -> dict:
+    return next(
         add
         for fn in pipeline["functions"]
         if fn["id"] == "eval"
         for add in fn.get("conf", {}).get("add", [])
         if add["name"] == "vlan"
     )
-    assert vlan_add["value"] == "vlan_id"
 
 
-def test_unifi_syslog_to_metrics_renders_lookup_when_networks_present():
-    rendered = _render(
-        PIPELINE_DIR / "unifi_syslog_to_metrics" / "conf.yml.j2",
-        [{"key": "vlan_siem", "name": "siem", "vlan": 40}],
-    )
-    pipeline = yaml.safe_load(rendered)
-    fn_ids = [fn["id"] for fn in pipeline["functions"]]
+@pytest.mark.parametrize(
+    ("pipeline_name", "empty_ids", "present_ids"),
+    [(name, *steps) for name, steps in LOOKUP_STEPS.items()],
+)
+def test_the_vlan_lookup_renders_only_with_a_network_list(pipeline_name, empty_ids, present_ids):
+    template = PIPELINE_DIR / pipeline_name / "conf.yml.j2"
 
-    assert fn_ids == [
-        "drop",
-        "eval",
-        "lookup",
-        "eval",
-        "aggregation",
-        "publish_metrics",
-        "eval",
-    ]
-    lookup_fn = next(fn for fn in pipeline["functions"] if fn["id"] == "lookup")
+    # An empty list renders a header-only CSV, which crashes Cribl's Lookup
+    # function, so the function is left out entirely and vlan still flows,
+    # from the raw vlan_id, not a dropped/undefined field.
+    empty = yaml.safe_load(_render(template, []))
+    assert [fn["id"] for fn in empty["functions"]] == empty_ids
+    assert _vlan_add(empty)["value"] == "vlan_id"
+
+    present = yaml.safe_load(_render(template, NETWORKS))
+    assert [fn["id"] for fn in present["functions"]] == present_ids
+    assert _vlan_add(present)["value"] == "vlan || vlan_id"
+    lookup_fn = next(fn for fn in present["functions"] if fn["id"] == "lookup")
     assert lookup_fn["conf"]["file"] == "unifi_vlan_map.csv"
-
-
-def test_ipfix_to_metrics_skips_lookup_when_networks_empty():
-    rendered = _render(PIPELINE_DIR / "ipfix_to_metrics" / "conf.yml.j2", [])
-    pipeline = yaml.safe_load(rendered)
-    fn_ids = [fn["id"] for fn in pipeline["functions"]]
-
-    assert "lookup" not in fn_ids
-    vlan_add = next(
-        add
-        for fn in pipeline["functions"]
-        if fn["id"] == "eval"
-        for add in fn.get("conf", {}).get("add", [])
-        if add["name"] == "vlan"
-    )
-    assert vlan_add["value"] == "vlan_id"
-
-
-def test_ipfix_to_metrics_renders_lookup_when_networks_present():
-    rendered = _render(
-        PIPELINE_DIR / "ipfix_to_metrics" / "conf.yml.j2",
-        [{"key": "vlan_siem", "name": "siem", "vlan": 40}],
-    )
-    pipeline = yaml.safe_load(rendered)
-    fn_ids = [fn["id"] for fn in pipeline["functions"]]
-
-    assert "lookup" in fn_ids
 
 
 def test_csv_lookup_is_header_only_when_networks_empty():

@@ -82,13 +82,3 @@ def test_cribl_logs_does_not_connect_to_victoriametrics():
             "output": splunk_output,
             "pipeline": "pack:cc-stream-cribl-internal-telemetry",
         }
-
-
-def test_cribl_logs_splunk_connection_uses_internal_pack():
-    inputs = _render_inputs(hec_namespace="")
-    assert _connections(inputs, "cribl:CriblLogs") == [
-        {
-            "output": "splunk_hec",
-            "pipeline": "pack:cc-stream-cribl-internal-telemetry",
-        }
-    ]

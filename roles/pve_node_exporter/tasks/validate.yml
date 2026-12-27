@@ -1,0 +1,16 @@
+---
+- name: Require a supported host, release, address and port
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture in ['x86_64', 'aarch64']
+      - ansible_facts.default_ipv4.address | default('') | trim | length > 0
+      - pve_node_exporter_listen_address | trim | length > 0
+      - pve_node_exporter_version | trim | length > 0
+      - 0 < pve_node_exporter_port | int <= 65535
+      - not pve_node_exporter_zfs_exporter_enabled or pve_node_exporter_zfs_exporter_checksum | trim | length > 0
+    fail_msg: Supply a supported architecture, default IPv4 address, version, port and enabled ZFS exporter checksum.
+    quiet: true
+
+- name: Validate the ZFS snapshot collector before installation
+  ansible.builtin.import_tasks: validate_snapshot_collector.yml
+  when: pve_node_exporter_zfs_exporter_snapshot_collector | bool

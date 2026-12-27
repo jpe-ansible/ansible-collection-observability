@@ -1,0 +1,24 @@
+---
+- name: Confirm the exporter validation refuses the invalid setting
+  block:
+    - name: Run exporter validation
+      ansible.builtin.include_tasks: "{{ _exporter_path }}/tasks/validate.yml"
+      vars:
+        ansible_facts:
+          architecture: "{{ invalid_exporter.arch | default('x86_64') }}"
+          default_ipv4:
+            address: "{{ invalid_exporter.address | default('fixture') }}"
+        pve_node_exporter_version: "{{ invalid_exporter.version | default('1.0.0') }}"
+        pve_node_exporter_port: "{{ invalid_exporter.port | default(9100) }}"
+        pve_node_exporter_zfs_exporter_checksum: "{{ invalid_exporter.checksum | default('sha256:fixture') }}"
+        pve_node_exporter_zfs_exporter_snapshot_collector: true
+        pve_node_exporter_zfs_exporter_snapshot_properties: "{{ invalid_exporter.properties | default(['creation']) }}"
+        pve_node_exporter_zfs_exporter_snapshot_excludes: "{{ invalid_exporter.excludes | default([]) }}"
+
+    - name: Fail if invalid settings were accepted
+      ansible.builtin.fail:
+        msg: Exporter validation accepted invalid input
+  rescue:
+    - name: Require an assertion failure
+      ansible.builtin.assert:
+        that: ansible_failed_result.assertion is defined

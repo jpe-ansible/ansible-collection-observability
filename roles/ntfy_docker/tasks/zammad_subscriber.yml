@@ -3,7 +3,7 @@
 # service, not one per topic: the CLI's own client.yml already multiplexes
 # every subscription over a single connection. Each matching message invokes
 # ntfy-zammad (files/ntfy-zammad.py), which opens/appends/closes a Zammad
-# ticket keyed by "topic|title", rate-limits repeats, and closes only
+# ticket keyed by area and stable title, rate-limits repeats, and closes only
 # tickets it marked as bridge-owned on recovery.
 
 - name: Ensure the apt keyring directory exists

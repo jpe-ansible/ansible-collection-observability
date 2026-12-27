@@ -2,14 +2,13 @@
 """ntfy CLI `command:` hook: open/append/close a Zammad ticket for one ntfy
 message (see roles/ntfy_docker templates/client.yml.j2).
 
-Contract: ntfy's own CLI runs this once per matching message (already
-priority-filtered by client.yml's if: clause) with the message fields as
+Contract: ntfy's own CLI runs this once per matching message with the message fields as
 env vars (NTFY_TOPIC, NTFY_TITLE, NTFY_MESSAGE, NTFY_PRIORITY, NTFY_TAGS,
 NTFY_ID -- see the ntfy CLI documentation), plus the connection settings from
 the subscriber environment file (deployed alongside this script and inherited
 because both run under the same systemd service).
 
-Dedup uses the stable topic|title correlation key: the first firing creates a
+Dedup uses the area and stable title. The first firing creates a
 ticket, then the bridge appends unchanged firing repeats at most once per
 configured interval. Tag or priority changes append immediately; suppressed
 repeat counts appear in the next article. A resolved or white_check_mark tag
@@ -100,7 +99,7 @@ def zammad_call(base, token, path, payload=None, method=None):
 
 
 # ponytail: find_ticket-then-create below is check-then-act -- two ntfy
-# messages on the same topic|title processed concurrently could both miss
+# messages for the same area and title processed concurrently could both miss
 # the existing ticket and each open a duplicate. ntfy runs this hook
 # synchronously per subscriber process, so it needs a real lock only if a
 # topic is ever fanned out to multiple concurrent workers.
@@ -119,7 +118,7 @@ def handle(msg):
     topic, title, message, tags = msg["topic"], msg["title"], msg["message"], msg["tags"]
     priority = msg.get("priority")
 
-    if should_skip(tags):
+    if should_skip(tags) or (topic == "info" and not ntfy_zammad_repeat.is_resolved(tags)):
         return
 
     zammad_base = env("ZAMMAD_API_URL")
@@ -137,25 +136,44 @@ def handle(msg):
     if repeat_interval < 0:
         raise ValueError("NTFY_ZAMMAD_REPEAT_INTERVAL_SECONDS must be non-negative")
 
-    key = ntfy_zammad_repeat.correlation_key(topic, title)
-    records, record = ntfy_zammad_repeat.load_repeat_record(state_dir, key)
+    groups = json.loads(env("NTFY_ZAMMAD_TOPIC_GROUPS_JSON", "{}"))
+    shared_topics = {"critical", "keystone", "alert", "info"}
+    areas = groups.keys() - shared_topics
+    matched = areas.intersection(tags)
+    if len(matched) == 1:
+        area = matched.pop()
+        group = groups[area]
+    else:
+        # Untagged area publishers carry the correlation key in the topic.
+        area = topic if not matched and topic not in shared_topics else "incidents"
+        group = "Incidents"
+    key = ntfy_zammad_repeat.correlation_key(area, title)
+    records = ntfy_zammad_repeat.load_repeat_state(state_dir)
+    candidates = {key: records.get(ntfy_zammad_repeat.repeat_state_key(key), {})}
+    # Shared topic keys can identify an open ticket only for a compatible area.
+    for alias in ("keystone", "critical"):
+        old_key = ntfy_zammad_repeat.correlation_key(alias, title)
+        old = records.get(ntfy_zammad_repeat.repeat_state_key(old_key), {})
+        known = areas.intersection(old.get("state", {}).get("tags", []))
+        if not known or known == {area}:
+            candidates[old_key] = old
+
     now = time.time()
-    existing = ntfy_zammad_repeat.remembered_ticket(
-        zammad_base, zammad_token, key, record, now, zammad_call
+    existing = ntfy_zammad_repeat.find_ticket(
+        zammad_base, zammad_token, candidates, now, zammad_call
     )
-    if existing is None:
-        existing = ntfy_zammad_repeat.find_ticket(zammad_base, zammad_token, key, zammad_call)
+    if existing:
+        key = ntfy_zammad_repeat.ticket_key(existing)
+    record = candidates[key]
     current_state = ntfy_zammad_repeat.alert_state(tags, priority)
 
     if ntfy_zammad_repeat.handle_existing(
         zammad_base, zammad_token, state_dir, records, key, record, current_state,
         now, repeat_interval, existing, message, tags, priority,
         bridge_opened_ticket, zammad_call,
-    ):
+    ) or topic == "info":
         return
 
-    groups = json.loads(env("NTFY_ZAMMAD_TOPIC_GROUPS_JSON", "{}"))
-    group = groups.get(topic, "Incidents")
     # "fk:... — <human summary>", same layout as every other source: the
     # fk: token stays the exact-phrase dedup key, the summary after the dash
     # is only for a human reading the ticket list.

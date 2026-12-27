@@ -1,0 +1,18 @@
+---
+driver:
+  name: docker
+
+platforms:
+  - name: monitoring-test
+    # renovate: datasource=docker depName=mirror.gcr.io/library/debian
+    image: >-
+      ${MOLECULE_IMAGE:-mirror.gcr.io/library/debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db}
+    pre_build_image: true
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/roles"
+
+verifier:
+  name: ansible

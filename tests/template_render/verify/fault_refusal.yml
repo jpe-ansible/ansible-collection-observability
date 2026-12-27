@@ -1,0 +1,21 @@
+---
+- name: Exercise watcher validation
+  block:
+    - name: Check enabled watcher inputs
+      ansible.builtin.include_tasks: "{{ _fault_validation }}"
+      vars:
+        zfs_fault_alert_enabled: true
+        zfs_fault_alert_pool: "{{ invalid_watcher.pool | default('tank') }}"
+        zfs_fault_alert_ntfy_url: "{{ invalid_watcher.url | default('https://example.invalid/topic') }}"
+        zfs_fault_alert_ntfy_token: "{{ invalid_watcher.token | default('') }}"
+        zfs_fault_alert_zed_subclasses: "{{ invalid_watcher.events | default(['checksum', 'delay']) }}"
+        zfs_fault_alert_delay_threshold_ms: "{{ invalid_watcher.delay | default(30000) }}"
+        zfs_fault_alert_missed_events_check_interval: "{{ invalid_watcher.interval | default('2min') }}"
+
+    - name: Fail if the watcher accepted an unsafe configuration
+      ansible.builtin.fail:
+        msg: Invalid watcher accepted
+  rescue:
+    - name: Require an assertion refusal
+      ansible.builtin.assert:
+        that: ansible_failed_result.assertion is defined

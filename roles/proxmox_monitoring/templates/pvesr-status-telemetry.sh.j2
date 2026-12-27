@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+TAG="pvesr_status"
+FACILITY="local0"
+
+emit() { logger -t "$TAG" -p "${FACILITY}.info" -- "$1"; }
+
+now=$(date +%s)
+host=$(hostname)
+
+if ! out=$(pvesr status 2>&1); then
+  detail=$(printf '%s' "$out" | tr -d '"' | tr '\n' ' ' | cut -c1-300)
+  emit "host=${host} error=\"pvesr status failed\" detail=\"${detail}\""
+  exit 0
+fi
+
+if [ "$(printf '%s\n' "$out" | tail -n +2 | grep -c .)" -eq 0 ]; then
+  emit "host=${host} job_count=0 msg=\"no replication jobs configured\""
+  exit 0
+fi
+
+printf '%s\n' "$out" | tail -n +2 | while read -r job enabled target last_sync next_sync duration fail_count state_rest; do
+  [ -n "${job:-}" ] || continue
+
+  if [ "$last_sync" = "-" ]; then
+    last_epoch=-1
+    age=-1
+  else
+    last_epoch=$(date -d "$(printf '%s' "$last_sync" | tr '_' ' ')" +%s 2>/dev/null || echo -1)
+    if [ "$last_epoch" -ge 0 ]; then age=$((now - last_epoch)); else age=-1; fi
+  fi
+
+  state=$(printf '%s' "${state_rest:-unknown}" | tr -d '"' | tr '\n' ' ' | cut -c1-300)
+  [ -n "$state" ] || state="unknown"
+
+  emit "host=${host} job_id=${job} enabled=${enabled} target=${target} state=\"${state}\" fail_count=${fail_count:-0} last_sync=${last_sync} last_sync_epoch=${last_epoch} age_seconds=${age} duration_seconds=${duration:-0}"
+done
+
+exit 0

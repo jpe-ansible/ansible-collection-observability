@@ -1,0 +1,53 @@
+---
+argument_specs:
+  main:
+    short_description: Schedule ZFS, Corosync and HA textfile collectors
+    options:
+      pve_textfile_collectors_script_dir:
+        type: path
+        description: Directory for executable collectors.
+      pve_textfile_collectors_textfile_dir:
+        type: path
+        description: Destination for atomic metric files.
+      pve_node_exporter_textfile_collector_dir:
+        type: path
+        description: Shared exporter destination.
+      pve_textfile_collectors_timeout_seconds:
+        type: int
+        default: 20
+        description: Time limit per external command.
+      pve_textfile_collectors_txg_root:
+        type: path
+        description: Root of transaction group statistics.
+      pve_textfile_collectors_zpool_command:
+        type: str
+        description: Pool statistics command.
+      pve_textfile_collectors_zfs_command:
+        type: str
+        description: Dataset statistics command.
+      pve_textfile_collectors_awk_command:
+        type: str
+        description: Text processing command.
+      pve_textfile_collectors_date_command:
+        type: str
+        description: Timestamp conversion command.
+      pve_textfile_collectors_corosync_cmapctl_command:
+        type: str
+        description: Corosync link statistics command.
+      pve_textfile_collectors_corosync_quorumtool_command:
+        type: str
+        description: Quorum command.
+      pve_textfile_collectors_ha_manager_command:
+        type: str
+        description: High availability status command.
+      pve_textfile_collectors_zfs_dataset_include_regexes:
+        type: list
+        elements: str
+        description: Bounded selection of filesystems and volumes.
+      pve_textfile_collectors_zfs_growth_threshold_gib:
+        type: int
+        default: 10
+        description: Daily growth threshold in GiB for root pool datasets.
+      pve_textfile_collectors_collectors:
+        type: dict
+        description: Collector names with interval_seconds and enabled.

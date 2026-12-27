@@ -1,0 +1,135 @@
+---
+- name: Verify all six collectors against local fixtures
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/pve_textfile_collectors/defaults/main.yml"
+  vars:
+    _collector_path: "{{ observability_roles_dir }}/pve_textfile_collectors"
+    ansible_async_dir: "{{ render_tmp }}/async"
+  tasks:
+    - name: Check default destinations
+      ansible.builtin.include_tasks: "{{ _collector_path }}/tasks/validate.yml"
+
+    - name: Reject unsafe collector settings
+      ansible.builtin.include_tasks: textfile_refusal.yml
+      loop:
+        - {script: ""}
+        - {output: ""}
+        - {timeout: 0}
+        - {filters: []}
+        - {filters: [""]}
+      loop_control:
+        loop_var: invalid_collector
+
+    - name: Prepare the command and data fixtures
+      ansible.builtin.include_tasks: textfile_fixtures.yml
+
+    - name: Render all collector scripts into the fixture workspace
+      ansible.builtin.template:
+        src: "{{ _collector_path }}/templates/{{ item.key }}.sh.j2"
+        dest: "{{ render_tmp }}/scripts/{{ item.key }}"
+        mode: "0755"
+      loop: "{{ pve_textfile_collectors_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      vars:
+        pve_textfile_collectors_textfile_dir: "{{ render_tmp }}/output"
+
+    - name: Check rendered scripts with bash
+      ansible.builtin.command:
+        cmd: "bash -n {{ render_tmp }}/scripts/{{ item.key }}"
+      changed_when: false
+      loop: "{{ pve_textfile_collectors_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Check whether shellcheck is available
+      ansible.builtin.command:
+        cmd: shellcheck --version
+      changed_when: false
+      failed_when: false
+      register: pve_textfile_collectors_shellcheck
+
+    - name: Lint rendered scripts with shellcheck when installed
+      ansible.builtin.command:
+        cmd: "shellcheck {{ render_tmp }}/scripts/{{ item.key }}"
+      changed_when: false
+      loop: "{{ pve_textfile_collectors_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      when: pve_textfile_collectors_shellcheck.rc == 0
+
+    - name: Run all collectors against the fixture commands
+      ansible.builtin.command:
+        cmd: "{{ render_tmp }}/scripts/{{ item.key }}"
+      environment:
+        TZ: UTC
+        HA_MANAGER: "{{ render_tmp }}/bin/ha-manager"
+        HA_FIXTURE_CASE: healthy
+        OUTPUT_DIR: "{{ render_tmp }}/output"
+        TIMEOUT: "2"
+        ZPOOL: "{{ render_tmp }}/bin/zpool"
+        ZFS: "{{ render_tmp }}/bin/zfs"
+        COROSYNC_CMAPCTL: "{{ render_tmp }}/bin/corosync-cmapctl"
+        COROSYNC_QUORUMTOOL: "{{ render_tmp }}/bin/corosync-quorumtool"
+        TXG_ROOT: "{{ render_tmp }}/txgs"
+      changed_when: false
+      loop: "{{ pve_textfile_collectors_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: pve_textfile_collectors_run_results
+
+    - name: Assert collector commands stay silent on stderr
+      ansible.builtin.assert:
+        that:
+          - item.stderr == ''
+        quiet: true
+      loop: "{{ pve_textfile_collectors_run_results.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+
+    - name: Assert each collector writes a successful textfile metric
+      ansible.builtin.assert:
+        that:
+          - >-
+            ('pve_textfile_success{script="' ~ item.key ~ '"} 1')
+            in lookup('ansible.builtin.file', render_tmp ~ '/output/' ~ item.key ~ '.prom')
+          - >-
+            ('pve_textfile_duration_seconds{script="' ~ item.key ~ '"}')
+            in lookup('ansible.builtin.file', render_tmp ~ '/output/' ~ item.key ~ '.prom')
+        quiet: true
+      loop: "{{ pve_textfile_collectors_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Check the ZFS and quorum metrics
+      ansible.builtin.include_tasks: textfile_metrics.yml
+
+    - name: Run the status collector with a slow command and a short timeout
+      ansible.builtin.command:
+        cmd: "{{ render_tmp }}/scripts/zpool_status"
+      environment:
+        OUTPUT_DIR: "{{ render_tmp }}/output"
+        TIMEOUT: "1"
+        ZPOOL: "{{ render_tmp }}/bin/zpool-slow"
+      async: 5
+      poll: 1
+      changed_when: false
+
+    - name: Assert a timed out collector reports failure without a partial file
+      ansible.builtin.assert:
+        that:
+          - >-
+            'pve_textfile_success{script="zpool_status"} 0'
+            in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+          - >-
+            'pve_zpool_scan_state{' not in
+            lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+        quiet: true
+
+    - name: Check healthy, degraded, failing and absent HA commands
+      ansible.builtin.include_tasks: textfile_ha.yml

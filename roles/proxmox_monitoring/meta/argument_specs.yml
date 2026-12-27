@@ -1,0 +1,76 @@
+---
+argument_specs:
+  main:
+    short_description: Configure performance history, replication telemetry and ZFS capacity alerts
+    options:
+      proxmox_monitoring_enable_sysstat:
+        type: bool
+        default: true
+        description: Enable sysstat and both collection timers.
+      proxmox_monitoring_enable_atop:
+        type: bool
+        default: true
+        description: Enable atop and its restart policy.
+      proxmox_monitoring_atop_loggenerations:
+        type: int
+        default: 7
+        description: Number of atop log generations to retain.
+      proxmox_monitoring_journald_system_max_use:
+        type: str
+        description: Maximum persistent journal size.
+      proxmox_monitoring_log_retention_days:
+        type: int
+        default: 90
+        description: Legacy input retained for callers. The removed crash job no longer uses it.
+      proxmox_monitoring_enable_healthchecks:
+        type: bool
+        default: true
+        description: Enable the uptime ping.
+      proxmox_monitoring_healthchecks_ping_url:
+        type: str
+        default: ""
+        no_log: true
+        description: Caller-provided ping endpoint.
+      proxmox_monitoring_healthchecks_interval:
+        type: int
+        default: 1
+        description: Minutes between pings.
+      proxmox_monitoring_enable_pvesr_telemetry:
+        type: bool
+        default: true
+        description: Log replication status without sending alerts.
+      proxmox_monitoring_pvesr_telemetry_interval:
+        type: int
+        default: 5
+        description: Minutes between replication samples.
+      proxmox_monitoring_pvesr_telemetry_minute:
+        type: str
+        description: Optional cron minute expression for replication.
+      proxmox_monitoring_enable_zfs_capacity:
+        type: bool
+        default: true
+        description: Enable capacity monitoring.
+      proxmox_monitoring_zfs_capacity_deadman_url:
+        type: str
+        default: ""
+        no_log: true
+        description: Caller-provided capacity heartbeat endpoint.
+      proxmox_monitoring_zfs_capacity_interval:
+        type: int
+        default: 15
+        description: Minutes between capacity samples.
+      proxmox_monitoring_zfs_capacity_minute:
+        type: str
+        description: Optional cron minute expression for capacity.
+      proxmox_monitoring_zfs_capacity_thresholds:
+        type: list
+        elements: int
+        description: Ascending pool usage bands in percent.
+      proxmox_monitoring_zfs_dataset_capacity_thresholds:
+        type: list
+        elements: int
+        description: Ascending quota usage bands in percent.
+      proxmox_monitoring_zfs_capacity_hysteresis_points:
+        type: int
+        default: 2
+        description: Recovery clearance in percentage points.

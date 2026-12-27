@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+set -uo pipefail
+
+UNKNOWN=-1
+
+# Exclude display and TRIM waits, then count PIDs present in both samples.
+sample_dstate() {
+  ps -eo pid=,state=,wchan:40= 2>/dev/null \
+    | awk '$2 ~ /D/ && $3 !~ /drm|vblank|flip|trim|autotrim/ {print $1}' \
+    | sort -u
+}
+
+first="$(sample_dstate)"
+sleep "{{ pve_health_telemetry_dstate_settle_seconds }}"
+second="$(sample_dstate)"
+dstate_persist="$(comm -12 <(printf '%s\n' "$first") <(printf '%s\n' "$second") | grep -c . || true)"
+dstate_transient="$(printf '%s\n' "$second" | grep -c . || true)"
+
+clocksource="$(cat /sys/devices/system/clocksource/clocksource0/current_clocksource 2>/dev/null || echo unknown)"
+
+psi_field() {
+  awk -v k="$2" '$1 == k {for (i = 2; i <= NF; i++) if ($i ~ /^avg60=/) {sub(/avg60=/, "", $i); print $i; exit}}' \
+    "/proc/pressure/$1" 2>/dev/null || true
+}
+psi_mem="$(psi_field memory some)"; psi_mem="${psi_mem:-$UNKNOWN}"
+psi_io="$(psi_field io some)"; psi_io="${psi_io:-$UNKNOWN}"
+psi_cpu="$(psi_field cpu some)"; psi_cpu="${psi_cpu:-$UNKNOWN}"
+
+zpool_cap_max="$UNKNOWN"
+zpool_cap_pool=unknown
+if command -v zpool >/dev/null 2>&1; then
+  zpool_cap_max="$(zpool list -Hpo capacity 2>/dev/null |
+    awk '$1 ~ /^[0-9]+$/ && $1 > max {max = $1} END {if (max != "") print max}')"
+  zpool_cap_max="${zpool_cap_max:-$UNKNOWN}"
+  if [ "$zpool_cap_max" != "$UNKNOWN" ]; then
+    zpool_cap_pool="$(zpool list -Hpo name,capacity 2>/dev/null |
+      awk -v max="$zpool_cap_max" '$2 == max {print $1; exit}')"
+    zpool_cap_pool="${zpool_cap_pool:-unknown}"
+  fi
+fi
+
+onboot=0
+running=0
+if [ -d /etc/pve/lxc ]; then
+  for cfg in /etc/pve/lxc/*.conf; do
+    [ -e "$cfg" ] || continue
+    grep -qE '^onboot:[[:space:]]*1' "$cfg" || continue
+    onboot=$((onboot + 1))
+    vmid="$(basename "$cfg" .conf)"
+    [ -d "/sys/fs/cgroup/lxc/$vmid" ] && running=$((running + 1))
+  done
+fi
+guest_drift=$((onboot - running))
+
+pvesr_fail="$UNKNOWN"
+if command -v pvesr >/dev/null 2>&1; then
+  pvesr_fail="$(pvesr status 2>/dev/null | awk 'NR > 1 && $NF !~ /^(OK|-)$/ {n++} END {print n + 0}')"
+fi
+
+# A type change is visible even when no inventory map is available.
+backup_type_change=0
+backup_identity_mismatch="$UNKNOWN"
+backup_archive_ids=0
+{% if pve_health_telemetry_backup_check | bool %}
+backup_index="$(
+  for d in {% for d in pve_health_telemetry_backup_dirs %}"{{ d }}" {% endfor %}; do
+    [ -d "$d" ] || continue
+    find "$d" -maxdepth 1 -type f -name 'vzdump-*' -print 2>/dev/null
+  done | sed -En 's/^.*\/vzdump-(qemu|lxc)-([0-9]+)-.*/\2 \1/p' | sort -u
+)"
+
+backup_archive_ids="$(printf '%s\n' "$backup_index" | awk 'NF {print $1}' | sort -u | grep -c . || true)"
+
+backup_type_change="$(printf '%s\n' "$backup_index" |
+  awk 'NF {n[$1]++} END {for (v in n) if (n[v] > 1) c++; print c + 0}')"
+
+if [ -r "{{ pve_health_telemetry_identity_map_path }}" ]; then
+  backup_identity_mismatch="$(printf '%s\n' "$backup_index" |
+    awk 'NR == FNR {if ($0 !~ /^#/ && NF == 2) t[$1] = $2; next}
+         NF == 2 && t[$1] != $2 {c++}
+         END {print c + 0}' "{{ pve_health_telemetry_identity_map_path }}" -)"
+fi
+{% endif %}
+
+{% include 'pve_health_ras.sh.j2' %}
+
+psu_watts="$UNKNOWN"
+fan_count=0
+fan_rpm_min="$UNKNOWN"
+temp_max_c="$UNKNOWN"
+sensor_fail=0
+bmc=0
+
+if [ -e /dev/ipmi0 ] && command -v ipmitool >/dev/null 2>&1; then
+  bmc=1
+  sdr="$(timeout 20 ipmitool sdr 2>/dev/null || true)"
+  if [ -n "$sdr" ]; then
+    psu_watts="$(printf '%s\n' "$sdr" | awk -F'|' '/System Level/ {gsub(/[^0-9]/, "", $2); if ($2 != "") {print $2 + 0; exit}}')"
+    psu_watts="${psu_watts:-$UNKNOWN}"
+    fan_count="$(printf '%s\n' "$sdr" | awk -F'|' 'tolower($1) ~ /fan/ && $2 ~ /RPM/ {n++} END {print n + 0}')"
+    fan_rpm_min="$(printf '%s\n' "$sdr" | awk -F'|' 'tolower($1) ~ /fan/ && $2 ~ /RPM/ {v = $2 + 0; if (m == "" || v < m) m = v} END {print (m == "") ? -1 : m}')"
+    temp_max_c="$(printf '%s\n' "$sdr" | awk -F'|' 'tolower($1) ~ /temp/ && $2 ~ /degrees/ {v = $2 + 0; if (v > m) m = v} END {print (m == "") ? -1 : m + 0}')"
+    sensor_fail="$(printf '%s\n' "$sdr" | awk -F'|' '{gsub(/ /, "", $3); if ($3 != "ok" && $3 != "ns" && $3 != "") n++} END {print n + 0}')"
+  fi
+elif command -v sensors >/dev/null 2>&1; then
+  temp_max_c="$(sensors -u 2>/dev/null | awk -F': ' '/_input:/ && $1 ~ /temp/ {v = $2 + 0; if (v > m) m = v} END {print (m == "") ? -1 : int(m)}')"
+  temp_max_c="${temp_max_c:-$UNKNOWN}"
+fi
+
+# The management controller reports ambient air, sensors reports die temperature.
+if [ "$bmc" = "1" ]; then
+  temp_limit={{ pve_health_telemetry_temp_critical_ambient_c }}
+else
+  temp_limit={{ pve_health_telemetry_temp_critical_die_c }}
+fi
+
+severity=info
+if [ "$backup_type_change" -gt 0 ] ||
+  [ "$dstate_persist" -ge "{{ pve_health_telemetry_dstate_alert_threshold }}" ] ||
+  { [ "$fan_rpm_min" != "$UNKNOWN" ] && [ "$fan_rpm_min" -eq 0 ]; } ||
+  { [ "$temp_max_c" != "$UNKNOWN" ] && [ "$temp_max_c" -ge "$temp_limit" ]; }; then
+  severity=critical
+elif { [ "$backup_identity_mismatch" != "$UNKNOWN" ] && [ "$backup_identity_mismatch" -gt 0 ]; } ||
+  [ "$guest_drift" -gt 0 ] ||
+  { [ "$pvesr_fail" != "$UNKNOWN" ] && [ "$pvesr_fail" -gt 0 ]; } ||
+  { [ "$sensor_fail" -gt 0 ]; } ||
+  { [ "$fan_count" -gt 0 ] && [ "$fan_count" -lt "{{ pve_health_telemetry_fan_count_expected }}" ]; } ||
+  [ "$ras_mem_fatal" -gt 0 ] ||
+  [ "$ras_mce_uncorrected" -gt 0 ] ||
+  [ "$clocksource" != "{{ pve_health_telemetry_expected_clocksource }}" ]; then
+  severity=warning
+fi
+
+priority=daemon.info
+[ "$severity" = info ] || priority=daemon.warning
+
+logger -t "{{ pve_health_telemetry_tag }}" -p "$priority" \
+  "severity=$severity" \
+  "dstate_persist=$dstate_persist" \
+  "dstate_transient=$dstate_transient" \
+  "clocksource=$clocksource" \
+  "psi_mem_avg60=$psi_mem" \
+  "psi_io_avg60=$psi_io" \
+  "psi_cpu_avg60=$psi_cpu" \
+  "zpool_cap_max=$zpool_cap_max" \
+  "zpool_cap_pool=$zpool_cap_pool" \
+  "guests_onboot=$onboot" \
+  "guests_running=$running" \
+  "guest_drift=$guest_drift" \
+  "pvesr_fail=$pvesr_fail" \
+  "backup_archive_ids=$backup_archive_ids" \
+  "backup_type_change=$backup_type_change" \
+  "backup_identity_mismatch=$backup_identity_mismatch" \
+  "bmc=$bmc" \
+  "psu_watts=$psu_watts" \
+  "fan_count=$fan_count" \
+  "fan_rpm_min=$fan_rpm_min" \
+  "temp_max_c=$temp_max_c" \
+  "sensor_fail=$sensor_fail" \
+  "ras_mem_fatal=$ras_mem_fatal" \
+  "ras_mce_uncorrected=$ras_mce_uncorrected" \
+  "ras_pcie_corrected=$ras_pcie_corrected"

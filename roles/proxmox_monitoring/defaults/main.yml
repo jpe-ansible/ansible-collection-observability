@@ -1,0 +1,20 @@
+---
+proxmox_monitoring_healthchecks_interval: 1
+proxmox_monitoring_log_retention_days: 90
+proxmox_monitoring_healthchecks_ping_url: ""
+
+proxmox_monitoring_enable_sysstat: true
+proxmox_monitoring_enable_atop: true
+proxmox_monitoring_atop_loggenerations: 7
+proxmox_monitoring_journald_system_max_use: 500M
+proxmox_monitoring_enable_healthchecks: true
+proxmox_monitoring_enable_zfs_capacity: true
+
+proxmox_monitoring_enable_pvesr_telemetry: true
+proxmox_monitoring_pvesr_telemetry_interval: 5
+
+proxmox_monitoring_zfs_capacity_interval: 15
+proxmox_monitoring_zfs_capacity_thresholds: [50, 75, 85, 90, 94]
+proxmox_monitoring_zfs_capacity_hysteresis_points: 2
+proxmox_monitoring_zfs_dataset_capacity_thresholds: [85, 90, 95]
+proxmox_monitoring_zfs_capacity_deadman_url: ""

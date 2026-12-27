@@ -1,0 +1,86 @@
+---
+- name: Validate routing and project the guest inventory
+  ansible.builtin.import_tasks: validate.yml
+  tags: [pve_health_telemetry]
+
+- name: Ensure the guest identity map directory exists
+  ansible.builtin.file:
+    path: "{{ pve_health_telemetry_identity_map_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: pve_health_telemetry_backup_check | bool
+  tags:
+    - pve_health_telemetry
+
+- name: Deploy the guest identity map
+  ansible.builtin.template:
+    src: guest-identity.map.j2
+    dest: "{{ pve_health_telemetry_identity_map_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - pve_health_telemetry_backup_check | bool
+    - (pve_health_telemetry_identity_containers | length
+       + pve_health_telemetry_identity_vms | length) > 0
+  tags:
+    - pve_health_telemetry
+
+- name: Deploy the health telemetry script
+  ansible.builtin.template:
+    src: pve_health.sh.j2
+    dest: "{{ pve_health_telemetry_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+    validate: bash -n %s
+  tags:
+    - pve_health_telemetry
+
+- name: Deploy the health telemetry systemd units
+  ansible.builtin.template:
+    src: "pve_health.{{ item }}.j2"
+    dest: "/etc/systemd/system/pve-health.{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - service
+    - timer
+  notify: Reload systemd for pve_health_telemetry
+  tags:
+    - pve_health_telemetry
+
+- name: Flush handlers so the units are reloaded before the timer is enabled
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - pve_health_telemetry
+
+- name: Enable and start the health telemetry timer
+  ansible.builtin.systemd:
+    name: pve-health.timer
+    state: started
+    enabled: true
+  tags:
+    - pve_health_telemetry
+
+- name: Run one sample immediately to prove the unit works
+  ansible.builtin.systemd:
+    name: pve-health.service
+    state: restarted
+  tags:
+    - pve_health_telemetry
+
+- name: Read back the emitted telemetry line
+  ansible.builtin.command: journalctl -t {{ pve_health_telemetry_tag }} -n 1 --no-pager -o cat
+  register: pve_health_telemetry_sample
+  changed_when: false
+  when: not ansible_check_mode
+  tags:
+    - pve_health_telemetry
+
+- name: Verify journal readback
+  ansible.builtin.import_tasks: verify_sample.yml
+  tags: [pve_health_telemetry]

@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Emit hypervisor health telemetry to the journal
+
+[Service]
+Type=oneshot
+ExecStart={{ pve_health_telemetry_script_path }}
+
+TimeoutStartSec={{ (pve_health_telemetry_dstate_settle_seconds | int) + 45 }}
+KillMode=mixed
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes

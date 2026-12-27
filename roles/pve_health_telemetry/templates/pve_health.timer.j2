@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Sample hypervisor health telemetry every {{ pve_health_telemetry_interval }}
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ pve_health_telemetry_interval }}
+
+RandomizedDelaySec=5
+
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

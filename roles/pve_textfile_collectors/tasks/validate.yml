@@ -1,0 +1,11 @@
+---
+- name: Require absolute collector paths, a timeout and bounded dataset selection
+  ansible.builtin.assert:
+    that:
+      - pve_textfile_collectors_script_dir is abs
+      - pve_textfile_collectors_textfile_dir is abs
+      - pve_textfile_collectors_timeout_seconds | int > 0
+      - pve_textfile_collectors_zfs_dataset_include_regexes | length > 0
+      - "'' not in pve_textfile_collectors_zfs_dataset_include_regexes"
+    fail_msg: Use absolute paths, a positive timeout and nonempty dataset filters.
+    quiet: true

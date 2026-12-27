@@ -1,0 +1,4 @@
+---
+_pve_node_exporter_release: "node_exporter-{{ pve_node_exporter_version }}.linux-{{ pve_node_exporter_arch }}"
+_pve_node_exporter_zfs_release: >-
+  zfs_exporter-{{ pve_node_exporter_zfs_exporter_version }}.linux-{{ pve_node_exporter_arch }}

@@ -1,0 +1,24 @@
+---
+- name: Require a nonempty journal tag matching the forwarding rule
+  ansible.builtin.assert:
+    that:
+      - pve_health_telemetry_tag | trim | length > 0
+      - pve_health_telemetry_tag == pve_syslog_forwarder_health_tag | default('pve-health')
+      - pve_health_telemetry_script_path is abs
+      - not pve_health_telemetry_backup_check or pve_health_telemetry_identity_map_path is abs
+    fail_msg: Supply absolute paths and a journal tag matching the health forwarding rule.
+    quiet: true
+
+- name: Project the published inventory into a guest id -> type map
+  ansible.builtin.set_fact:
+    pve_health_telemetry_identity_containers: >-
+      {{ (pve_health_telemetry_inventory.containers | default({})).values()
+         | map(attribute='vmid') | select('defined') | list }}
+    pve_health_telemetry_identity_vms: >-
+      {{ ((pve_health_telemetry_inventory.vms | default({}))
+          | combine(pve_health_telemetry_inventory.docker_vms | default({}))
+          | combine(pve_health_telemetry_inventory.splunk_vm | default({}))).values()
+         | map(attribute='vmid') | select('defined') | list }}
+  when: pve_health_telemetry_backup_check | bool
+  tags:
+    - pve_health_telemetry

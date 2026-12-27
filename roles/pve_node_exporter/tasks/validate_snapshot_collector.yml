@@ -1,0 +1,10 @@
+---
+- name: Assert the zfs_exporter snapshot collector configuration is valid
+  ansible.builtin.assert:
+    that:
+      - pve_node_exporter_zfs_exporter_snapshot_properties | length > 0
+      - pve_node_exporter_zfs_exporter_snapshot_excludes | reject('contains', '@') | list | length == 0
+    fail_msg: >-
+      Snapshot properties must not be empty. Every exclusion must contain '@'
+      because zfs_exporter also applies exclusions to live datasets.
+    quiet: true

@@ -26,6 +26,7 @@
         - {url: ""}
         - {url: "https://example.invalid/"}
         - {url: "invalid"}
+        - {url: "https://example.invalid/bad topic"}
         - {events: []}
         - {events: ["../invalid"]}
         - {delay: 0}

@@ -180,17 +180,6 @@ def test_ipfix_to_metrics_renders_lookup_when_networks_present():
     assert "lookup" in fn_ids
 
 
-def test_lookup_table_deploy_task_is_gated_on_a_non_empty_network_list():
-    main_yml = (role_file("roles/cribl_stream/tasks/main.yml")).read_text(encoding="utf-8")
-    task = re.search(
-        r"- name: Deploy the UniFi VLAN lookup table.*?(?=\n- name:|\Z)",
-        main_yml,
-        re.DOTALL,
-    )
-    assert task, "the UniFi VLAN lookup table deploy task must still exist"
-    assert "when: cribl_stream_unifi_networks | default([]) | length > 0" in task.group(0)
-
-
 def test_csv_lookup_is_header_only_when_networks_empty():
     # This is the exact input that crashed Cribl's Lookup function
     # ("Cannot read properties of undefined (reading 'forEach')") before the

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.1...v0.22.2) (2026-12-27)
+
+
+### Performance
+
+* **cribl_stream:** write all pipelines in one step ([#129](https://github.com/jpe-ansible/ansible-collection-observability/issues/129)) ([611d6e7](https://github.com/jpe-ansible/ansible-collection-observability/commit/611d6e74cf6df0917d6ffb782c8d6dafa15ed424))
+
 ## [0.22.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.22.0...v0.22.1) (2026-12-27)
 
 

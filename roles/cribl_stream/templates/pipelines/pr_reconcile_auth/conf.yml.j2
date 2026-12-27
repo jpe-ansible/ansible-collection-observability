@@ -17,7 +17,7 @@ functions:
       inFields: [{eventField: owner}]
       outFields: [{lookupField: authorization, eventField: __headers.Authorization}]
   - id: eval
-    filter: "!/^Bearer [^\\s]+$/.test(__e.__headers?.Authorization)"
+    filter: "!(__e.__headers && /^Bearer [^\\s]+$/.test(__e.__headers.Authorization))"
     conf:
       remove: [__headers]
   - id: drop

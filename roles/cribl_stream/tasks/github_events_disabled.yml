@@ -1,0 +1,32 @@
+---
+- name: Check for the GitHub events unit
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ cribl_stream_github_events_agent_service }}"
+  register: cribl_stream_github_events_unit
+
+- name: Stop and disable the GitHub events Agent before removing its files
+  ansible.builtin.systemd:
+    name: "{{ cribl_stream_github_events_agent_service }}"
+    state: stopped
+    enabled: false
+  when: cribl_stream_github_events_unit.stat.exists
+
+- name: Remove the GitHub events profile entry
+  ansible.builtin.lineinfile:
+    path: "{{ cribl_stream_install_dir }}/.aws/config"
+    search_string: 'credential_process = /usr/bin/cat "{{ cribl_stream_install_dir }}/.aws/github-events.json"'
+    state: absent
+  no_log: true
+
+- name: Remove the GitHub events unit and files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ [_files, cribl_stream_github_events_files] | flatten }}"
+  vars:
+    _files:
+      - "/etc/systemd/system/{{ cribl_stream_github_events_agent_service }}"
+      - "{{ cribl_stream_github_actions_approle_dir }}/events.hcl"
+      - "{{ cribl_stream_github_actions_approle_dir }}/events_role_id"
+      - "{{ cribl_stream_github_actions_approle_dir }}/events_secret_id"
+  notify: Reload Cribl systemd units

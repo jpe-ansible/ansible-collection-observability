@@ -1,4 +1,8 @@
 ---
+cribl_stream_github_events_enabled: false
+cribl_stream_github_events_openbao_role_id: ""
+cribl_stream_github_events_openbao_secret_id: ""
+
 # GitHub Actions REST/GraphQL collection through a loopback OpenBao Agent
 # proxy. The GitHub App token itself is returned only to Cribl's Login auth.
 # Its input assert stops the converge when the github-exporter AppRole pair is absent from the env document.

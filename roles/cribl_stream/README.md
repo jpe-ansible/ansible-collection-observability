@@ -1,23 +1,12 @@
 # cribl_stream
 
-Deploy Cribl Stream as central processing node.
-
-## Purpose
-
-Installs and configures Cribl Stream as a processing node in the log pipeline.
-Receives events from Cribl Edge nodes, applies transformations, and forwards
-to outputs. Persists data to 100GB mounted queue disk at `/opt/cribl/data`.
+Cribl Stream processes Edge events and forwards them to configured outputs.
 
 ## Requirements
 
-- Debian-based OS
-- 100GB persistent disk mounted at `/opt/cribl/data`
-- Network connectivity to Cribl Edge nodes
-- Sufficient CPU and memory for log processing
+Use Debian with Edge connectivity, sufficient CPU and memory, and a 100GB queue disk at `/opt/cribl/data`.
 
 ## Role Variables
-
-All variables in `defaults/main.yml` are user-configurable.
 
 ### Key Variables
 
@@ -26,6 +15,17 @@ All variables in `defaults/main.yml` are user-configurable.
 | `cribl_stream_service_state` | started | Service state |
 | `cribl_stream_service_enabled` | true | Enable on boot |
 | `cribl_stream_mode` | worker | Role in cluster |
+
+### GitHub event delivery
+
+Set `cribl_stream_github_events_enabled: true` for Grafana and the consumer. Each worker process groups
+events for itself; the receiving workflow runs one job per repository at a time.
+
+Keep `cribl_stream_github_actions_enabled` on. Supply `cribl_stream_github_events_queue_url` and
+`cribl_stream_github_events_dispatch_repository` (owner/repository). The agent uses
+`OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_ROLE_ID` and `OPENBAO_APPROLE_CRIBL_GITHUB_EVENTS_SECRET_ID`.
+Set `cribl_stream_github_events_dlq_metric` to the VictoriaMetrics selector for
+the dead-letter queue's `ApproximateNumberOfMessagesVisible`.
 
 ## Examples
 
@@ -61,25 +61,14 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 | `cribl_stream_probe` | Read-only admin login probe; add `--extra-vars cribl_stream_admin_probe_only=true` |
 | `cribl_stream_admin` | Admin credential rotation and verification |
 
-The existing `cribl_stream` tag still selects the full Cribl Stream role. Shared
-assertions, unit checks, and service convergence run for Cribl entry tags. Run
-`cribl_stream_install` first on a new guest; the other entries assume the Cribl
-binary and service unit already exist. The `unpoller` and `cribl_packs` plays
-keep their existing selectors.
+Use `cribl_stream` for the full role. Run `cribl_stream_install` first on new guests.
+Entry tags include shared checks and service convergence. Select `unpoller` and `cribl_packs` separately.
 
 ## Post-Installation Configuration
 
-Configure data pipeline via Cribl Web UI after Ansible deployment:
-
-1. Access Stream UI (`http://cribl-stream:9000`)
-2. Configure data sources (inputs from Edge nodes)
-3. Use the installed `cc-stream-apple-mlx-metrics` and
-   `cc-stream-cribl-internal-telemetry` packs for generic processing. Source
-   connections select their pipelines with `pack:<pack-id>` references rather
-   than local copies.
-4. Configure outputs (Splunk, etc.)
-
-Every log-bearing input uses `ansi_csi_strip` before routing; Splunk HEC outputs keep `secret_redaction` for credentials.
+Configure Edge inputs and outputs in the Stream UI. Select the installed
+`cc-stream-apple-mlx-metrics` and `cc-stream-cribl-internal-telemetry` packs with `pack:<pack-id>`.
+Log inputs use `ansi_csi_strip` and Splunk HEC outputs use `secret_redaction`.
 
 ### Raw trace archive
 

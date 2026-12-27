@@ -38,15 +38,53 @@
     owner: root
     group: root
     mode: "0600"
-  loop:
-    - name: role_id
-      value: "{{ cribl_stream_github_actions_openbao_role_id }}"
-    - name: secret_id
-      value: "{{ cribl_stream_github_actions_openbao_secret_id }}"
+  loop: "{{ _exporter + (_events if cribl_stream_github_events_enabled | bool else []) }}"
+  vars:
+    _exporter:
+      - name: role_id
+        value: "{{ cribl_stream_github_actions_openbao_role_id }}"
+      - name: secret_id
+        value: "{{ cribl_stream_github_actions_openbao_secret_id }}"
+    _events:
+      - name: events_role_id
+        value: "{{ cribl_stream_github_events_openbao_role_id }}"
+      - name: events_secret_id
+        value: "{{ cribl_stream_github_events_openbao_secret_id }}"
   loop_control:
     label: "{{ item.name }}"
   no_log: true
-  notify: Restart Cribl OpenBao Agent
+  register: cribl_stream_github_logins
+
+- name: Configure the GitHub events credential files
+  when: cribl_stream_github_events_enabled | bool
+  block:
+    - name: Create the Stream AWS profile directory
+      ansible.builtin.file:
+        path: "{{ cribl_stream_install_dir }}/.aws"
+        state: directory
+        owner: "{{ cribl_stream_user }}"
+        group: "{{ cribl_stream_group }}"
+        mode: "0700"
+
+    - name: Read the current consumer session whenever the AWS SDK refreshes
+      community.general.ini_file:
+        path: "{{ cribl_stream_install_dir }}/.aws/config"
+        section: default
+        option: credential_process
+        value: '/usr/bin/cat "{{ cribl_stream_install_dir }}/.aws/github-events.json"'
+        owner: "{{ cribl_stream_user }}"
+        group: "{{ cribl_stream_group }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Deploy the GitHub events Agent configuration
+      ansible.builtin.template:
+        src: collectors/github_actions/github-events.hcl.j2
+        dest: "{{ cribl_stream_github_actions_approle_dir }}/events.hcl"
+        owner: root
+        group: root
+        mode: "0600"
+      register: cribl_stream_github_events_config
 
 - name: Deploy the Cribl OpenBao Agent proxy configuration
   ansible.builtin.template:
@@ -55,30 +93,51 @@
     owner: root
     group: root
     mode: "0600"
-  notify: Restart Cribl OpenBao Agent
+  register: cribl_stream_github_proxy_config
 
-- name: Check for the Cribl OpenBao Agent systemd unit
-  ansible.builtin.stat:
-    path: "/etc/systemd/system/{{ cribl_stream_github_actions_agent_service }}"
-  register: cribl_stream_github_actions_agent_unit_file
-  when: ansible_check_mode
-
-- name: Deploy the Cribl OpenBao Agent systemd unit
+- name: Deploy the Cribl OpenBao Agent systemd units
   ansible.builtin.template:
     src: collectors/github_actions/openbao-agent.service.j2
-    dest: /etc/systemd/system/{{ cribl_stream_github_actions_agent_service }}
+    dest: /etc/systemd/system/{{ cribl_agent.name }}
     owner: root
     group: root
     mode: "0644"
-  notify: Restart Cribl OpenBao Agent
+  loop:
+    - name: "{{ cribl_stream_github_actions_agent_service }}"
+      config: "{{ cribl_stream_github_actions_agent_config }}"
+      restart: >-
+        {{ cribl_stream_github_proxy_config.changed
+           or _changed | intersect(['role_id', 'secret_id']) | length > 0 }}
+    - name: "{{ cribl_stream_github_events_agent_service }}"
+      config: "{{ cribl_stream_github_actions_approle_dir }}/events.hcl"
+      restart: >-
+        {{ cribl_stream_github_events_config.changed
+           or _changed | intersect(['events_role_id', 'events_secret_id']) | length > 0 }}
+      events: true
+  vars:
+    _changed: "{{ cribl_stream_github_logins.results | selectattr('changed') | map(attribute='item.name') | list }}"
+  loop_control:
+    loop_var: cribl_agent
+  when: not cribl_agent.events | default(false) or cribl_stream_github_events_enabled | bool
+  register: cribl_stream_github_agent_units
 
-- name: Enable and start the Cribl OpenBao Agent proxy
+- name: Enable each Cribl OpenBao Agent and restart only when its own files change
   ansible.builtin.systemd:
-    name: "{{ cribl_stream_github_actions_agent_service }}"
-    state: started
+    name: "{{ item.cribl_agent.name }}"
+    state: "{{ 'restarted' if item.changed or item.cribl_agent.restart else 'started' }}"
     enabled: true
     daemon_reload: true
-  when: not ansible_check_mode or cribl_stream_github_actions_agent_unit_file.stat.exists
+  loop: "{{ cribl_stream_github_agent_units.results | reject('skipped') | list }}"
+  loop_control:
+    label: "{{ item.cribl_agent.name }}"
+  when: not ansible_check_mode or not item.changed
+
+- name: Wait for the GitHub event files from this Agent start
+  ansible.builtin.wait_for:
+    path: "{{ item }}"
+    timeout: 30
+  loop: "{{ cribl_stream_github_events_files }}"
+  when: cribl_stream_github_events_enabled | bool and not ansible_check_mode
 
 - name: Find legacy GitHub Actions collector directories
   ansible.builtin.find:

@@ -9,6 +9,39 @@ groups:
     folder: {{ grafana_stack_alert_folder }}
     interval: {{ grafana_stack_alert_eval_interval }}
     rules:
+{% if cribl_stream_github_events_enabled | default(false) | string | lower == 'true' %}
+      - uid: pr-reconcile-delivery-overdue
+        title: PR reconcile delivery overdue
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                max({{ cribl_stream_github_events_dlq_metric }}) > 0
+                or
+                max(tlast_over_time(cribl_logstream_total_in_events{input=~"(sqs:)?github_events"}[30m] offset 30m))
+                > (max(tlast_over_time(cribl_logstream_total_out_events{output="pr_reconcile"}[1h])) or vector(0))
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: "The dead-letter queue has messages or GitHub events have waited 30 minutes for a dispatch."
+
+{% endif %}
       - uid: github-actions-queue-p95
         title: GitHub Actions queue delay high
         condition: B

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.2...v0.33.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **grafana_stack:** deploy dashboards 1.74.1 ([#211](https://github.com/jpe-ansible/ansible-collection-observability/issues/211)) ([b7e6e67](https://github.com/jpe-ansible/ansible-collection-observability/commit/b7e6e672f4d601312ac321728ce61ef5efa6e25f))
+
 ## [0.33.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.1...v0.33.2) (2026-12-28)
 
 

@@ -251,6 +251,18 @@ argument_specs:
           max_result_rows: 5000
           max_execution_time: 5
           max_memory_usage: 268435456
+      clickhouse_docker_agent_reader_user:
+        description: Role setting for clickhouse_docker_agent_reader_user.
+        type: str
+        default: agent_reader
+      clickhouse_docker_agent_reader_settings:
+        description: Role setting for clickhouse_docker_agent_reader_settings.
+        type: dict
+        default:
+          readonly: 1
+          max_result_rows: 5000
+          max_execution_time: 5
+          max_memory_usage: 268435456
       clickhouse_docker_stopwords_file:
         description: Role setting for clickhouse_docker_stopwords_file.
         type: str
@@ -344,6 +356,10 @@ argument_specs:
         description: Password for the wall read-only user.
         type: str
         required: true
+        no_log: true
+      clickhouse_docker_agent_reader_password:
+        description: Password for the agent read-only user.
+        type: str
         no_log: true
       clickhouse_docker_wall_gateway_cidr:
         description: IPv4 subnet allowed to connect as the wall read-only user.

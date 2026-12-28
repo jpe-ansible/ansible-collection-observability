@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.30.0...v0.30.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **grafana_stack:** keep the compose render out of the run log ([#180](https://github.com/jpe-ansible/ansible-collection-observability/issues/180)) ([b37f6f1](https://github.com/jpe-ansible/ansible-collection-observability/commit/b37f6f1428710f732516eb13c49a8d3f47cedd6a))
+
 ## [0.30.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.29.1...v0.30.0) (2026-12-27)
 
 

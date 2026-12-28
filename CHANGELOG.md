@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.32.1...v0.33.0) (2026-12-28)
+
+
+### Features
+
+* **langfuse:** give Docker the time that Redis needs to save on a stop ([#201](https://github.com/jpe-ansible/ansible-collection-observability/issues/201)) ([a43e76e](https://github.com/jpe-ansible/ansible-collection-observability/commit/a43e76e048b06aae30a2e5aca8d318f194d48693))
+
 ## [0.32.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.32.0...v0.32.1) (2026-12-28)
 
 

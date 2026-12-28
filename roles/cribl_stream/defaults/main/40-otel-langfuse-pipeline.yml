@@ -171,6 +171,12 @@ cribl_stream_otel_drop_span_prefixes:
   - redis.
   - cache.
 
+# Dropped on the Langfuse leg only, with every database call: the LLM proxy's
+# background jobs and sign-in checks. Each opens a trace without a model call.
+cribl_stream_langfuse_drop_span_prefixes:
+  - litellm.background.
+  - auth /
+
 # Always-empty attributes the LLM proxy emits on every span (~20 per span):
 # noise in the attribute inspector and dead weight in every payload.
 cribl_stream_otel_noise_attributes:

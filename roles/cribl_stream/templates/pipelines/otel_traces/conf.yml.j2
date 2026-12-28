@@ -37,6 +37,12 @@ functions:
 
   # 2. Non-LLM plumbing, dropped from every trace leg.
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/plumbing_drop.yml.j2') }}
+  # Database calls and proxy housekeeping stay on the Splunk leg. A span that
+  # names a requested model always passes.
+  - id: drop
+    filter: '!(attributes && attributes["gen_ai.request.model"]) && (!!(attributes && (attributes["db.system"] || attributes["db.system.name"])){% for _prefix in cribl_stream_langfuse_drop_span_prefixes %} || String(name).startsWith({{ _prefix | to_json }}){% endfor %})'
+    disabled: false
+    conf: {}
 
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/agent_tags.yml.j2') }}
 

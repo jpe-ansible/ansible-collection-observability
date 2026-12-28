@@ -220,7 +220,7 @@ clickhouse_docker_agent_reader_cidr: ""
 # "doesn't" removes the tokens it splits into.
 #
 # English list from stopwords-iso (github.com/stopwords-iso/stopwords-en,
-# stopwords-en.txt, v0.3.0), verbatim, one word per line in files/.
+# stopwords-en.txt, v0.3.0) with plain quotes, one word per line in files/.
 clickhouse_docker_stopwords_file: stopwords-en.txt
 
 # Chat and code noise the English list does not cover.

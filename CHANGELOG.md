@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.0...v0.33.1) (2026-12-28)
+
+
+### Performance
+
+* **langfuse_docker:** declare the measured worker queue settings ([#204](https://github.com/jpe-ansible/ansible-collection-observability/issues/204)) ([8d2f57c](https://github.com/jpe-ansible/ansible-collection-observability/commit/8d2f57ce1bf610f577725a94e05f4593a9ee4f8d))
+
 ## [0.33.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.32.1...v0.33.0) (2026-12-28)
 
 

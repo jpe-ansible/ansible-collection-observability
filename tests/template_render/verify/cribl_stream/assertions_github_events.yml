@@ -15,6 +15,7 @@
 
 - name: The exporter stays independent and only the events unit clears prior renders
   vars:
+    cribl_stream_github_actions_enabled: true
     cribl_stream_github_events_enabled: "{{ item }}"
     cribl_stream_install_dir: /fixture/stream
     cribl_stream_github_events_files: >-

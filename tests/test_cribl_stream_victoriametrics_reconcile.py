@@ -41,5 +41,6 @@ class VictoriaMetricsReconcileContract(unittest.TestCase):
         self.assertIn("cribl_stream_victoriametrics_otlp_endpoint", guard)
         self.assertIn("cribl_stream_victoriametrics_otlp_live.get('systemFields', [])", guard)
 
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

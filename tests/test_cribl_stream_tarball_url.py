@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Cribl release and build identity comes from the homelab-contracts catalog."""
 
 import json

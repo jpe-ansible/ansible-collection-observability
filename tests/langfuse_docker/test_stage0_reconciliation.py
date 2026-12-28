@@ -110,10 +110,10 @@ def test_stage0_reconciliation(tmp_path, scenario, replay):
             **dataset, "description": "Pinned 20-row typed decisions evaluation subset.",
             "metadata": {**dataset["metadata"], "source": "LocalLLaMA/typed-decisions"},
         })
-        assert [body["id"] for _, path, body in writes if path == "/api/public/dataset-items"] == [
+        assert [body["id"] for dummy_method, path, body in writes if path == "/api/public/dataset-items"] == [
             item["id"] for item in items
         ]
-        for (_, _, body), item in zip(writes[1:-1], items, strict=True):
+        for (dummy_method, dummy_path, body), item in zip(writes[1:-1], items, strict=True):
             assert body["datasetName"] == name
             assert body["input"] == item["input"]
             assert body["expectedOutput"] == item["expectedOutput"]

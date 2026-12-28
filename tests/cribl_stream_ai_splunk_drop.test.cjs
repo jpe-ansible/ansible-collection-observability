@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Execute the ai_stamp Splunk drop filter against the role defaults.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

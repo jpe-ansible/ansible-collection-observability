@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Check the alert pipeline and what the rendered webhook sends.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

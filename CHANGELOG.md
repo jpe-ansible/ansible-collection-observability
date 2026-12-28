@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.31.0...v0.31.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cribl_stream:** keep plumbing spans out of Langfuse ([#188](https://github.com/jpe-ansible/ansible-collection-observability/issues/188)) ([c502da7](https://github.com/jpe-ansible/ansible-collection-observability/commit/c502da7f4f1666cfa9a973532e5b213c74803b3f))
+
+
+### Performance
+
+* **langfuse_docker:** run two workers with fewer OTel slots ([#189](https://github.com/jpe-ansible/ansible-collection-observability/issues/189)) ([0f041d2](https://github.com/jpe-ansible/ansible-collection-observability/commit/0f041d2fd99deac4b4bdd8b301505f5df6c5b7ed))
+
 ## [0.31.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.30.1...v0.31.0) (2026-12-28)
 
 

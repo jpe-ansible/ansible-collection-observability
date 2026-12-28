@@ -108,7 +108,7 @@ def test_role_arguments_have_no_environment_specific_defaults_and_match_required
             assert spec["no_log"], name
 
 
-@pytest.mark.parametrize("queues, expected", [({}, (60, 40)), ({
+@pytest.mark.parametrize("queues, expected", [({}, (40, 10)), ({
     "langfuse_docker_ingestion_queue_concurrency": 7,
     "langfuse_docker_otel_ingestion_queue_concurrency": 3,
 }, (7, 3))])
@@ -123,7 +123,7 @@ def test_ingestion_pools_reserve_at_least_ten_postgres_connections(queues, expec
     assert maximum == 200
     assert (int(worker["LANGFUSE_INGESTION_QUEUE_PROCESSING_CONCURRENCY"]),
             int(worker["LANGFUSE_OTEL_INGESTION_QUEUE_PROCESSING_CONCURRENCY"])) == expected
-    assert sorted(limits) == [20, sum(expected) + 30]
+    assert sorted(limits) == [20, *[sum(expected) + 30] * 2]
     assert maximum - sum(limits) >= 10
 
 
@@ -133,7 +133,8 @@ def test_rendered_compose_uses_caller_inputs_and_keeps_required_services_healthy
     worker = services["langfuse-worker"]["environment"]
     web = services["langfuse-web"]
 
-    assert set(services) == {"postgres", "clickhouse", "redis", "langfuse-worker", "langfuse-web"}
+    assert set(services) == {"postgres", "clickhouse", "redis", "langfuse-worker", "langfuse-worker-2", "langfuse-web"}
+    assert services["redis"]["stop_grace_period"] == "5m"
     assert web["ports"] == ["31847:3000"]
     assert web["environment"]["NEXTAUTH_URL"] == "https://langfuse.example.invalid"
     assert worker["LANGFUSE_S3_EVENT_UPLOAD_BUCKET"] == "fixture-bucket"

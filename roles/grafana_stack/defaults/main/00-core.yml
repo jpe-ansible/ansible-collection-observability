@@ -46,6 +46,9 @@ grafana_stack_vm_port: >-
 # normalizes OTLP-originated metric names to the Prometheus form the public
 # Claude Code dashboards query.
 grafana_stack_vm_retention: "2y"
+# A named volume, or the absolute path of a mounted data disk.
+grafana_stack_vm_data: vm-data
+grafana_stack_grafana_data: grafana-data
 grafana_stack_vm_stream_aggr_config_host_path: "{{ grafana_stack_data_dir }}/stream-aggregation.yml"
 grafana_stack_vm_stream_aggr_config_container_path: /etc/stream-aggregation.yml
 grafana_stack_vm_stream_aggr_metrics:

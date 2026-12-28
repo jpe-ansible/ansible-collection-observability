@@ -40,6 +40,12 @@ argument_specs:
       grafana_stack_vm_retention:
         description: Retention period for stored metrics.
         type: str
+      grafana_stack_vm_data:
+        description: VictoriaMetrics volume name or absolute host path.
+        type: str
+      grafana_stack_grafana_data:
+        description: Grafana volume name or absolute host path.
+        type: str
       grafana_stack_vm_stream_aggr_config_host_path:
         description: Host path for the VictoriaMetrics stream aggregation file.
         type: path

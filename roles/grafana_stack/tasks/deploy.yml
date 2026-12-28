@@ -28,6 +28,32 @@
 # Directories + admin credential
 # =============================================================================
 
+# Without its mount the path is an empty folder on the OS disk, and the database would start empty there.
+- name: Check absolute Grafana data paths are mount points
+  ansible.builtin.command:
+    argv: [mountpoint, -q, "{{ item }}"]
+  loop: "{{ [grafana_stack_vm_data, grafana_stack_grafana_data] | select('match', '^/') | list }}"
+  register: grafana_stack_mountpoint_checks
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Require absolute Grafana data paths to be mounted
+  ansible.builtin.assert:
+    that:
+      - >-
+        grafana_stack_mountpoint_checks.results | selectattr('rc', 'equalto', 0) | list | length ==
+        grafana_stack_mountpoint_checks.results | length
+    fail_msg: Each absolute data path must be an existing mount point before the stack starts.
+
+- name: Set Grafana data directory owner
+  ansible.builtin.file:
+    path: "{{ grafana_stack_grafana_data }}"
+    state: directory
+    owner: "{{ grafana_stack_grafana_uid }}"
+    mode: "0750"
+  when: grafana_stack_grafana_data is match('^/')
+
 # grafana_stack_provisioning_subdirs (defaults/main.yml) is the single list of
 # provisioning/<subdir> names — reused verbatim by docker-compose.yml.j2 to
 # mount each one into the container. A subdir added only here (or only there)

@@ -1,0 +1,49 @@
+---
+- name: Render and verify Grafana data volumes
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/00-core.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/05-plugins.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/10-vmauth.yml"
+  vars:
+    _compose_template: "{{ observability_roles_dir }}/grafana_stack/templates/docker-compose.yml.j2"
+    ansible_become: false
+  tasks:
+    - name: Load the shared Grafana plugin fixture
+      ansible.builtin.import_tasks: grafana_plugin_fixture.yml
+
+    - name: Render compose with both kinds of data source
+      vars:
+        grafana_hostname: grafana
+        ingress_domain: example.test
+        grafana_stack_oidc_issuer: https://authelia.example.test
+        grafana_stack_oidc_client_secret: fixture-oidc-client-secret
+        grafana_stack_port: 3000
+        grafana_stack_vm_port: 8428
+      block:
+        - name: Render compose with default data volumes
+          ansible.builtin.set_fact:
+            _default_compose: "{{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}"
+
+        - name: Render compose with mounted data paths
+          ansible.builtin.set_fact:
+            _mounted_compose: "{{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}"
+          vars: {grafana_stack_vm_data: /mnt/vm-data, grafana_stack_grafana_data: /mnt/grafana-data}
+
+    - name: Assert the exact data mounts for defaults and mounted paths
+      ansible.builtin.assert:
+        that:
+          - >-
+            _default_compose.services.victoriametrics.volumes | select('search', ':/victoria-metrics-data$')
+            | list == ['vm-data:/victoria-metrics-data']
+          - >-
+            _default_compose.services.grafana.volumes | select('search', ':/var/lib/grafana$')
+            | list == ['grafana-data:/var/lib/grafana']
+          - >-
+            _mounted_compose.services.victoriametrics.volumes | select('search', ':/victoria-metrics-data$')
+            | list == ['/mnt/vm-data:/victoria-metrics-data']
+          - >-
+            _mounted_compose.services.grafana.volumes | select('search', ':/var/lib/grafana$')
+            | list == ['/mnt/grafana-data:/var/lib/grafana']

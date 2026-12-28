@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.32.0...v0.32.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cribl_stream:** use the lookup and eval shape that Cribl loads ([#197](https://github.com/jpe-ansible/ansible-collection-observability/issues/197)) ([77094f3](https://github.com/jpe-ansible/ansible-collection-observability/commit/77094f3800ebcc011f277e2ee7c939377715d86b))
+
 ## [0.32.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.31.1...v0.32.0) (2026-12-28)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.31.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.30.1...v0.31.0) (2026-12-28)
+
+
+### Features
+
+* **clickhouse_docker:** add a read-only user for agent sessions ([#185](https://github.com/jpe-ansible/ansible-collection-observability/issues/185)) ([0acb332](https://github.com/jpe-ansible/ansible-collection-observability/commit/0acb332049ab71df399ad567e9079b87d812a435))
+
+
+### Bug Fixes
+
+* **grafana_stack:** evaluate the router fallback alert again ([#184](https://github.com/jpe-ansible/ansible-collection-observability/issues/184)) ([2e3898c](https://github.com/jpe-ansible/ansible-collection-observability/commit/2e3898c3248b80b715746e80d8870ef96a315ee8))
+* **renovate:** track every version pin ([#183](https://github.com/jpe-ansible/ansible-collection-observability/issues/183)) ([c3ef717](https://github.com/jpe-ansible/ansible-collection-observability/commit/c3ef71797c94802b32eef206f6313b5aa88a988d))
+
 ## [0.30.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.30.0...v0.30.1) (2026-12-28)
 
 

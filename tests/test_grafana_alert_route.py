@@ -183,3 +183,46 @@ def test_the_policy_groups_per_rule_and_limits_repeats():
         ([["repeat", "=", "24h"]], "critical-slack", "15m", "24h"),
         ([["severity", "=", "critical"]], "critical-slack", "15m", "4h"),
     ]
+
+
+@pytest.mark.parametrize("channel", ["example-channel-id", ""], ids=["enabled", "disabled"])
+def test_ai_reset_alerts_use_the_opt_in_slack_route_only(channel):
+    grafana = ROLES / "grafana_stack"
+    defaults = yaml.safe_load((grafana / "defaults/main/00-core.yml").read_text(encoding="utf-8"))
+    values = {**defaults, "grafana_stack_ai_news_slack_channel": channel}
+    contactpoints = _yaml(
+        (grafana / "templates/alerting/contactpoints.yml.j2").read_text(encoding="utf-8"), **values
+    )["contactPoints"]
+    (policy,) = _yaml(
+        (grafana / "templates/alerting/notification-policies.yml.j2").read_text(encoding="utf-8"), **values
+    )["policies"]
+    rules = _yaml(
+        (grafana / "templates/alerting/rules-ai-efficiency.yml.j2").read_text(encoding="utf-8"),
+        grafana_stack_alert_folder="Alerting",
+    )["groups"][0]["rules"]
+    ai_contactpoints = [point for point in contactpoints if point["name"] == "ai-news-slack"]
+    ai_routes = [route for route in policy["routes"] if route["receiver"] == "ai-news-slack"]
+
+    if not channel:
+        assert ai_contactpoints == ai_routes == []
+        assert all(rule["labels"]["repeat"] == "5d" for rule in rules if rule["uid"] in {
+            "codex-limit-reset", "agent-week-reset",
+        })
+        assert policy["routes"][0]["receiver"] == "cribl-alerts"
+        return
+
+    (contactpoint,) = ai_contactpoints
+    (route,) = ai_routes
+    assert contactpoint["receivers"][0]["type"] == "slack"
+    assert contactpoint["receivers"][0]["disableResolveMessage"] is True
+    assert contactpoint["receivers"][0]["settings"]["recipient"] == channel
+    assert contactpoint["receivers"][0]["settings"]["token"] == "${GRAFANA_ALERT_SLACK_BOT_TOKEN}"
+    assert route == {
+        "receiver": "ai-news-slack",
+        "object_matchers": [["alertname", "=~", "^(Our Codex limit was reset|Agent week was reset)$"]],
+        "repeat_interval": "5d",
+    }
+    assert policy["routes"][0] == route
+    matcher = route["object_matchers"][0]
+    matched = [rule["title"] for rule in rules if re.fullmatch(matcher[2], rule["title"])]
+    assert matched == ["Our Codex limit was reset", "Agent week was reset"]

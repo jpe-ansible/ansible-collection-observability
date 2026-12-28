@@ -201,6 +201,7 @@ grafana_stack_alert_slack_critical_channel_id: >-
   {{ lookup('env', 'GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID')
      | default(undef('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID is empty'), true)
      | mandatory('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID must be set in the environment') }}
+grafana_stack_ai_news_slack_channel: ""
 grafana_stack_alert_slack_env_file: "{{ grafana_stack_data_dir }}/alert-slack.env"
 grafana_stack_alert_folder: Alerting
 grafana_stack_alert_eval_interval: 1m

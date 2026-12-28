@@ -20,6 +20,12 @@ policies:
     group_interval: 1h
     repeat_interval: {{ grafana_stack_alert_repeat_interval }}
     routes:
+{% if grafana_stack_ai_news_slack_channel %}
+      - receiver: ai-news-slack
+        object_matchers:
+          - ["alertname", "=~", "^(Our Codex limit was reset|Agent week was reset)$"]
+        repeat_interval: 5d
+{% endif %}
       - receiver: {{ grafana_stack_alert_contact_point_name }}
         object_matchers:
           - ["repeat", "=", "5d"]

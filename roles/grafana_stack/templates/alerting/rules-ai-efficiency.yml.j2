@@ -48,13 +48,13 @@
    'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent[7d])'
            ~ ' unless last_over_time(agent_quota_reset_timestamp_seconds[7d]) < time())',
    'summary': '$executor has used $value percent of its $window window. Work moves to other lanes at 100.'},
-  {'uid': 'codex-limit-reset', 'title': 'Our Codex limit was reset', 'op': 'gt', 'limit': 1,
+  {'uid': 'codex-limit-reset', 'title': 'Our Codex limit was reset', 'op': 'gt', 'limit': 1, 'hold': '0m',
    'severity': 'info',
    'expr': 'max by (executor, window) (max_over_time((last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d])'
            ~ ' and (last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d])'
            ~ ' - last_over_time(agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d] offset 5m) > 3600))[1h:1m]))',
    'summary': 'Codex limit was reset; its next reset is {{ humanizeTimestamp $values.A.Value }}.'},
-  {'uid': 'agent-week-reset', 'title': 'Agent week was reset', 'op': 'gt', 'limit': 1,
+  {'uid': 'agent-week-reset', 'title': 'Agent week was reset', 'op': 'gt', 'limit': 1, 'hold': '0m',
    'severity': 'info',
    'expr': 'max by (executor, window) (last_over_time(agent_quota_used_percent{window=~".*weekly|seven_day"}[2d] offset 1h)'
            ~ ' > last_over_time(agent_quota_used_percent{window=~".*weekly|seven_day"}[1h]) + 5)',

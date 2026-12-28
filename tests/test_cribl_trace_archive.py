@@ -175,8 +175,8 @@ class TraceArchivePath(unittest.TestCase):
 
     def test_profile_is_the_instance_fallback(self):
         self.assertEqual(
-            paths('trace_archive_spans', span({'service.name': 'service'},
-                                             **{'langfuse.trace.metadata.profile': 'profile'})),
+            paths('trace_archive_spans',
+                  span({'service.name': 'service'}, **{'langfuse.trace.metadata.profile': 'profile'})),
             ['year=2026/month=12/kind=trace/source=service/instance=profile/day=21/unknown-stream01'])
 
     def test_span_without_an_agent_uses_all_as_instance(self):

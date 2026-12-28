@@ -103,7 +103,7 @@
 - name: Assert otel_traces parses as YAML and keeps the trace-only drop first
   ansible.builtin.assert:
     that:
-      - "(_cribl_stream_otel_traces | from_yaml).functions | length == 16"
+      - "(_cribl_stream_otel_traces | from_yaml).functions | length == 19"
       - "(_cribl_stream_otel_traces | from_yaml).functions[0].id == 'drop'"
       - "(_cribl_stream_otel_traces | from_yaml).output == 'langfuse_otlp'"
     fail_msg: >-

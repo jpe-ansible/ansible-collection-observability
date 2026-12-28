@@ -1,26 +1,11 @@
-"""unifi_syslog_to_metrics (and ipfix_to_metrics, same shared lookup) must
-load every declared function on Cribl Stream 4.20.
+"""UniFi pipelines use expressions and Lookup fields Cribl Stream loads.
 
-Verified root cause (cribl.log, both nodes, every worker start):
-  pipe:unifi_syslog_to_metrics "failed to load function" name=eval
-    error "Expression cannot have nested scopes"
-  pipe:unifi_syslog_to_metrics "failed to load function" name=lookup
-    error "Cannot read properties of undefined (reading 'forEach')"
-  -> "finished loading and initializing functions" count 5 of 7 declared.
+Cribl's Lookup reads `inFields` and `outFields`. Both pipelines include the
+Lookup function only when `cribl_stream_unifi_networks` is non-empty; with an
+empty list, vlan falls back to raw `vlan_id` and metrics still flow.
 
-1. The vlan_id/direction Eval expressions were IIFEs
-   (`(function(){...})()`). Cribl's Eval Value Expression rejects any nested
-   function scope (docs.cribl.io/stream/eval-function). Rewritten as plain
-   expressions: this test asserts no `add.value` in either pipeline's eval
-   functions contains a `function` keyword or `=>`, then proves the
-   rewritten regex/ternary expressions still resolve the documented sample
-   lines to the right vlan/action/direction.
-2. The Lookup function crashes reading a header-only CSV (empty
-   cribl_stream_unifi_networks renders only the `vlan_id,network_name`
-   header row). Both pipelines now render the Lookup function (and the
-   fixed CSV deploy task, jacobpevans.observability.cribl_stream tasks/main.yml, only ships the
-   file) only when cribl_stream_unifi_networks is non-empty; with an empty
-   list, vlan falls back to the raw vlan_id and metrics still flow.
+The Eval expressions resolve the documented sample lines to the expected
+vlan, action, and direction.
 """
 
 from __future__ import annotations
@@ -63,33 +48,34 @@ def _render(template_path: Path, cribl_stream_unifi_networks: list) -> str:
     return templar.template(trust_as_template(template_path.read_text(encoding="utf-8")))
 
 
-def _eval_add_values(pipeline: dict) -> list[str]:
-    values = []
-    for fn in pipeline["functions"]:
-        if fn["id"] != "eval":
-            continue
-        for add in fn.get("conf", {}).get("add", []):
-            values.append(add["value"])
-    return values
+# --- 1. Every pipeline uses Eval and Lookup shapes Cribl loads ---
 
 
-# --- 1. No nested function scope in any Eval expression, either pipeline ---
-
-
-def test_no_pipeline_eval_expression_has_a_nested_function_scope():
-    for name in ("unifi_syslog_to_metrics", "ipfix_to_metrics"):
-        for networks in ([], [{"key": "vlan_siem", "name": "siem", "vlan": 40}]):
-            rendered = _render(PIPELINE_DIR / name / "conf.yml.j2", networks)
-            pipeline = yaml.safe_load(rendered)
-            for value in _eval_add_values(pipeline):
-                assert "function" not in value, (
-                    f"{name} (networks={bool(networks)}): nested function "
-                    f"scope in eval expression: {value!r}"
+def test_every_pipeline_uses_cribl_eval_and_lookup_shapes():
+    paths = sorted(PIPELINE_DIR.glob("*/conf.yml.j2"))
+    assert {
+        "ipfix_to_metrics",
+        "langfuse_experiments_to_metrics",
+        "pve_metrics_normalize",
+        "unifi_syslog_to_metrics",
+    } <= {path.parent.name for path in paths}, "required pipeline templates are missing"
+    for path in paths:
+        for block in re.split(r"(?m)(?=^  - id: )", path.read_text(encoding="utf-8"))[1:]:
+            function_id = re.match(r"  - id: (\S+)", block).group(1)
+            if function_id == "lookup":
+                assert not re.search(r"(?m)^ {6}(?:matchFields|outputFields):", block), (
+                    f"{path.parent.name}: Lookup uses an unsupported field name"
                 )
-                assert "=>" not in value, (
-                    f"{name} (networks={bool(networks)}): arrow-function "
-                    f"nested scope in eval expression: {value!r}"
-                )
+                assert all(
+                    re.search(rf"(?m)^ {{6}}{field}:", block)
+                    for field in ("inFields", "outFields")
+                ), f"{path.parent.name}: Lookup lacks inFields or outFields"
+            if function_id == "eval":
+                values = re.findall(r"(?ms)^ {10}value:[ \t]*(.*?)(?=^ {0,10}\S|\Z)", block)
+                assert all(
+                    "=>" not in value and not re.search(r"\bfunction\b", value)
+                    for value in values
+                ), f"{path.parent.name}: Eval value contains a function"
 
 
 # --- 2. Lookup + CSV render only when the network list is non-empty ---
@@ -147,9 +133,8 @@ def _vlan_add(pipeline: dict) -> dict:
 def test_the_vlan_lookup_renders_only_with_a_network_list(pipeline_name, empty_ids, present_ids):
     template = PIPELINE_DIR / pipeline_name / "conf.yml.j2"
 
-    # An empty list renders a header-only CSV, which crashes Cribl's Lookup
-    # function, so the function is left out entirely and vlan still flows,
-    # from the raw vlan_id, not a dropped/undefined field.
+    # The function is left out when no network list is configured, so vlan
+    # still flows from the raw vlan_id.
     empty = yaml.safe_load(_render(template, []))
     assert [fn["id"] for fn in empty["functions"]] == empty_ids
     assert _vlan_add(empty)["value"] == "vlan_id"
@@ -162,9 +147,7 @@ def test_the_vlan_lookup_renders_only_with_a_network_list(pipeline_name, empty_i
 
 
 def test_csv_lookup_is_header_only_when_networks_empty():
-    # This is the exact input that crashed Cribl's Lookup function
-    # ("Cannot read properties of undefined (reading 'forEach')") before the
-    # deploy task above was gated to skip it entirely.
+    # The CSV contains only its headers when the network list is empty.
     rendered = _render(LOOKUP_CSV_TEMPLATE, [])
     lines = [line for line in rendered.splitlines() if line.strip()]
     assert lines == ["vlan_id,network_name"]

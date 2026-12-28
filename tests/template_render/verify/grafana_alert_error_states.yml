@@ -35,6 +35,12 @@
       loop_control:
         label: "{{ item | basename }}"
 
+    - name: Assert every template rendered rules
+      ansible.builtin.assert:
+        that:
+          - _rendered_grafana_alert_rule_docs | map(attribute='groups') | rejectattr('0.rules', 'defined') | length == 0
+        fail_msg: At least one Grafana rule template rendered no rule.
+
     - name: Assert no rendered Grafana rule treats evaluation errors as alerting
       ansible.builtin.assert:
         that:
@@ -54,7 +60,6 @@
     - name: Assert each rule has one of three levels and protected subjects are never info
       ansible.builtin.assert:
         that:
-          - _rendered_grafana_alert_rule_docs | map(attribute='groups') | rejectattr('0.rules', 'defined') | length == 0
           - _wrong | length == 0
           - _reports | length == 0
         fail_msg: >-

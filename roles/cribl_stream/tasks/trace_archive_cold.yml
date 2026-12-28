@@ -52,6 +52,7 @@
         owner: root
         group: root
         mode: "0755"
+      register: cribl_stream_trace_archive_cold_rclone_binary
 
 - name: Write the relay authentication key pair
   ansible.builtin.copy:
@@ -181,6 +182,15 @@
     - not cribl_stream_trace_archive_cold_enabled | bool
     - cribl_stream_trace_archive_cold_unit_file.stat.exists
 
+- name: Remove the relay's unit and secrets when disabled
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/rclone-trace-archive-cold.service
+    - /etc/cribl/trace-archive-cold
+  when: not cribl_stream_trace_archive_cold_enabled | bool
+
 - name: Check whether the shared OpenBao Agent unit exists before disabling it
   ansible.builtin.stat:
     path: "/etc/systemd/system/{{ cribl_stream_github_actions_agent_service }}"
@@ -216,6 +226,7 @@
          if cribl_stream_trace_archive_cold_auth_file.changed
             or cribl_stream_trace_archive_cold_rclone_config.changed
             or cribl_stream_trace_archive_cold_rclone_unit.changed
+            or cribl_stream_trace_archive_cold_rclone_binary.changed
          else 'started' }}
     enabled: true
     daemon_reload: true

@@ -2,6 +2,7 @@
 Description=Cribl trace archive relay
 After=network-online.target {{ cribl_stream_github_actions_agent_service }}
 Wants=network-online.target
+Before=cribl.service
 
 [Service]
 Type=simple

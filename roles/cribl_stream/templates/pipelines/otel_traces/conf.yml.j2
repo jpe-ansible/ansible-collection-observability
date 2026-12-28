@@ -171,6 +171,43 @@ functions:
         - name: name
           value: "attributes['litellm.metadata.generation_name'] || (attributes['metadata.environment'] === 'benchmark' ? attributes['metadata.generation_name'] : undefined) || name"
 
+  # Langfuse makes one more trace update out of every child span with trace
+  # attributes. Root spans keep them, and so does the first span with a new set
+  # of values, because a trace can lack a root. Every other child carries the
+  # same values under names that Langfuse reads for the span alone.
+  - id: suppress
+    filter: "!(__e.scope && __e.scope.name === 'langfuse-sdk')"
+    disabled: false
+    conf:
+      keyExpr: "JSON.stringify([__e.trace_id || __e.traceId, attributes['langfuse.trace.tags'], attributes['langfuse.user.id'], attributes['langfuse.session.id']])"
+      allow: 1
+      suppressPeriodSec: 3600
+      dropEventsMode: false
+  - id: code
+    filter: "__e.suppress === 1 && !!(__e.parentSpanId || __e.parent_span_id)"
+    disabled: false
+    conf:
+      code: >-
+        var a = __e.attributes;
+        var spanNames = { 'langfuse.trace.tags': 'langfuse.tags',
+        'langfuse.user.id': 'user.name',
+        'langfuse.session.id': 'gen_ai.conversation.id' };
+        Object.keys(a).forEach(function (key) {
+          var target = spanNames[key] || (key.startsWith('langfuse.trace.metadata.') ?
+          key.replace('langfuse.trace.', 'langfuse.observation.') : undefined);
+          if (target && a[key] !== undefined && a[key] !== null) { a[target] = a[key]; }
+          if (target || ['langfuse.trace.name', 'user.id', 'session.id', 'tag.tags'].includes(key)) {
+            delete a[key];
+          }
+        });
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - suppress
+        - suppressCount
+
   # 7. Noise removal.
   - id: eval
     filter: "true"

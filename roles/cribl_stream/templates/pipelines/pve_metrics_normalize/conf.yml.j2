@@ -56,10 +56,13 @@ functions:
     disabled: false
     conf:
       file: pve_guest_map.csv
-      matchFields:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
         - eventField: vmid
           lookupField: vmid
-      outputFields:
+      outFields:
         - lookupField: name
           eventField: name
         - lookupField: node

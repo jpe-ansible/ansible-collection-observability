@@ -270,7 +270,7 @@
 
 - name: Ensure the Cribl Stream lookups directory exists
   ansible.builtin.file:
-    path: "{{ cribl_stream_install_dir }}/local/cribl/lookups"
+    path: "{{ cribl_stream_install_dir }}/data/lookups"
     state: directory
     owner: "{{ cribl_stream_user }}"
     group: "{{ cribl_stream_group }}"
@@ -361,7 +361,7 @@
   # Cribl's Lookup function requires at least one data row.
   ansible.builtin.template:
     src: lookups/unifi_vlan_map.csv.j2
-    dest: "{{ cribl_stream_install_dir }}/local/cribl/lookups/unifi_vlan_map.csv"
+    dest: "{{ cribl_stream_install_dir }}/data/lookups/unifi_vlan_map.csv"
     owner: "{{ cribl_stream_user }}"
     group: "{{ cribl_stream_group }}"
     mode: "0644"
@@ -376,7 +376,7 @@
 - name: Deploy the PVE guest lookup table
   ansible.builtin.template:
     src: lookups/pve_guest_map.csv.j2
-    dest: "{{ cribl_stream_install_dir }}/local/cribl/lookups/pve_guest_map.csv"
+    dest: "{{ cribl_stream_install_dir }}/data/lookups/pve_guest_map.csv"
     owner: "{{ cribl_stream_user }}"
     group: "{{ cribl_stream_group }}"
     mode: "0644"

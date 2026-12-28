@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Repeat suppression, state transitions, and recovery closure for ntfy-zammad."""
 
 import email.message

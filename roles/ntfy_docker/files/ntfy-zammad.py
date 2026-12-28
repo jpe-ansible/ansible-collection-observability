@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """ntfy CLI `command:` hook: open/append/close a Zammad ticket for one ntfy
 message (see roles/ntfy_docker templates/client.yml.j2).
 
@@ -252,11 +251,11 @@ def selftest():
         orig_publish = ntfy_zammad_spool.publish_self_alert
         ntfy_zammad_spool.publish_self_alert = lambda *a, **k: fired.append(1)
         try:
-            for _ in range(5):
+            for dummy in range(5):
                 ntfy_zammad_spool.record_failure(state_dir, 3, "http://ntfy", "keystone")
             assert fired == [1], "self-alert must fire exactly once crossing threshold"
             ntfy_zammad_spool.clear_failures(state_dir)
-            for _ in range(3):
+            for dummy in range(3):
                 ntfy_zammad_spool.record_failure(state_dir, 3, "http://ntfy", "keystone")
             assert fired == [1, 1], "counter reset must allow a second alert on the next outage"
         finally:

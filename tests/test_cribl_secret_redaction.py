@@ -38,8 +38,8 @@ class SecretRedaction(unittest.TestCase):
     def test_credentials_are_masked_after_every_separator(self):
         cases = [(name, value, ('x' if before else '') + before + around.format(value))
                  for name, before in BEFORE.items() for around, value in CREDENTIALS]
-        plain = self.mask([text for _, _, text in cases])
-        stored = self.mask([json.dumps({'text': text + '\nend'}) for _, _, text in cases])
+        plain = self.mask([text for dummy_name, dummy_value, text in cases])
+        stored = self.mask([json.dumps({'text': text + '\nend'}) for dummy_name, dummy_value, text in cases])
         for (name, value, text), masked, line in zip(cases, plain, stored, strict=True):
             with self.subTest(before=name, text=text[:40]):
                 self.assertNotIn(value, masked)
@@ -53,9 +53,9 @@ class SecretRedaction(unittest.TestCase):
     def test_email_mask_keeps_stored_json_valid(self):
         functions = render('llm_to_clickhouse_claude')['functions']
         rules = [rule for f in functions if f['id'] == 'mask' for rule in f['conf']['rules']]
-        texts = ['read\n' '@AGENTS.md', 'mail\nuser@example.com', 'caf\u00e9user@example.com', 'to user@example.com.']
+        texts = ['read\n@AGENTS.md', 'mail\nuser@example.com', 'caf\u00e9user@example.com', 'to user@example.com.']
         masked = [json.loads(line) for line in self.mask([json.dumps(text) for text in texts], rules)]
-        self.assertEqual(masked, ['read\n' '@AGENTS.md', 'mail\n*', 'caf\u00e9*', 'to *.'])
+        self.assertEqual(masked, ['read\n@AGENTS.md', 'mail\n*', 'caf\u00e9*', 'to *.'])
 
 
 if __name__ == '__main__':

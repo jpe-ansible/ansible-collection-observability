@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """ntfy-zammad spool: a failed post spools, then an immediate duplicate replay
 is suppressed on the existing ticket. Loads the deployed script itself and
 fakes only the Zammad API call."""

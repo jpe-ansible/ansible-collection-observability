@@ -47,8 +47,10 @@ def test_native_reconciliation(tmp_path, scenario, replay):
                 })
             elif "/v2/datasets/" in path:
                 name = path.rsplit("/", 1)[-1]
-                return (200 if name in resources["datasets"] else 404,
-                             resources["datasets"].get(name, {}))
+                return (
+                    200 if name in resources["datasets"] else 404,
+                    resources["datasets"].get(name, {}),
+                )
             else:
                 key = path.rsplit("/", 1)[-1]
                 rows = resources[key]
@@ -56,14 +58,21 @@ def test_native_reconciliation(tmp_path, scenario, replay):
                     rows = rows + rows
                 if key == "models":
                     page = int(query["page"][0])
-                    return (200, {"data": rows if page == 2 or scenario != "pagination" else [],
-                                       "meta": {"totalPages": 2 if scenario == "pagination" else 1}})
+                    return (
+                        200,
+                        {
+                            "data": rows if page == 2 or scenario != "pagination" else [],
+                            "meta": {"totalPages": 2 if scenario == "pagination" else 1},
+                        },
+                    )
                 else:
                     if "cursor" in query and query["cursor"] != [cursor]:
                         return (400, {"message": "Invalid cursor format"})
                     more = scenario == "pagination" and "cursor" not in query
-                    return (200, {"data": [] if more else rows,
-                                       "meta": {"cursor": cursor} if more else {}})
+                    return (
+                        200,
+                        {"data": [] if more else rows, "meta": {"cursor": cursor} if more else {}},
+                    )
 
         if scenario == "write-error":
             return (500, {"message": "fixture-write-error"})
@@ -97,11 +106,18 @@ def test_native_reconciliation(tmp_path, scenario, replay):
         ],
         "langfuse_docker_local_tiers": ["local"],
         "langfuse_docker_datasets": [{"name": "fixture-dataset"}],
-        "langfuse_docker_model_prices": [{"model_pattern": "^fixture-local$", "unit": "TOKENS",
-                                   "input_price": -1 if scenario == "invalid-price" else 0,
-                                   "output_price": 0}],
-        "langfuse_docker_evaluators": [{"name": "fixture-judge", "prompt_name": "judge-fixture",
-                                 "model": model, "target": {"agent": "fixture", "tier": 2}}],
+        "langfuse_docker_model_prices": [{
+            "model_pattern": "^fixture-local$",
+            "unit": "TOKENS",
+            "input_price": -1 if scenario == "invalid-price" else 0,
+            "output_price": 0,
+        }],
+        "langfuse_docker_evaluators": [{
+            "name": "fixture-judge",
+            "prompt_name": "judge-fixture",
+            "model": model,
+            "target": {"agent": "fixture", "tier": 2},
+        }],
     }
     if scenario == "invalid-sampling":
         variables["langfuse_docker_evaluators"][0]["sampling_rate"] = 2
@@ -150,7 +166,7 @@ def test_native_reconciliation(tmp_path, scenario, replay):
         requests.clear()
         result = replay(playbook, respond)
         assert result == 0
-        assert all(method == "GET" for method, _, _ in requests)
+        assert all(method == "GET" for method, dummy_path, dummy_body in requests)
         return
     assert len(writes) == 4
     judge = resources["evaluators"][0]
@@ -173,7 +189,7 @@ def test_native_reconciliation(tmp_path, scenario, replay):
         resources["evaluation-rules"][0]["sampling"] = 1
     result = replay(playbook, respond)
     assert (result != 0) == (scenario == "duplicate")
-    writes = [(method, path) for method, path, _ in requests if method != "GET"]
+    writes = [(method, path) for method, path, dummy_body in requests if method != "GET"]
     assert writes == ([
         ("POST", "/api/public/models"),
         ("PATCH", "/api/public/v2/evaluators/fixture-evaluators"),
@@ -183,4 +199,4 @@ def test_native_reconciliation(tmp_path, scenario, replay):
         requests.clear()
         result = replay(playbook, respond)
         assert result == 0
-        assert all(method == "GET" for method, _, _ in requests)
+        assert all(method == "GET" for method, dummy_path, dummy_body in requests)

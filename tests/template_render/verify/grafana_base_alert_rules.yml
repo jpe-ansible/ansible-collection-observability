@@ -112,7 +112,7 @@
       ansible.builtin.assert:
         that:
           - _fill_rules | length == 1
-          - _fill_rules[0].labels.severity == 'info'
+          - _fill_rules[0].labels.severity == 'alert'
           - _fill_rules[0].data[0].model.expr is search('^predict_linear\\(node_filesystem_avail_bytes\\{')
           - _fill_rules[0].data[0].model.expr is search('\\[24h\\], 604800\\)')
           - "'node_filesystem_size_bytes' in _fill_rules[0].data[0].model.expr"

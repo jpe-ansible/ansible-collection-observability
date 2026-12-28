@@ -229,7 +229,7 @@ groups:
         keepFiringFor: 1h
         noDataState: OK
         execErrState: Error
-        labels: {severity: info}
+        labels: {severity: alert}
         annotations:
           summary: "Disk on {{ '{{' }} $labels.instance {{ '}}' }} ({{ '{{' }} $labels.mountpoint {{ '}}' }}) is projected full within {{ grafana_stack_alert_disk_fill.horizon_days }} days at the {{ grafana_stack_alert_disk_fill.window }} trend."
 

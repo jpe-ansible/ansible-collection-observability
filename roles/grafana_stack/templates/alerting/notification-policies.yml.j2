@@ -31,7 +31,7 @@ policies:
         repeat_interval: 1h
       - receiver: {{ grafana_stack_alert_contact_point_name }}
         object_matchers:
-          - ["severity", "=", "warning"]
+          - ["severity", "=", "alert"]
         repeat_interval: {{ grafana_stack_alert_warning_repeat_interval }}
       - receiver: {{ grafana_stack_alert_contact_point_name }}
         object_matchers:

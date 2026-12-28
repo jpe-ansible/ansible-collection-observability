@@ -34,7 +34,7 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: "A clickhouse partition has more than 300 active parts."
 
@@ -61,7 +61,7 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "The clickhouse target has rejected inserts in the last 10 minutes."
 
@@ -88,7 +88,7 @@ groups:
         for: 15m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "The clickhouse metrics scrape has been unavailable for 15 minutes."
 {% endif %}

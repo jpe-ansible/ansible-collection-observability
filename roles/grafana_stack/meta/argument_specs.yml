@@ -155,7 +155,7 @@ argument_specs:
         description: Repeat interval for alert notifications.
         type: str
       grafana_stack_alert_warning_repeat_interval:
-        description: Repeat interval for warning notifications.
+        description: Repeat interval for alert notifications.
         type: str
       grafana_stack_alert_critical_repeat_interval:
         description: Repeat interval for critical notifications.

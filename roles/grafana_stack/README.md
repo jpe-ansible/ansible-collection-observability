@@ -84,22 +84,22 @@ group still notifies after the 30s group wait.
 - `zdr-key-non-zdr-model`: a key in `grafana_stack_alert_zdr_only_keys`
   requested a model in `grafana_stack_alert_zdr_false_models`.
 
-`templates/alerting/rules-ai-efficiency.yml.j2` provisions ten warning rules in the
-`ai-efficiency` group. They read the Claude session, Claude and Codex usage and
-agent launch series: context per message, startup context by repository, tool output,
-main-session tokens per finished delegate, launch success, refusals, background share,
-Codex input per turn, a lane that keeps failing, and subscription use. Each limit sits
-beside its rule in the template.
+`templates/alerting/rules-ai-efficiency.yml.j2` provisions ten info rules and three
+alert rules in the `ai-efficiency` group. They read the Claude session, Claude and
+Codex usage and agent launch series: context per message, startup context by
+repository, tool output, main-session tokens per finished delegate, launch success,
+refusals, background share, Codex input per turn, a lane that keeps failing, and
+subscription use. Each limit and severity sits beside its rule in the template.
 
-`templates/alerting/rules-phoenix.yml.j2` provisions two warning rules in the
-`phoenix-database` group: `phoenix-postgres-exporter-down` checks the
+`templates/alerting/rules-phoenix.yml.j2` provisions one alert and one info rule in
+the `phoenix-database` group: `phoenix-postgres-exporter-down` checks the
 `phoenix_postgres` scrape and `pg_up`; `phoenix-postgres-long-transaction`
 checks the oldest transaction age against
 `grafana_stack_alert_phoenix_postgres_max_transaction_seconds` (600 seconds by
 default).
 
-`templates/alerting/rules-git-mirror.yml.j2` provisions two warning rules in
-the `git-mirror-sync` group: `git-mirror-sync-stale` checks the last successful
+`templates/alerting/rules-git-mirror.yml.j2` provisions one alert and one info rule
+in the `git-mirror-sync` group: `git-mirror-sync-stale` checks the last successful
 sync age against 12 hours, and `git-mirror-sync-failed` checks the sync status.
 The group is rendered only when inventory contains a host in
 `git_mirror_group`; both rules keep `noDataState: Alerting` so a deployed mirror

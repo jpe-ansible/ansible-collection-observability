@@ -35,6 +35,6 @@ def test_codex_reset_alert_keeps_sparse_jumps_and_shows_the_next_reset():
     assert 'agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d]' in expression
     assert '[8d] offset 5m' in expression and '[1h:1m]' in expression and '> 3600' in expression
     assert threshold["model"]["conditions"][0]["evaluator"] == {"type": "gt", "params": [1]}
-    assert rule["labels"] == {"severity": "warning", "repeat": "5d"}
+    assert rule["labels"] == {"severity": "info", "repeat": "5d"}
     assert rule["annotations"]["summary"] == (
         "Codex limit was reset; its next reset is {{ humanizeTimestamp $values.A.Value }}.")

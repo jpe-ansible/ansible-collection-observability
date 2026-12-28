@@ -41,7 +41,7 @@
           - _pve_quorum_group.interval == grafana_stack_alert_eval_interval
           - _pve_quorum_rule.uid == 'pve-cluster-quorum-lost'
           - _pve_quorum_rule.for == grafana_stack_alert_pve_quorum_for
-          - _pve_quorum_rule.labels.severity == 'critical'
+          - _pve_quorum_rule.labels.severity == 'alert'
           - "'count(pve_cluster_info{job=\"pve_exporter\",quorate=\"0\"}) > bool 0' in _pve_quorum_expr"
           - "'pve_up{job=\"pve_exporter\",id=~\"node/.+\"}' in _pve_quorum_expr"
           - "'max by (id)' in _pve_quorum_expr"

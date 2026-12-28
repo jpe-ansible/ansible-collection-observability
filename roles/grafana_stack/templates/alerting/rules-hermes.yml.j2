@@ -56,7 +56,7 @@ groups:
         for: 5m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: >-
             Hermes gateway reports down: hermes_gateway_up is
@@ -86,7 +86,7 @@ groups:
         for: 15m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "No hermes_gateway_up series for 15m; the gateway is unobservable. Runbook: check the Hermes cron output channel."
 
@@ -113,7 +113,7 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "Hermes cron scheduler heartbeat is stale. Runbook: check the Hermes cron output channel."
           description: >-
@@ -144,7 +144,7 @@ groups:
         for: 5m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: >-
             The Hermes cron store is not writable: hermes_cron_store_writable
@@ -174,7 +174,7 @@ groups:
         for: 30m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: >-
             {{ '{{' }} $values.A {{ '}}' }} Hermes cron job(s) are overdue
@@ -204,7 +204,7 @@ groups:
         for: 15m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: >-
             The last successful Hermes cron run was {{ '{{' }} $values.A {{ '}}' }}
@@ -234,7 +234,7 @@ groups:
               refId: B
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             hermes_cron_store_skipped_runs rose by {{ '{{' }} $values.A {{ '}}' }}
@@ -263,7 +263,7 @@ groups:
         for: 15m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             A Hermes gateway restart has been requested for 15 minutes:
@@ -293,7 +293,7 @@ groups:
         for: 10m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             {{ '{{' }} $values.A {{ '}}' }} Hermes cron run series report

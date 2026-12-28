@@ -1,5 +1,5 @@
 ---
-# Render every Grafana-managed rule and keep evaluation errors out of Alerting.
+# Render every Grafana-managed rule, keep evaluation errors out of Alerting and check the level of each rule.
 - name: Render and verify Grafana alert execution error states
   hosts: localhost
   connection: local
@@ -7,15 +7,26 @@
   vars_files:
     - ../../collection_roles.yml
     - "{{ observability_roles_dir }}/grafana_stack/defaults/main/00-core.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/25-alert-smart.yml"
   vars:
     ansible_become: false
-    grafana_stack_prometheus_url: http://prometheus.example.test:9090
+    pve_exporter_scrape_targets: [node-1.example.test]
     tofu_data:
       containers: {}
     _rules_template_glob: >-
       {{ observability_roles_dir }}/grafana_stack/templates/alerting/rules*.yml.j2
   tasks:
+    - name: Add a mirror host, which switches the mirror rules on
+      ansible.builtin.add_host:
+        name: mirror.example.test
+        groups: git_mirror_group
+
+    # The role defaults win over play variables, so the switches stand at the task.
     - name: Render all Grafana alert rule templates
+      vars:
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+        cribl_stream_github_events_enabled: true
+        cribl_stream_github_events_dlq_metric: github_events_dlq_messages
       ansible.builtin.set_fact:
         _rendered_grafana_alert_rule_docs: >-
           {{ (_rendered_grafana_alert_rule_docs | default([]))
@@ -39,3 +50,22 @@
             | length == 0
         fail_msg: >-
           At least one rendered Grafana rule uses execErrState: Alerting.
+
+    - name: Assert each rule has one of three levels and protected subjects are never info
+      ansible.builtin.assert:
+        that:
+          - _rendered_grafana_alert_rule_docs | map(attribute='groups') | rejectattr('0.rules', 'defined') | length == 0
+          - _wrong | length == 0
+          - _reports | length == 0
+        fail_msg: >-
+          Rules without a valid level: {{ _wrong | map(attribute='uid') | list }},
+          protected rules at info: {{ _reports | map(attribute='uid') | list }}
+      vars:
+        _rules: >-
+          {{ _rendered_grafana_alert_rule_docs | map(attribute='groups') | flatten
+             | map(attribute='rules') | flatten }}
+        _wrong: "{{ _rules | rejectattr('labels.severity', 'in', ['critical', 'alert', 'info']) | list }}"
+        _reports: >-
+          {{ _rules | selectattr('labels.severity', 'equalto', 'info')
+             | selectattr('uid', 'search', '(?i)back-?up|snapshot|replica|smart|zfs|openbao|rotation|safety')
+             | list }}

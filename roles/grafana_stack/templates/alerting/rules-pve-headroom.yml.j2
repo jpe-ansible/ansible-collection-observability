@@ -41,7 +41,7 @@ groups:
         for: {{ grafana_stack_alert_pve_headroom_for }}
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             PVE node {{ '{{' }} $labels.id {{ '}}' }} has under

@@ -88,6 +88,26 @@
   ansible.builtin.import_tasks: upgrade.yml
   when: langfuse_docker_clickhouse_endpoint == 'embedded'
 
+- name: Create the Docker service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Longer than the stop_grace_period of Redis, so Docker's own stop does not cut its save.
+- name: Give Docker the time that Redis needs to save on a stop
+  ansible.builtin.copy:
+    content: |
+      [Service]
+      TimeoutStopSec=360
+    dest: /etc/systemd/system/docker.service.d/50-stop-timeout.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd for the Docker stop limit
+
 - name: Deploy Langfuse docker-compose template
   ansible.builtin.template:
     src: docker-compose.yml.j2

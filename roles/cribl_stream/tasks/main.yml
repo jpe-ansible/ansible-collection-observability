@@ -439,6 +439,11 @@
   tags:
     - cribl_stream_github_actions
 
+- name: Configure cold archive
+  ansible.builtin.import_tasks: trace_archive_cold.yml
+  when: cribl_stream_run_outputs | default(false) | bool
+  tags: [always, cribl_stream_outputs]
+
 - name: Deploy GitHub Actions telemetry collectors and OpenBao agent proxy
   ansible.builtin.include_tasks:
     file: github_actions.yml

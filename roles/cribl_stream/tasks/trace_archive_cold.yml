@@ -1,0 +1,224 @@
+---
+- name: Validate cold trace archive settings
+  ansible.builtin.include_tasks: trace_archive_cold_validate.yml
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Create the cold trace archive configuration directory
+  ansible.builtin.file:
+    path: /etc/cribl/trace-archive-cold
+    state: directory
+    owner: root
+    group: "{{ cribl_stream_group }}"
+    mode: "0750"
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Install the pinned rclone release archive
+  vars:
+    _rclone_source_dir: /usr/local/src
+    _rclone_release_dir: >-
+      {{ '/usr/local/src/rclone-v' ~ cribl_stream_trace_archive_cold_rclone_version
+      ~ '-linux-' ~ cribl_stream_trace_archive_cold_rclone_arch }}
+  when: cribl_stream_trace_archive_cold_enabled | bool
+  block:
+    - name: Create the rclone source directory
+      ansible.builtin.file:
+        path: "{{ _rclone_source_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the pinned rclone release archive
+      ansible.builtin.get_url:
+        url: "{{ cribl_stream_trace_archive_cold_rclone_download_url }}"
+        dest: "{{ _rclone_source_dir }}/{{ cribl_stream_trace_archive_cold_rclone_archive }}"
+        checksum: "{{ cribl_stream_trace_archive_cold_rclone_checksum }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Unpack the pinned rclone release
+      ansible.builtin.unarchive:
+        src: "{{ _rclone_source_dir }}/{{ cribl_stream_trace_archive_cold_rclone_archive }}"
+        dest: "{{ _rclone_source_dir }}"
+        remote_src: true
+        creates: "{{ _rclone_release_dir }}/rclone"
+
+    - name: Install the rclone binary
+      ansible.builtin.copy:
+        src: "{{ _rclone_release_dir }}/rclone"
+        dest: /usr/local/bin/rclone
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+- name: Write the relay authentication key pair
+  ansible.builtin.copy:
+    content: >-
+      {{ "RCLONE_AUTH_KEY='\"" ~ cribl_stream_trace_archive_cold_relay_access_key_id
+      ~ ',' ~ cribl_stream_trace_archive_cold_relay_secret_access_key ~ "\"'" }}
+    dest: /etc/cribl/trace-archive-cold/relay.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  register: cribl_stream_trace_archive_cold_auth_file
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Render the encrypted S3 remotes
+  ansible.builtin.template:
+    src: collectors/trace_archive_cold/rclone.conf.j2
+    dest: /etc/cribl/trace-archive-cold/rclone.conf
+    owner: "{{ cribl_stream_user }}"
+    group: "{{ cribl_stream_group }}"
+    mode: "0400"
+  no_log: true
+  register: cribl_stream_trace_archive_cold_rclone_config
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Render the hardened local relay service
+  ansible.builtin.template:
+    src: collectors/trace_archive_cold/rclone.service.j2
+    dest: /etc/systemd/system/rclone-trace-archive-cold.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: cribl_stream_trace_archive_cold_rclone_unit
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Reload systemd units for the cold trace archive
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Create the shared OpenBao AppRole directory for the cold archive
+  ansible.builtin.file:
+    path: "{{ cribl_stream_github_actions_approle_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Install OpenBao for the cold archive
+  ansible.builtin.apt:
+    deb: "{{ cribl_stream_github_actions_openbao_deb_url }}"
+    state: present
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Deploy the shared OpenBao AppRole secret-zero for the cold archive
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "{{ cribl_stream_github_actions_approle_dir }}/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - name: role_id
+      value: "{{ cribl_stream_github_actions_openbao_role_id }}"
+    - name: secret_id
+      value: "{{ cribl_stream_github_actions_openbao_secret_id }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  register: cribl_stream_trace_archive_cold_approle
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Deploy the shared OpenBao Agent configuration for the cold archive
+  ansible.builtin.template:
+    src: collectors/github_actions/openbao-agent.hcl.j2
+    dest: "{{ cribl_stream_github_actions_agent_config }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  register: cribl_stream_trace_archive_cold_agent_config
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Deploy the shared OpenBao Agent unit for the cold archive
+  ansible.builtin.template:
+    src: collectors/github_actions/openbao-agent.service.j2
+    dest: "/etc/systemd/system/{{ cribl_stream_github_actions_agent_service }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    cribl_agent:
+      name: "{{ cribl_stream_github_actions_agent_service }}"
+      config: "{{ cribl_stream_github_actions_agent_config }}"
+      trace_archive: true
+  register: cribl_stream_trace_archive_cold_agent_unit
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Start the shared OpenBao Agent for the cold archive
+  ansible.builtin.systemd:
+    name: "{{ cribl_stream_github_actions_agent_service }}"
+    state: >-
+      {{ 'restarted'
+         if cribl_stream_trace_archive_cold_agent_config.changed
+            or cribl_stream_trace_archive_cold_agent_unit.changed
+            or cribl_stream_trace_archive_cold_approle.results
+               | selectattr('changed') | list | length > 0
+         else 'started' }}
+    enabled: true
+    daemon_reload: true
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Check whether the cold relay unit exists before disabling it
+  ansible.builtin.stat:
+    path: /etc/systemd/system/rclone-trace-archive-cold.service
+  register: cribl_stream_trace_archive_cold_unit_file
+  when: not cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Stop the cold trace archive relay when disabled
+  ansible.builtin.systemd:
+    name: rclone-trace-archive-cold.service
+    state: stopped
+    enabled: false
+    daemon_reload: true
+  when:
+    - not cribl_stream_trace_archive_cold_enabled | bool
+    - cribl_stream_trace_archive_cold_unit_file.stat.exists
+
+- name: Check whether the shared OpenBao Agent unit exists before disabling it
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ cribl_stream_github_actions_agent_service }}"
+  register: cribl_stream_trace_archive_cold_agent_unit_file
+  when:
+    - not cribl_stream_trace_archive_cold_enabled | bool
+    - not cribl_stream_github_actions_enabled | bool
+
+- name: Stop the existing OpenBao Agent when both consumers are disabled
+  ansible.builtin.systemd:
+    name: "{{ cribl_stream_github_actions_agent_service }}"
+    state: stopped
+    enabled: false
+    daemon_reload: true
+  when:
+    - not cribl_stream_trace_archive_cold_enabled | bool
+    - not cribl_stream_github_actions_enabled | bool
+    - cribl_stream_trace_archive_cold_agent_unit_file.stat.exists
+
+- name: Wait for the cold trace archive AWS session
+  ansible.builtin.wait_for:
+    path: /etc/cribl/trace-archive-cold/aws-session.env
+    timeout: 30
+  when:
+    - cribl_stream_trace_archive_cold_enabled | bool
+    - not ansible_check_mode
+
+- name: Start or restart the cold trace archive relay
+  ansible.builtin.systemd:
+    name: rclone-trace-archive-cold.service
+    state: >-
+      {{ 'restarted'
+         if cribl_stream_trace_archive_cold_auth_file.changed
+            or cribl_stream_trace_archive_cold_rclone_config.changed
+            or cribl_stream_trace_archive_cold_rclone_unit.changed
+         else 'started' }}
+    enabled: true
+    daemon_reload: true
+  when:
+    - cribl_stream_trace_archive_cold_enabled | bool
+    - not ansible_check_mode

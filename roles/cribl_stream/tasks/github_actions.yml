@@ -93,6 +93,7 @@
     owner: root
     group: root
     mode: "0600"
+  no_log: true
   register: cribl_stream_github_proxy_config
 
 - name: Deploy the Cribl OpenBao Agent systemd units

@@ -120,8 +120,18 @@ inputs:
       # Raw archive: every span, before any leg drops, trims or samples.
       - output: trace_archive
         pipeline: trace_archive_spans
+{% endif %}
+{% if cribl_stream_trace_archive_cold_enabled | bool %}
+      - output: trace_archive_cold
+        pipeline: trace_archive_spans
+{% endif %}
+{% if cribl_stream_trace_archive_enabled | default(false) | bool %}
       # Raw archive of the zcode sessions on this input.
       - output: trace_archive
+        pipeline: trace_archive_sessions
+{% endif %}
+{% if cribl_stream_trace_archive_cold_enabled | bool %}
+      - output: trace_archive_cold
         pipeline: trace_archive_sessions
 {% endif %}
       # Edge pack OTLP inputs forward spans to Stream over S2S. These pipelines
@@ -260,6 +270,11 @@ inputs:
       and name in cribl_stream_trace_archive_session_inputs %}
       # Raw archive of every session event.
       - output: trace_archive
+        pipeline: trace_archive_sessions
+{% endif %}
+{% if cribl_stream_trace_archive_cold_enabled | bool
+      and name in cribl_stream_trace_archive_session_inputs %}
+      - output: trace_archive_cold
         pipeline: trace_archive_sessions
 {% endif %}
 {% if cribl_stream_clickhouse_url | default('') | length > 0 %}

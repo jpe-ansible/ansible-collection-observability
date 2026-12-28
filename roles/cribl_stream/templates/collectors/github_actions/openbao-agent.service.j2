@@ -1,6 +1,6 @@
 {{ ansible_managed | comment }}
 [Unit]
-Description=OpenBao Agent {{ 'for Cribl GitHub events' if cribl_agent.events | default(false) else 'proxy for Cribl GitHub Actions collection' }}
+Description=OpenBao Agent {{ 'for Cribl trace archive credentials' if cribl_agent.trace_archive | default(false) else 'for Cribl GitHub events' if cribl_agent.events | default(false) else 'proxy for Cribl GitHub Actions collection' }}
 After=network-online.target
 Wants=network-online.target
 

@@ -96,6 +96,16 @@ To replay stored spans, collect the files with the `Cribl` event breaker, set
 `__otlp` to `({type: 'traces', version: '1.3.1', extracted: true})` and send them
 to any OTLP destination.
 
+Set `cribl_stream_trace_archive_cold_enabled: true` to add an encrypted copy
+through the local rclone S3 relay. It uses the same paths and pipelines and
+writes to an existing bucket in `DEEP_ARCHIVE`. The relay listens only on
+loopback, uses short-lived AWS credentials from the OpenBao Agent, and restarts
+when those credentials renew. Set the cold bucket and region, the 20-character
+relay key ID and 40-character relay secret, and the rclone-obscured crypt
+password and salt. The feature defaults off; disabling it stops the relay and
+removes the output while keeping files that were not uploaded in Stream's
+staging directory.
+
 ### LLM span metrics (beta)
 
 An optional Collector leg forwards original spans over OTLP/HTTP before the

@@ -98,3 +98,40 @@ argument_specs:
         no_log: true
         description: Secret key for the trace archive.
         default: ""
+      cribl_stream_trace_archive_cold_enabled:
+        type: bool
+        description: Write a second encrypted trace and session copy through the local S3 relay.
+        default: false
+      cribl_stream_trace_archive_cold_bucket:
+        type: str
+        description: Existing bucket for the encrypted trace archive.
+        default: ""
+      cribl_stream_trace_archive_cold_region:
+        type: str
+        description: Region for the encrypted trace archive bucket.
+        default: ""
+      cribl_stream_trace_archive_cold_relay_access_key_id:
+        type: str
+        no_log: true
+        description: Access key ID accepted by the local S3 relay.
+        default: ""
+      cribl_stream_trace_archive_cold_relay_secret_access_key:
+        type: str
+        no_log: true
+        description: Secret key accepted by the local S3 relay.
+        default: ""
+      cribl_stream_trace_archive_cold_crypt_password:
+        type: str
+        no_log: true
+        description: Obscured rclone crypt password for the archive.
+        default: ""
+      cribl_stream_trace_archive_cold_crypt_salt:
+        type: str
+        no_log: true
+        description: Obscured rclone crypt salt for the archive.
+        default: ""
+      cribl_stream_trace_archive_cold_openbao_role_path:
+        type: str
+        no_log: true
+        description: OpenBao AWS role path used to issue the relay session.
+        default: ""

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.31.1...v0.32.0) (2026-12-28)
+
+
+### Features
+
+* **grafana_stack:** accept mounted disks for metrics and Grafana data ([#192](https://github.com/jpe-ansible/ansible-collection-observability/issues/192)) ([41c05b7](https://github.com/jpe-ansible/ansible-collection-observability/commit/41c05b7b9e86defafe782a552bacccdefaa0406a))
+
 ## [0.31.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.31.0...v0.31.1) (2026-12-28)
 
 

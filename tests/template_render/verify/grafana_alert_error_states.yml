@@ -7,15 +7,26 @@
   vars_files:
     - ../../collection_roles.yml
     - "{{ observability_roles_dir }}/grafana_stack/defaults/main/00-core.yml"
+    - "{{ observability_roles_dir }}/grafana_stack/defaults/main/25-alert-smart.yml"
   vars:
     ansible_become: false
-    grafana_stack_prometheus_url: http://prometheus.example.test:9090
+    pve_exporter_scrape_targets: [node-1.example.test]
     tofu_data:
       containers: {}
     _rules_template_glob: >-
       {{ observability_roles_dir }}/grafana_stack/templates/alerting/rules*.yml.j2
   tasks:
+    - name: Add a mirror host, which switches the mirror rules on
+      ansible.builtin.add_host:
+        name: mirror.example.test
+        groups: git_mirror_group
+
+    # The role defaults win over play variables, so the switches stand at the task.
     - name: Render all Grafana alert rule templates
+      vars:
+        grafana_stack_prometheus_url: http://prometheus.example.test:9090
+        cribl_stream_github_events_enabled: true
+        cribl_stream_github_events_dlq_metric: github_events_dlq_messages
       ansible.builtin.set_fact:
         _rendered_grafana_alert_rule_docs: >-
           {{ (_rendered_grafana_alert_rule_docs | default([]))
@@ -23,6 +34,12 @@
       loop: "{{ query('ansible.builtin.fileglob', _rules_template_glob) | sort }}"
       loop_control:
         label: "{{ item | basename }}"
+
+    - name: Assert every template rendered rules
+      ansible.builtin.assert:
+        that:
+          - _rendered_grafana_alert_rule_docs | map(attribute='groups') | rejectattr('0.rules', 'defined') | length == 0
+        fail_msg: At least one Grafana rule template rendered no rule.
 
     - name: Assert no rendered Grafana rule treats evaluation errors as alerting
       ansible.builtin.assert:

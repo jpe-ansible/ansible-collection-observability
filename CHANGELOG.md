@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.1...v0.33.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cribl_stream:** write lookup tables where Cribl reads them ([#207](https://github.com/jpe-ansible/ansible-collection-observability/issues/207)) ([c28c55d](https://github.com/jpe-ansible/ansible-collection-observability/commit/c28c55dd38f47d918ecbba7d8c3298876cb118b1))
+
 ## [0.33.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.0...v0.33.1) (2026-12-28)
 
 

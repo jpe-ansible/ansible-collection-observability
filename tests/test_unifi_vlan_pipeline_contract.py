@@ -146,6 +146,16 @@ def test_the_vlan_lookup_renders_only_with_a_network_list(pipeline_name, empty_i
     assert lookup_fn["conf"]["file"] == "unifi_vlan_map.csv"
 
 
+def test_lookup_tables_go_where_cribl_reads_them():
+    tasks = yaml.safe_load(role_file("roles/cribl_stream/tasks/main.yml").read_text(encoding="utf-8"))
+    tables = [t["ansible.builtin.template"] for t in tasks
+              if str(t.get("ansible.builtin.template", {}).get("src", "")).startswith("lookups/")]
+    assert len(tables) == 2
+    for table in tables:
+        name = Path(table["src"]).name.removesuffix(".j2")
+        assert table["dest"] == "{{ cribl_stream_install_dir }}/data/lookups/" + name
+
+
 def test_csv_lookup_is_header_only_when_networks_empty():
     # The CSV contains only its headers when the network list is empty.
     rendered = _render(LOOKUP_CSV_TEMPLATE, [])

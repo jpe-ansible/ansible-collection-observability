@@ -37,9 +37,9 @@ functions:
         - name: __archive_kind
           value: "'trace'"
         - name: __archive_source
-          value: "__labels['service.name']"
+          value: "String(__labels['service.name'] || '').split('/').pop()"
         - name: __archive_instance
-          value: "__labels['gen_ai.agent.name'] || __labels.agent || __labels['litellm.metadata.agent']"
+          value: "__labels['gen_ai.agent.name'] || __labels.agent || __labels['litellm.metadata.agent'] || __labels['langfuse.trace.metadata.profile'] || 'all'"
         - name: __archive_host
           value: "__labels['host.name']"
         - name: __archive_time

@@ -56,9 +56,25 @@ class TraceArchivePath(unittest.TestCase):
     def test_a_span_lands_under_its_labels_and_its_own_start_time(self):
         self.assertEqual(
             paths('trace_archive_spans', span({'service.name': 'litellm', 'host.name': 'router01'}, agent='clerk')),
-            ['kind=trace/source=litellm/instance=clerk/2026/12/21/12/router01-stream01'])
+            ['year=2026/month=12/kind=trace/source=litellm/instance=clerk/day=21/router01-stream01'])
 
-    def test_every_source_has_seven_folders_whatever_its_labels_hold(self):
+    def test_path_like_service_names_use_only_the_last_component(self):
+        self.assertEqual(
+            paths('trace_archive_spans', span({'service.name': 'runtime/worker', 'host.name': 'host'}, agent='clerk')),
+            ['year=2026/month=12/kind=trace/source=worker/instance=clerk/day=21/host-stream01'])
+
+    def test_profile_is_the_instance_fallback(self):
+        self.assertEqual(
+            paths('trace_archive_spans', span({'service.name': 'service'},
+                                             **{'langfuse.trace.metadata.profile': 'profile'})),
+            ['year=2026/month=12/kind=trace/source=service/instance=profile/day=21/unknown-stream01'])
+
+    def test_span_without_an_agent_uses_all_as_instance(self):
+        self.assertEqual(
+            paths('trace_archive_spans', span({'service.name': 'service'})),
+            ['year=2026/month=12/kind=trace/source=service/instance=all/day=21/unknown-stream01'])
+
+    def test_every_source_has_six_folders_whatever_its_labels_hold(self):
         found = paths('trace_archive_spans', span({}), span({'service.name': ''}),
                       span({'service.name': 'a/b', 'host.name': '../x'}, agent='c/d e'))
         inputs = yaml.safe_load((ROLE / 'defaults/main/45-trace-archive.yml').read_text())[
@@ -69,7 +85,7 @@ class TraceArchivePath(unittest.TestCase):
                        {'__inputId': 'tcpjson:in_cribl_s2s', '_time': 1, 'sourcetype': 'zcode:cli', 'host': 'h/i'})
         for path in found:
             with self.subTest(path=path):
-                self.assertRegex(path, r'^kind=[^/]+/source=[^/]+/instance=[^/]+/\d{4}/\d\d/\d\d/\d\d/[^/]+-stream01$')
+                self.assertRegex(path, r'^year=\d{4}/month=\d\d/kind=[^/]+/source=[^/]+/instance=[^/]+/day=\d\d/[^/]+-stream01$')
 
     def test_the_routers_text_is_stored_once_and_never_lost(self):
         copies = {'input.value': 'Q', 'llm.input_messages.0.message.content': 'Q',

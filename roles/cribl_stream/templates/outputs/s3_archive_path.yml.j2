@@ -1,8 +1,7 @@
-{% macro level(value) %}${String({{ value }} || 'unknown').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 64)}{% endmacro %}
-    # The one path of every object-storage destination: seven folders, then
-    # <host>-<Cribl machine>-<six characters Cribl adds>. A pipeline sets the
-    # five __archive_* fields; a missing one becomes 'unknown', never a missing
-    # level. 'all' marks a level the source does not have. Times are UTC and
-    # come from the event.
-    partitionExpr: "`kind={{ level('__archive_kind') }}/source={{ level('__archive_source') }}/instance={{ level('__archive_instance') }}/${C.Time.strftime(__archive_time || _time, '%Y/%m/%d/%H')}`"
+{% macro level(value, missing='unknown') %}${String({{ value }} || '{{ missing }}').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 64)}{% endmacro %}
+    # The one path of every object-storage destination: six folders, then
+    # <host>-<Cribl machine>-<six characters Cribl adds>. Pipelines set kind,
+    # source, instance, host and __archive_time. Missing source or host is
+    # 'unknown'; a source without instance identity uses 'all'. Times are UTC.
+    partitionExpr: "`year=${C.Time.strftime(__archive_time || _time, '%Y')}/month=${C.Time.strftime(__archive_time || _time, '%m')}/kind={{ level('__archive_kind') }}/source={{ level('__archive_source') }}/instance={{ level('__archive_instance', 'all') }}/day=${C.Time.strftime(__archive_time || _time, '%d')}`"
     baseFileName: "`{{ level('__archive_host') }}-${C.os.hostname()}`"

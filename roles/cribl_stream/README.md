@@ -80,17 +80,17 @@ nothing else changes. Finished files wait on
 disk until the store takes them, and a full disk blocks instead of dropping.
 
 `templates/outputs/s3_archive_path.yml.j2` is the only place that writes a path,
-for this and every later object-storage destination. A path always has seven
+for this and every later object-storage destination. A path always has six
 folders, then the machine that made the event and the Cribl machine:
 
 ```text
-kind=<kind>/source=<tool>/instance=<instance>/YYYY/MM/DD/HH/<host>-<cribl machine>-<id>.json.gz
+year=YYYY/month=MM/kind=<kind>/source=<tool>/instance=<instance>/day=DD/<host>-<cribl machine>-<id>.json.gz
 ```
 
-A pipeline sets `__archive_kind`, `__archive_source`, `__archive_instance` and
-`__archive_host`, and `__archive_time` when the event's own time is not `_time`.
-Use `all` for a level the source does not have; a missing label becomes
-`unknown`. Times are UTC.
+A pipeline sets `__archive_kind`, `__archive_source`, `__archive_instance`
+and `__archive_host`; `__archive_time` holds event time when it differs from
+`_time`. Missing source or host becomes `unknown`; an event without an instance
+identity uses `all`. Times are UTC.
 
 To replay stored spans, collect the files with the `Cribl` event breaker, set
 `__otlp` to `({type: 'traces', version: '1.3.1', extracted: true})` and send them

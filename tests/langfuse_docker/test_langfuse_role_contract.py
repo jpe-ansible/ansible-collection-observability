@@ -270,3 +270,11 @@ def test_embedded_upgrades_require_a_stopped_private_archive_before_the_first_ho
     assert tasks[archive][modules[archive]]["mode"] == "0600"
     assert tasks[archive]["when"] == tasks[stop]["when"]
     assert not any(task.get("failed_when") is False for task in tasks)
+
+
+def test_docker_stops_later_than_the_redis_grace_period():
+    tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text(encoding="utf-8"))
+    limit = next(task["ansible.builtin.copy"]["content"] for task in tasks
+                 if task.get("notify") == "Reload systemd for the Docker stop limit")
+    grace = _compose()["services"]["redis"]["stop_grace_period"]
+    assert int(limit.split("TimeoutStopSec=")[1]) > int(grace.removesuffix("m")) * 60

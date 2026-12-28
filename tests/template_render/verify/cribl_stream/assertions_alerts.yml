@@ -1,6 +1,7 @@
 ---
 - name: Assert Grafana and Nautobot alert delivery uses the notification hub
   vars:
+    grafana_stack_ai_news_slack_channel: ""
     _cribl_stream_grafana_functions: >-
       {{ (_cribl_stream_grafana_alerts_pipeline | from_yaml).functions }}
     _cribl_stream_policy: >-

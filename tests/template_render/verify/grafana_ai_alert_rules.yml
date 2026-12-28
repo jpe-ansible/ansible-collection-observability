@@ -209,6 +209,7 @@
         grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
         grafana_stack_alert_slack_bot_token: fixture-slack-bot-token-not-real
         grafana_stack_alert_slack_critical_channel_id: fixture-critical-channel-id
+        grafana_stack_ai_news_slack_channel: fixture-ai-news
 
     - name: Assert the contact point routes to Stream with an env-backed HEC credential
       ansible.builtin.assert:

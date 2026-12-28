@@ -258,11 +258,11 @@ argument_specs:
       langfuse_docker_ingestion_queue_concurrency:
         description: Ingestion queue processing concurrency.
         type: int
-        default: 60
+        default: 75
       langfuse_docker_otel_ingestion_queue_concurrency:
         description: OpenTelemetry ingestion queue processing concurrency.
         type: int
-        default: 40
+        default: 2
       langfuse_docker_redis_seen_event_cache:
         description: Redis seen event cache.
         type: str

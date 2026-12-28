@@ -108,7 +108,7 @@ def test_role_arguments_have_no_environment_specific_defaults_and_match_required
             assert spec["no_log"], name
 
 
-@pytest.mark.parametrize("queues, expected", [({}, (40, 10)), ({
+@pytest.mark.parametrize("queues, expected", [({}, (75, 2)), ({
     "langfuse_docker_ingestion_queue_concurrency": 7,
     "langfuse_docker_otel_ingestion_queue_concurrency": 3,
 }, (7, 3))])
@@ -123,7 +123,7 @@ def test_ingestion_pools_reserve_at_least_ten_postgres_connections(queues, expec
     assert maximum == 200
     assert (int(worker["LANGFUSE_INGESTION_QUEUE_PROCESSING_CONCURRENCY"]),
             int(worker["LANGFUSE_OTEL_INGESTION_QUEUE_PROCESSING_CONCURRENCY"])) == expected
-    assert sorted(limits) == [20, *[sum(expected) + 30] * 2]
+    assert sorted(limits) == sorted([20, *[sum(expected) + 3] * 2])
     assert maximum - sum(limits) >= 10
 
 

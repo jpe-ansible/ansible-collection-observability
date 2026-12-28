@@ -8,10 +8,10 @@ langfuse_docker_postgres_max_connections: 200
 # Web serves API and UI requests, which hold a connection briefly.
 langfuse_docker_web_db_connection_limit: 20
 
-# Reserve 30 worker connections in addition to both ingestion queues.
+# Reserve 3 worker connections in addition to both ingestion queues.
 langfuse_docker_worker_db_connection_limit: >-
   {{ langfuse_docker_ingestion_queue_concurrency | int
-     + langfuse_docker_otel_ingestion_queue_concurrency | int + 30 }}
+     + langfuse_docker_otel_ingestion_queue_concurrency | int + 3 }}
 
 langfuse_docker_web_database_url: >-
   {{ langfuse_docker_database_url }}?connection_limit={{ langfuse_docker_web_db_connection_limit }}

@@ -1,6 +1,7 @@
 """Check the ntfy publisher's access, secret, and token publication contracts."""
 
 import json
+import os
 from pathlib import Path
 
 import jinja2
@@ -10,7 +11,7 @@ from ansible.parsing.dataloader import DataLoader
 from ansible.template import Templar, trust_as_template
 
 ROOT = Path(__file__).resolve().parents[1]
-COLLECTIONS = ROOT / ".ansible/collections/ansible_collections"
+COLLECTIONS = Path(os.environ.get("ANSIBLE_COLLECTIONS_PATH", ROOT / ".ansible/collections")) / "ansible_collections"
 NTFY = ROOT / "roles/ntfy_docker"
 HOMELAB_ROLES = COLLECTIONS / "dryvist/homelab/roles"
 USER = "ai-jobs-publisher"

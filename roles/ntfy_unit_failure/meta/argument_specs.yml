@@ -8,8 +8,9 @@ argument_specs:
     options:
       ntfy_unit_failure_services:
         description: >-
-          Names of the systemd services that get the OnFailure= hook; a role or
-          play opts in by appending its unit names to the list.
+          Names of the systemd services that get the OnFailure= hook, with or
+          without the optional .service suffix; a role or play opts in by
+          appending its unit names to the list.
         type: list
         elements: str
         default: []

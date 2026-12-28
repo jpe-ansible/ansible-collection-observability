@@ -12,7 +12,7 @@ alert through ntfy.
 
 | Variable | Purpose |
 | --- | --- |
-| `ntfy_unit_failure_services` | Systemd service names that receive the failure hook. |
+| `ntfy_unit_failure_services` | Systemd service names that receive the failure hook, with or without the optional `.service` suffix. |
 | `ntfy_unit_failure_topic` | Topic used for failure notifications. |
 | `ntfy_unit_failure_ntfy_url` | Full notification endpoint URL used by the alert unit. |
 | `ntfy_unit_failure_priority` | Priority assigned to failure notifications. |

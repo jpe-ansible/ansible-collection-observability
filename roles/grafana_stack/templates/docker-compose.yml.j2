@@ -2,7 +2,7 @@
 ## Single compose project, two services, both on host networking:
 ##   - victoriametrics: Prometheus remote_write receiver for the stream
 ##     pipeline (cross-VLAN) + Grafana datasource on 127.0.0.1. Data persists
-##     in a named volume across recreates.
+##     in the selected volume or host path across recreates.
 ##   - grafana: Traefik-fronted UI; provisioning is read-only mounts so the
 ##     UI carries no hand-built state and rebuilds clean.
 ##   - vmauth (optional, when grafana_stack_vmauth_enabled): one bearer token
@@ -21,7 +21,7 @@ services:
 {% endfor %}
       - "-streamAggr.config={{ grafana_stack_vm_stream_aggr_config_container_path }}"
     volumes:
-      - vm-data:/victoria-metrics-data
+      - {{ grafana_stack_vm_data }}:/victoria-metrics-data
       - "{{ grafana_stack_vm_stream_aggr_config_host_path }}:{{ grafana_stack_vm_stream_aggr_config_container_path }}:ro"
 
 {% if grafana_stack_vmauth_enabled | bool %}
@@ -83,7 +83,7 @@ services:
       GF_AUTH_OAUTH_AUTO_LOGIN: "true"
       GF_AUTH_SIGNOUT_REDIRECT_URL: "{{ grafana_stack_oidc_issuer }}/logout"
     volumes:
-      - grafana-data:/var/lib/grafana
+      - {{ grafana_stack_grafana_data }}:/var/lib/grafana
       - {{ grafana_stack_admin_password_file }}:/etc/grafana/admin-password:ro
 {% for subdir in grafana_stack_provisioning_subdirs %}
       - {{ grafana_stack_data_dir }}/provisioning/{{ subdir }}:/etc/grafana/provisioning/{{ subdir }}:ro

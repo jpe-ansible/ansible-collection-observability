@@ -140,6 +140,30 @@ collection; not installed standalone. Add it to a play's `roles:` list.
     - jacobpevans.observability.grafana_stack
 ```
 
+## Data on a separate disk
+
+`grafana_stack_vm_data` (metrics) and `grafana_stack_grafana_data` (Grafana) each take a volume name or the absolute
+path of a mounted disk. The role stops when such a path is not a mount point. Move one store at a time, metrics first:
+
+1. Mount the disk at the target path, for example `/mnt/vm-data`.
+2. Find the volume with `docker volume ls`; its name ends in `vm-data`. The disk needs more free space than the volume
+   uses.
+3. In the stack directory, run `docker compose stop victoriametrics`. Until step 5 is done, nothing may converge this
+   role, because that starts the container again. Samples sent meanwhile depend on the sender's own buffer.
+4. Copy the data:
+
+   ```sh
+   rsync -aHAX --numeric-ids "$(docker volume inspect -f '{{ .Mountpoint }}' NAME)/" /mnt/vm-data/
+   ```
+
+5. Set `grafana_stack_vm_data: /mnt/vm-data` and converge.
+6. Query a metric over a range before the move with `GET /api/v1/query_range`, then check that new samples arrive.
+
+For Grafana, use the service `grafana`, the volume that ends in `grafana-data` and `grafana_stack_grafana_data`.
+
+Way back: remove the variable and converge. The old volume is unchanged and lacks only what arrived since the move.
+Remove it only after the new disk has worked for several days.
+
 ## Dashboard metric sources
 
 The provisioned dashboards read two families of metrics:

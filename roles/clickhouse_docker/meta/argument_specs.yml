@@ -361,6 +361,9 @@ argument_specs:
         description: Password for the agent read-only user.
         type: str
         no_log: true
+      clickhouse_docker_agent_reader_cidr:
+        description: IPv4 subnet allowed to connect as the agent read-only user.
+        type: str
       clickhouse_docker_wall_gateway_cidr:
         description: IPv4 subnet allowed to connect as the wall read-only user.
         type: str

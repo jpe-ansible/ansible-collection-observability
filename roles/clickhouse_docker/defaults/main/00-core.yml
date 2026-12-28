@@ -211,8 +211,9 @@ clickhouse_docker_agent_reader_settings:
   max_result_rows: 5000
   max_execution_time: 5
   max_memory_usage: 268435456
-# An empty value creates no user.
+# The caller supplies the password and the IPv4 subnet that may connect. Without both there is no user.
 clickhouse_docker_agent_reader_password: ""
+clickhouse_docker_agent_reader_cidr: ""
 
 # Word-cloud stopwords, loaded into llm.stopwords on every converge. Each
 # entry goes through the same tokeniser as the text, so a contraction such as

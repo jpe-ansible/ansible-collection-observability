@@ -49,10 +49,13 @@ functions:
     disabled: false
     conf:
       file: unifi_vlan_map.csv
-      matchFields:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
         - eventField: vlan_id
           lookupField: vlan_id
-      outputFields:
+      outFields:
         - lookupField: network_name
           eventField: vlan
       ignoreCase: false

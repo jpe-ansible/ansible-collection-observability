@@ -66,6 +66,7 @@ netmon_http_targets:
 # reaches ITS modem when its traffic egresses the cable uplink (the per-WAN
 # source-IP policy route owned by the network IaC repo); until then SNMP may time out.
 netmon_docsis_modem_host: "192.168.100.1"
+# renovate: ignore - the version of the SNMP protocol
 netmon_docsis_snmp_version: 2
 netmon_docsis_snmp_community: >-
   {{ lookup('env', 'NETMON_DOCSIS_SNMP_COMMUNITY') | default('public', true) }}

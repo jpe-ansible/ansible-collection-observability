@@ -126,6 +126,24 @@ assert.match(langfusePipeline,
   /# 8\. Credential redaction[\s\S]*?fields:\n\{% for field in cribl_stream_otel_redaction_fields %\}\n        - '\{\{ field \}\}'/,
   'the Langfuse leg applies every configured redaction field');
 
+// The Langfuse leg alone drops database calls and proxy housekeeping.
+const housekeeping = langfusePipeline.match(/^ *filter: '(!\(attributes && attributes\["gen_ai[^\n]*)'$/m);
+assert.ok(housekeeping, 'the Langfuse leg has the housekeeping drop');
+const housekeepingFilter = housekeeping[1].replace(/\{% for _prefix in cribl_stream_langfuse_drop_span_prefixes %\}[\s\S]*\{% endfor %\}/,
+  () => readList('cribl_stream_langfuse_drop_span_prefixes')
+    .map((prefix) => ` || String(name).startsWith(${JSON.stringify(prefix)})`).join(''));
+for (const [event, dropped] of [
+  [{ name: 'SELECT app', attributes: { 'db.system': 'postgresql' } }, true],
+  [{ name: 'github-actions/live', attributes: { 'db.system.name': 'redis' } }, true],
+  [{ name: 'litellm.background.update_spend', attributes: {} }, true],
+  [{ name: 'auth /v1/chat/completions', attributes: {} }, true],
+  [{ name: 'litellm_request', attributes: { 'gen_ai.request.model': 'm' } }, false],
+  [{ name: 'SELECT app', attributes: { 'db.system': 'postgresql', 'gen_ai.request.model': 'm' } }, false],
+  [{ name: undefined, attributes: undefined }, false],
+]) {
+  assert.equal(vm.runInNewContext(housekeepingFilter, event), dropped, `${event.name}: dropped is ${dropped}`);
+}
+
 // The hour bucket rewrites trace ids; SDK spans keep the traces the hook made.
 const bucketFilter = langfusePipeline.match(/^ *filter: "(attributes\.agent === 'unknown'[^"]*)"$/m);
 assert.equal(vm.runInNewContext(bucketFilter[1], {

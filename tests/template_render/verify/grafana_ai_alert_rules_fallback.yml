@@ -10,7 +10,7 @@
       - "'job=\"llm_router\"' in _fallback_expr"
       - "'sum by (requested_model)' in _fallback_expr"
       - "'__name__' not in _fallback_expr"
-      - _fallback_expr is search('"outcome", "successful".*or.*"outcome", "failed"')
+      - _fallback_expr.split() | join(' ') is search('"outcome", "successful".* or .*"outcome", "failed"')
       - >-
         '[' ~ grafana_stack_alert_llm_fallback_rate_window ~ ']'
         in _fallback_expr

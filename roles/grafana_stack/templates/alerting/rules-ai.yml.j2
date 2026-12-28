@@ -57,7 +57,8 @@ groups:
       # (log_success_fallback_event/log_failure_fallback_event in the pinned
       # litellm 1.106.9, litellm/integrations/prometheus.py). One series per
       # group after the sum, so a group using only one of the two counters
-      # still matches.
+      # still matches. rate() drops the metric name, so the outcome label keeps
+      # the two counters of one deployment apart; Prometheus rejects duplicates.
       - uid: llm-router-fallback-rate-high
         title: LLM router fallback rate high
         condition: B
@@ -68,7 +69,9 @@ groups:
             model:
               expr: >-
                 sum by (requested_model) (
-                  rate({__name__=~"litellm_deployment_successful_fallbacks_total|litellm_deployment_failed_fallbacks_total",job="llm_router"}[{{ grafana_stack_alert_llm_fallback_rate_window }}])
+                  label_replace(rate(litellm_deployment_successful_fallbacks_total{job="llm_router"}[{{ grafana_stack_alert_llm_fallback_rate_window }}]), "outcome", "successful", "", "")
+                  or
+                  label_replace(rate(litellm_deployment_failed_fallbacks_total{job="llm_router"}[{{ grafana_stack_alert_llm_fallback_rate_window }}]), "outcome", "failed", "", "")
                 )
               instant: true
               refId: A

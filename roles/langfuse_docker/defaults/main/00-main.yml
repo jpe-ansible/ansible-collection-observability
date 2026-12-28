@@ -145,10 +145,10 @@ langfuse_docker_s3_event_prefix: "events/"
 langfuse_docker_s3_media_prefix: "media/"
 langfuse_docker_s3_concurrent_reads: 50
 langfuse_docker_s3_concurrent_writes: 200
-langfuse_docker_ingestion_queue_concurrency: 60
-langfuse_docker_otel_ingestion_queue_concurrency: 40
+langfuse_docker_ingestion_queue_concurrency: 40
+langfuse_docker_otel_ingestion_queue_concurrency: 10
 langfuse_docker_redis_seen_event_cache: "true"
-langfuse_docker_worker_count: 1
+langfuse_docker_worker_count: 2
 
 langfuse_docker_llm_connection_whitelisted_host: >-
   {{ langfuse_docker_router_base_url | urlsplit('hostname') }}

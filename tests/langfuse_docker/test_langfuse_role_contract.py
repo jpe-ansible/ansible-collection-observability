@@ -163,7 +163,7 @@ def test_redis_exporter_reports_the_length_of_both_ingestion_queues():
     exporter = services["redis-exporter"]
     assert exporter["ports"] == ["39121:9121"]
     assert exporter["environment"]["REDIS_ADDR"] == "redis://redis:6379"
-    assert f"--requirepass {exporter['environment']['REDIS_PASSWORD']} " in services["redis"]["command"]
+    assert exporter["environment"]["REDIS_PASSWORD"] == services["langfuse-worker"]["environment"]["REDIS_AUTH"]
     assert exporter["environment"]["REDIS_EXPORTER_CHECK_SINGLE_KEYS"].split(",") == [
         f"bull:{queue}:{state}" for queue in ("ingestion-queue", "otel-ingestion-queue") for state in ("wait", "failed")
     ]

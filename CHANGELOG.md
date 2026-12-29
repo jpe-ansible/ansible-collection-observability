@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.5](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.4...v0.33.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **galaxy:** ship only the files of the collection ([#221](https://github.com/jpe-ansible/ansible-collection-observability/issues/221)) ([94e376e](https://github.com/jpe-ansible/ansible-collection-observability/commit/94e376e813a051fc9c5fd2a78e0c7da7db4916b7))
+
 ## [0.33.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.3...v0.33.4) (2026-12-29)
 
 

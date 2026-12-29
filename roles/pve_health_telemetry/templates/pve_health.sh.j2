@@ -54,8 +54,8 @@ fi
 guest_drift=$((onboot - running))
 
 pvesr_fail="$UNKNOWN"
-if command -v pvesr >/dev/null 2>&1; then
-  pvesr_fail="$(pvesr status 2>/dev/null | awk 'NR > 1 && $NF !~ /^(OK|-)$/ {n++} END {print n + 0}')"
+if pvesr_status="$(pvesr status 2>/dev/null)"; then
+  pvesr_fail="$(printf '%s\n' "$pvesr_status" | awk 'NR > 1 && $NF !~ /^(OK|-)$/ {n++} END {print n + 0}')"
 fi
 
 # A type change is visible even when no inventory map is available.

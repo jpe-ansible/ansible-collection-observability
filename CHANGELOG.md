@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.3...v0.33.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ntfy_unit_failure:** accept service names with and without the suffix ([#217](https://github.com/jpe-ansible/ansible-collection-observability/issues/217)) ([faa0a93](https://github.com/jpe-ansible/ansible-collection-observability/commit/faa0a935121e58e19c0f42df034aec47e688ced8))
+
 ## [0.33.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.2...v0.33.3) (2026-12-28)
 
 

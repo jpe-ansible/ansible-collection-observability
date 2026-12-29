@@ -218,7 +218,7 @@ def test_secret_files_reject_invalid_or_changed_inputs_without_replacement(tmp_p
     command = ["ansible-playbook", "-i", "localhost,", "-c", "local", str(play)]
     if case == "missing":
         command.append("--check")
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)
     assert result.returncode == (0 if case in {"match", "missing"} else 2), result.stdout
     if case == "missing":
         assert "changed=1" in result.stdout
@@ -266,7 +266,7 @@ def test_embedded_upgrades_require_a_stopped_private_archive_before_the_first_ho
     archive = modules.index("community.general.archive")
     assert modules.index("ansible.builtin.assert") < stop < archive < modules.index("ansible.builtin.include_tasks")
     assert tasks[stop][modules[stop]]["state"] == "stopped"
-    assert "ansible.builtin.assert" in modules[stop+1:archive]
+    assert "ansible.builtin.assert" in modules[stop + 1:archive]
     assert tasks[archive][modules[archive]]["mode"] == "0600"
     assert tasks[archive]["when"] == tasks[stop]["when"]
     assert not any(task.get("failed_when") is False for task in tasks)

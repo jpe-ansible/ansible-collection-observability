@@ -48,7 +48,7 @@ def _release() -> tuple[frozenset[str], dict[str, str]]:
 
 
 def test_every_release_alert_file_is_deployed_or_named_as_left_out():
-    released, _ = _release()
+    released, dummy_bodies = _release()
     defaults = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))
     deployed = set(defaults["grafana_stack_release_alert_rule_files"])
     assert released == deployed | NOT_DEPLOYED
@@ -59,6 +59,6 @@ def test_the_pinned_contact_point_opens_its_defines_the_way_grafana_reads_them()
     # Grafana 13 treats the template text as a group of defines only when it
     # matches `{{\s*define`; a `{{- define` opener makes provisioning fail
     # with invalidFormat and grafana then restarts on every start.
-    _, bodies = _release()
+    dummy_released, bodies = _release()
     assert re.search(r"{{-\s*define", bodies[CONTACT_POINT]) is None
     assert re.search(r"{{\s*define", bodies[CONTACT_POINT])

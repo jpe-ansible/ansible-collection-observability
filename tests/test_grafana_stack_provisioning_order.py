@@ -47,8 +47,6 @@ def _role_main_order():
     return list(_run_order(_load(ROLE_TASKS / "main.yml")))
 
 
-
-
 def _part_task_names(filename):
     return [task["name"] for task in _run_order(_load(ROLE_TASKS / filename))]
 

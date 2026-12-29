@@ -70,7 +70,6 @@ def test_grafana_tags_select_disjoint_parts_and_cover_every_role_task():
                 assert tag in include_role.get("apply", {}).get("tags", [])
 
 
-
 def test_grafana_only_seeds_admin_password_and_plugin_provisioning_is_declarative():
     deploy_tasks = yaml.safe_load(
         (role_file("roles/grafana_stack/tasks/deploy.yml")).read_text(encoding="utf-8")

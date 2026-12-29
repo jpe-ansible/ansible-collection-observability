@@ -4,6 +4,7 @@
     that:
       - cribl_stream_trace_archive_cold_bucket | trim | length > 0
       - cribl_stream_trace_archive_cold_region | trim | length > 0
+      - cribl_stream_trace_archive_cold_relay_port | int in range(1024, 65536)
       - cribl_stream_trace_archive_cold_relay_port | int != cribl_stream_api_url | urlsplit('port') | int
       - cribl_stream_trace_archive_cold_relay_access_key_id | trim | length == 20
       - cribl_stream_trace_archive_cold_relay_secret_access_key | trim | length == 40

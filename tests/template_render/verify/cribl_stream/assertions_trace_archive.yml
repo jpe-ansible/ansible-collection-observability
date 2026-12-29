@@ -135,5 +135,6 @@
   loop:
     - cribl_stream_trace_archive_cold_bucket: ""
     - cribl_stream_trace_archive_cold_relay_port: 9000
+    - cribl_stream_trace_archive_cold_relay_port: 70000
   loop_control:
     loop_var: _wrong

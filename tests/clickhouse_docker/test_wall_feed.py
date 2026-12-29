@@ -103,7 +103,7 @@ def test_readonly_user_gets_only_the_two_views_after_a_valid_cidr_check():
     assert options["clickhouse_docker_wall_reader_password"]["no_log"] is True
     assert "default" not in options["clickhouse_docker_wall_reader_password"]
     assert "default" not in options["clickhouse_docker_wall_gateway_cidr"]
-    sql = jinja2.Template(grant["ansible.builtin.command"]["cmd"]).render(
+    sql = jinja2.Template(grant["ansible.builtin.command"]["stdin"]).render(
         defaults, clickhouse_docker_wall_gateway_cidr="192.0.2.0/24"
     )
     sql = " ".join(sql.split())

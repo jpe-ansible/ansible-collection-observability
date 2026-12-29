@@ -88,9 +88,11 @@ repository, tool output, main-session tokens per finished delegate, launch succe
 refusals, background share, Codex input per turn, a lane that keeps failing, and
 subscription use. Each limit and severity sits beside its rule in the template.
 The Codex limit reset and agent week reset rules evaluate every 10 minutes
-without a hold. Set `grafana_stack_ai_news_slack_channel` to a Slack channel ID
-to send only those two alerts to the `ai-news-slack` contact point; it defaults
-to empty, which leaves them on the existing general alert route.
+without a hold. An agent week counts as reset only when its use falls by more
+than 5 points to under 10 percent. Set `grafana_stack_ai_news_slack_channel` to
+a Slack channel ID to send only those two alerts to the `ai-news-slack` contact
+point; it defaults to empty, which leaves them on the existing general alert
+route.
 
 `templates/alerting/rules-phoenix.yml.j2` provisions one alert and one info rule in
 the `phoenix-database` group: `phoenix-postgres-exporter-down` checks the

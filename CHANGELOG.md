@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.6](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.5...v0.33.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* report an unreadable status as unknown ([#224](https://github.com/jpe-ansible/ansible-collection-observability/issues/224)) ([869480a](https://github.com/jpe-ansible/ansible-collection-observability/commit/869480ad43e2957639e86ca662ccc39b7078f86c))
+
 ## [0.33.5](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.4...v0.33.5) (2026-12-29)
 
 

@@ -92,7 +92,8 @@ def _run_pipeline(sourcetype, raw):
         ("nautobot:drift", json.dumps({"severity": "warning"}), None),
         ("nautobot:drift", "not json", None),
     ],
-    ids=["critical", "alert", "info", "warning", "warning-with-ticket", "recovered", "recovered-critical", "unknown", "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
+    ids=["critical", "alert", "info", "warning", "warning-with-ticket", "recovered", "recovered-critical", "unknown",
+         "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
 )
 def test_alert_topic_comes_from_event_severity(sourcetype, raw, expected_topic):
     event = _run_pipeline(sourcetype, raw)

@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - cribl_stream - Verify the OpenBao package against the checksum file of its release.

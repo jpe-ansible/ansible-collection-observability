@@ -116,8 +116,8 @@
     group: root
     mode: "0600"  # contains datastore passwords + app secrets
   no_log: true
-  notify: Restart langfuse
 
+# Compose recreates only the services whose definition changed.
 - name: Deploy Langfuse via docker compose
   community.docker.docker_compose_v2:
     project_src: "{{ langfuse_docker_data_dir }}"

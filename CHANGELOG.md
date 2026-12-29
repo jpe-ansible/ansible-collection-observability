@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.7](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.6...v0.33.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cribl_stream:** verify the OpenBao package against its published checksum ([#225](https://github.com/jpe-ansible/ansible-collection-observability/issues/225)) ([20cae09](https://github.com/jpe-ansible/ansible-collection-observability/commit/20cae096fd18e595db8f30ce39ebe8add95470c8))
+
 ## [0.33.6](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.5...v0.33.6) (2026-12-29)
 
 

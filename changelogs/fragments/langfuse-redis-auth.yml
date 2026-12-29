@@ -1,3 +1,4 @@
 ---
 bugfixes:
   - langfuse_docker - Pass the Redis password by a protected configuration file instead of process arguments.
+  - langfuse_docker - Restart on a changed configuration once, before the health checks.

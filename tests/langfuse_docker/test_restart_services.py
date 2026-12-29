@@ -23,3 +23,9 @@ def test_restart_services_are_opt_in_targeted_and_before_health_checks():
     restart = NAMES.index("Restart the requested Langfuse services")
     worker_health = NAMES.index("Verify Langfuse worker health endpoint responds")
     assert deploy < restart < worker_health
+
+
+def test_a_configuration_restart_comes_after_all_its_files_and_before_the_start():
+    flush = next(i for i, task in enumerate(TASKS) if task.get("ansible.builtin.meta") == "flush_handlers")
+    notifiers = [i for i, task in enumerate(TASKS) if task.get("notify")]
+    assert max(notifiers) < flush < NAMES.index("Deploy Langfuse via docker compose")

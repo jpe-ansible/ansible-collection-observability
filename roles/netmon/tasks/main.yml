@@ -26,10 +26,8 @@
     owner: root
     group: root
     # World-readable: the telegraf image drops to the non-root telegraf user, so
-    # the container must be able to read this file. It lives only on the
-    # single-purpose prober LXC (never committed); the SNMP community defaults to
-    # "public" and the HEC token is optional. Move secrets to the compose
-    # `environment:` (telegraf expands ${VARS}) if you need them out of the file.
+    # the container must be able to read this file. The HEC token is in the
+    # compose `environment:`; telegraf expands ${HEC_TOKEN}.
     mode: "0644"
   no_log: true
   notify: Restart netmon stack
@@ -40,7 +38,8 @@
     dest: "{{ netmon_data_dir }}/docker-compose.yml"
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"  # contains the HEC token
+  no_log: true
   notify: Restart netmon stack
 
 - name: Deploy netmon stack via docker compose
@@ -80,9 +79,8 @@
     - "docker ps -a --filter name={{ netmon_telegraf_container_name }}"
     - "docker logs {{ netmon_telegraf_container_name }}"
     - >-
-      docker run --rm
-      -v {{ netmon_data_dir }}/telegraf.conf:/etc/telegraf/telegraf.conf:ro
-      {{ netmon_telegraf_image }} --once
+      docker compose -f {{ netmon_data_dir }}/docker-compose.yml
+      run --rm --no-deps telegraf --once
   register: netmon_telegraf_diag
   changed_when: false
   failed_when: false

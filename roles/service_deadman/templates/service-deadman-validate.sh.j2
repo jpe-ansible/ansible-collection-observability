@@ -47,7 +47,7 @@ gatus_report() {
   endpoint_name="${name}-${INVENTORY_HOST}"
   # Gatus sanitizes group and endpoint names separately before joining with _.
   endpoint_name="${endpoint_name//[ ._,\/#+&]/-}"
-  curl -fsS --max-time 8 -X POST -H "Authorization: Bearer ${GATUS_TOKEN}" \
+  curl -fsS --max-time 8 -X POST -H @<(printf 'Authorization: Bearer %s' "${GATUS_TOKEN}") \
     -G --data-urlencode "success=${success}" --data-urlencode "error=${msg}" \
     "${GATUS_URL}/api/v1/endpoints/deadman_${endpoint_name}/external" >/dev/null 2>&1 || true
 }

@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.33.7](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.6...v0.33.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cribl_stream:** verify the OpenBao package against its published checksum ([#225](https://github.com/jpe-ansible/ansible-collection-observability/issues/225)) ([20cae09](https://github.com/jpe-ansible/ansible-collection-observability/commit/20cae096fd18e595db8f30ce39ebe8add95470c8))
+
+## [0.33.6](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.5...v0.33.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* report an unreadable status as unknown ([#224](https://github.com/jpe-ansible/ansible-collection-observability/issues/224)) ([869480a](https://github.com/jpe-ansible/ansible-collection-observability/commit/869480ad43e2957639e86ca662ccc39b7078f86c))
+
+## [0.33.5](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.4...v0.33.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **galaxy:** ship only the files of the collection ([#221](https://github.com/jpe-ansible/ansible-collection-observability/issues/221)) ([94e376e](https://github.com/jpe-ansible/ansible-collection-observability/commit/94e376e813a051fc9c5fd2a78e0c7da7db4916b7))
+
+## [0.33.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.3...v0.33.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ntfy_unit_failure:** accept service names with and without the suffix ([#217](https://github.com/jpe-ansible/ansible-collection-observability/issues/217)) ([faa0a93](https://github.com/jpe-ansible/ansible-collection-observability/commit/faa0a935121e58e19c0f42df034aec47e688ced8))
+
+## [0.33.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.2...v0.33.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **grafana_stack:** deploy dashboards 1.74.1 ([#211](https://github.com/jpe-ansible/ansible-collection-observability/issues/211)) ([b7e6e67](https://github.com/jpe-ansible/ansible-collection-observability/commit/b7e6e672f4d601312ac321728ce61ef5efa6e25f))
+
 ## [0.33.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.1...v0.33.2) (2026-12-28)
 
 

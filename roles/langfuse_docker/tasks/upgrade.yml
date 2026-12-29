@@ -2,6 +2,7 @@
 # Only a missing Compose file or container counts as a fresh install.
 - name: Read the running ClickHouse image tag
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       compose={{ langfuse_docker_data_dir }}/docker-compose.yml;
@@ -52,6 +53,7 @@
 
 - name: Measure the ClickHouse data directory and its free space
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       du -sk {{ langfuse_docker_clickhouse_data_dir }} | awk '{print $1}';

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Execute the shared span-drop filters and check every connection on in_otel.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

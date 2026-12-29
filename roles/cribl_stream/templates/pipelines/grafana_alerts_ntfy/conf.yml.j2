@@ -33,7 +33,7 @@ functions:
         const extra = drift.extra_in_nautobot || [];
         const search = "{{ cribl_stream_alerts_splunk_search_url }}";
         Object.assign(__e, {
-          topic: 'alert',
+          topic: 'observability',
           title: 'Nautobot drift',
           message: 'Nautobot drift (' + drift.severity + '): missing=' + missing.length + ' [' +
             missing.slice(0, 5).join(', ') + (missing.length > 5 ? ', ...' : '') +

@@ -92,34 +92,6 @@ groups:
           summary: "Model group {{ '{{' }} $labels.requested_model {{ '}}' }} fallback rate {{ '{{' }} $values.A {{ '}}' }}/s above {{ grafana_stack_alert_llm_fallback_rate }}/s over {{ grafana_stack_alert_llm_fallback_rate_window }}."
 
 {% endif %}
-      - uid: llm-judge-failing
-        title: LLM judge down
-        condition: B
-        data:
-          - refId: A
-            relativeTimeRange: {from: 300, to: 0}
-            datasourceUid: victoriametrics
-            model:
-              expr: >-
-                absent_over_time(judge_process_start_time_seconds{telemetry_role="judge",process_set="judge"}[5m])
-              instant: true
-              refId: A
-          - refId: B
-            relativeTimeRange: {from: 0, to: 0}
-            datasourceUid: __expr__
-            model:
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: {type: gt, params: [0.5]}
-              refId: B
-        for: 1m
-        noDataState: OK
-        execErrState: Error
-        labels: {severity: alert}
-        annotations:
-          summary: "The judge process has not reported from Cribl Edge for 6 minutes."
-
       - uid: hermes-llm-failures
         title: Hermes LLM requests failing
         condition: B
@@ -361,3 +333,7 @@ groups:
         annotations:
           summary: "{{ '{{' }} $values.A.Value {{ '}}' }} delegated tasks found no executor in 15m while the router was up."
 {% endif %}
+# File provisioning keeps rules dropped from a file; deleteRules removes them.
+deleteRules:
+  - orgId: 1
+    uid: llm-judge-failing

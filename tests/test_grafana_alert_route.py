@@ -87,7 +87,7 @@ def _run_pipeline(sourcetype, raw):
                 "extra_in_nautobot": ["e1", "e2", "e3", "e4", "e5", "e6"],
                 "tag_drift": ["t1", "t2"],
             }),
-            "alert",
+            "observability",
         ),
         ("nautobot:drift", json.dumps({"severity": "warning"}), None),
         ("nautobot:drift", "not json", None),

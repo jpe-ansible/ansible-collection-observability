@@ -252,7 +252,7 @@ and the tag `observability` names the area; the ticket bridge finds the ticket b
 both. The tag `white_check_mark` marks a full recovery and closes the ticket. A
 `warning` without the label `ntfy: "true"` carries `no-zammad` and opens no ticket.
 
-Critical Nautobot drift events use the same pipeline and the `alert` topic.
+Critical Nautobot drift events use the same pipeline and the `observability` topic.
 Their message includes the missing and extra counts, up to five names from each
 list, and the tag drift count. Other drift severities and unreadable drift
 events do not produce hub notifications.

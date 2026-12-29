@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.0...v0.35.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **grafana_stack:** count an agent week as reset only near zero ([#242](https://github.com/jpe-ansible/ansible-collection-observability/issues/242)) ([b8d098d](https://github.com/jpe-ansible/ansible-collection-observability/commit/b8d098daa1208197bca958a0a95f1a197196d587))
+
 ## [0.35.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.34.0...v0.35.0) (2026-12-29)
 
 

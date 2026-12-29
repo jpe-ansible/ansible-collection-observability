@@ -16,8 +16,10 @@ CONTACT_POINT = "critical-slack-contact-point.yml"
 NOT_DEPLOYED = {
     "accelerator-ratio-drift.yml",
     "catalog-agent-runs.yml",
-    "claude-cache-write-share.yml",
+    "claude-cache-waste.yml",
     "hermes-agent-health.yml",
+    # Its silent-exporter rule would page for a MacBook that is switched off.
+    "host-pressure.yml",
     "splunk-filesystem.yml",
     "zfs-capacity.yml",
     "zfs-dataset-headroom.yml",

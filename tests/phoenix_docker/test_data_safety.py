@@ -130,6 +130,8 @@ def test_retention_calls_follow_readiness_protect_the_token_and_reject_graphql_e
     wait = next(t for t in MAIN if "ansible.builtin.wait_for" in t)
     assert MAIN.index(deploy) < MAIN.index(wait) < MAIN.index(READ) < MAIN.index(PATCH)
     assert READ["changed_when"] is False and PATCH["changed_when"] is True
+    query = READ["ansible.builtin.uri"]["body"]["query"]
+    assert "defaultProjectTraceRetentionPolicy" in query and "TraceRetentionRuleMaxDays" in query
     for task in (READ, PATCH):
         request = task["ansible.builtin.uri"]
         assert task["no_log"] and request["method"] == "POST"

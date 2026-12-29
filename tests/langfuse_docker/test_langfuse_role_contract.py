@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import subprocess
 from urllib.parse import parse_qs, urlsplit
@@ -67,6 +68,26 @@ def _compose(**overrides) -> dict:
         (ROLE / "templates/docker-compose.yml.j2").read_text(encoding="utf-8")
     )
     return yaml.safe_load(template.render(**context))
+
+
+def test_redis_password_is_only_in_its_configuration_and_the_client_environment():
+    password = "fixture-redis-password"
+    redis = _compose(langfuse_docker_redis_auth=password)["services"]["redis"]
+    assert redis.pop("environment") == {"REDISCLI_AUTH": password}
+    assert password not in str(redis)
+    assert f"{_defaults()['langfuse_docker_data_dir']}/redis.conf:{redis['command'][1]}:ro" in redis["volumes"]
+
+    config = jinja2.Environment()
+    config.filters["to_json"] = json.dumps
+    template = config.from_string((ROLE / "templates/redis.conf.j2").read_text(encoding="utf-8"))
+    lines = template.render(langfuse_docker_redis_auth=password).splitlines()
+    assert lines[0] == f"requirepass {json.dumps(password)}"
+    [task] = [
+        task["ansible.builtin.template"]
+        for task in yaml.safe_load((ROLE / "tasks/main.yml").read_text(encoding="utf-8"))
+        if task.get("ansible.builtin.template", {}).get("src") == "redis.conf.j2"
+    ]
+    assert task["mode"] == "0600"
 
 
 def test_role_arguments_have_no_environment_specific_defaults_and_match_required_values():

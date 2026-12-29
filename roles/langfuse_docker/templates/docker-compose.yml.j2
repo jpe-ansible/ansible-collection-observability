@@ -69,14 +69,14 @@ services:
     logging: *langfuse_docker_logging
     # RDB snapshot policy: after 300 s with 100+ changes, after 3600 s with
     # 1+ change. Omits the image default's "60 10000" rule.
-    command: >-
-      --requirepass {{ langfuse_docker_redis_auth }}
-      --maxmemory-policy noeviction
-      --save 3600 1 300 100
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    environment:
+      REDISCLI_AUTH: "{{ langfuse_docker_redis_auth }}"
     volumes:
       - {{ langfuse_docker_redis_data_dir }}:/data
+      - {{ langfuse_docker_data_dir }}/redis.conf:/usr/local/etc/redis/redis.conf:ro
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a '{{ langfuse_docker_redis_auth }}' --no-auth-warning ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 3s
       timeout: 10s
       retries: 10

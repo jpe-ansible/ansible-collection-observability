@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - langfuse_docker - Pass the Redis password by a protected configuration file instead of process arguments.

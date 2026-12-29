@@ -18,7 +18,7 @@ const alert = (over) => Object.assign({
 
 const one = run({ status: 'firing', alerts: [alert()] });
 assert.equal(one.title, 'Spend above 50 cents');
-assert.equal(one.topic, 'alert');
+assert.equal(one.topic, 'info');
 assert.equal(one.message, '🔴 1 firing, warning, since 2026-12-23 06:45 UTC\n• Router spend is above the line (2)');
 assert.deepEqual([one.priority, one.tags, one.click],
   [3, ['warning', 'observability', 'no-zammad'], 'https://grafana.example.test/alerting/grafana/spend/view?orgId=1']);

@@ -17,7 +17,7 @@
       - "'severity === ' in _cribl_stream_grafana_functions[1].filter"
       - "'critical' in _cribl_stream_grafana_functions[1].filter"
       - _cribl_stream_grafana_functions[2].filter == "sourcetype === 'nautobot:drift'"
-      - '"topic: ''alert''" in _cribl_stream_grafana_functions[2].conf.code'
+      - '"topic: ''observability''" in _cribl_stream_grafana_functions[2].conf.code'
       - "'grafana:alert' in _cribl_stream_grafana_functions[3].filter"
       - "'grafana:alert:canary' in _cribl_stream_grafana_functions[3].filter"
       - "'levels.includes' in _cribl_stream_grafana_functions[3].conf.code"
@@ -25,8 +25,8 @@
       - "'alert' in _cribl_stream_grafana_functions[3].conf.code"
       - _cribl_stream_grafana_functions | length == 4
       - _cribl_stream_policy.group_by == ['alertname', 'grafana_folder']
-      - _cribl_stream_policy.group_wait == '30s'
-      - _cribl_stream_policy.group_interval == '1h'
+      - _cribl_stream_policy.group_wait == '15m'
+      - _cribl_stream_policy.group_interval == '12h'
       - _cribl_stream_policy.repeat_interval == grafana_stack_alert_repeat_interval
       - _cribl_stream_policy.routes[0].object_matchers == [['repeat', '=', '5d']]
       - _cribl_stream_policy.routes[0].repeat_interval == '5d'

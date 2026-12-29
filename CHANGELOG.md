@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.34.0...v0.35.0) (2026-12-29)
+
+
+### Features
+
+* **alerts:** send fewer messages below critical ([#239](https://github.com/jpe-ansible/ansible-collection-observability/issues/239)) ([c2375f8](https://github.com/jpe-ansible/ansible-collection-observability/commit/c2375f8d6ec9b44e0a8a2e02a6c0c49ea4a000e1))
+
 ## [0.34.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.7...v0.34.0) (2026-12-29)
 
 

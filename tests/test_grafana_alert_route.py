@@ -44,14 +44,14 @@ def _outputs():
     )
 
 
-def _grafana(*severities):
+def _grafana(*severities, status="firing", **more):
     alerts = []
     for severity in severities:
-        labels = {"alertname": "Alert"}
+        labels = {"alertname": "Alert", **more}
         if severity is not None:
             labels["severity"] = severity
-        alerts.append({"status": "firing", "labels": labels})
-    return json.dumps({"status": "firing", "alerts": alerts})
+        alerts.append({"status": status, "labels": labels})
+    return json.dumps({"status": status, "alerts": alerts})
 
 
 def _run_pipeline(sourcetype, raw):
@@ -71,7 +71,10 @@ def _run_pipeline(sourcetype, raw):
         ("grafana:alert", _grafana("critical"), "critical"),
         ("grafana:alert", _grafana("alert"), "alert"),
         ("grafana:alert", _grafana("info"), "info"),
-        ("grafana:alert", _grafana("warning"), "alert"),
+        ("grafana:alert", _grafana("warning"), "info"),
+        ("grafana:alert", _grafana("warning", ntfy="true"), "alert"),
+        ("grafana:alert", _grafana("alert", status="resolved"), "info"),
+        ("grafana:alert", _grafana("critical", status="resolved"), "critical"),
         ("grafana:alert", _grafana("unknown"), "alert"),
         ("grafana:alert", _grafana(None), "alert"),
         ("grafana:alert", _grafana("info", "critical"), "critical"),
@@ -84,12 +87,13 @@ def _run_pipeline(sourcetype, raw):
                 "extra_in_nautobot": ["e1", "e2", "e3", "e4", "e5", "e6"],
                 "tag_drift": ["t1", "t2"],
             }),
-            "alert",
+            "observability",
         ),
         ("nautobot:drift", json.dumps({"severity": "warning"}), None),
         ("nautobot:drift", "not json", None),
     ],
-    ids=["critical", "alert", "info", "warning", "unknown", "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
+    ids=["critical", "alert", "info", "warning", "warning-with-ticket", "recovered", "recovered-critical", "unknown",
+         "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
 )
 def test_alert_topic_comes_from_event_severity(sourcetype, raw, expected_topic):
     event = _run_pipeline(sourcetype, raw)
@@ -169,19 +173,20 @@ def test_the_policy_groups_per_rule_and_limits_repeats():
     template = (grafana / "templates/alerting/notification-policies.yml.j2").read_text(encoding="utf-8")
     (policy,) = _yaml(template, **{**defaults, "grafana_stack_alert_repeat_interval": "30m"})["policies"]
     assert (policy["group_by"], policy["group_wait"], policy["group_interval"], policy["repeat_interval"]) == (
-        ["alertname", "grafana_folder"], "30s", "1h", "30m")
+        ["alertname", "grafana_folder"], "15m", "12h", "30m")
     routes = [
-        (route["object_matchers"], route["receiver"], route.get("group_interval"), route["repeat_interval"])
+        (route["object_matchers"], route["receiver"], route.get("group_wait"), route.get("group_interval"),
+         route["repeat_interval"])
         for route in policy["routes"]
     ]
     assert routes == [
-        ([["repeat", "=", "5d"]], "cribl-alerts", None, "5d"),
-        ([["repeat", "=", "1h"]], "homelab-status-slack", None, "1h"),
-        ([["severity", "=", "alert"]], "cribl-alerts", None, "24h"),
-        ([["severity", "=", "info"]], "cribl-alerts", None, "24h"),
-        ([["repeat", "=", "30m"]], "critical-slack", "15m", "30m"),
-        ([["repeat", "=", "24h"]], "critical-slack", "15m", "24h"),
-        ([["severity", "=", "critical"]], "critical-slack", "15m", "4h"),
+        ([["repeat", "=", "5d"]], "cribl-alerts", None, None, "5d"),
+        ([["repeat", "=", "1h"]], "homelab-status-slack", "30s", "1h", "1h"),
+        ([["severity", "=", "alert"]], "cribl-alerts", None, None, "24h"),
+        ([["severity", "=", "info"]], "cribl-alerts", None, None, "24h"),
+        ([["repeat", "=", "30m"]], "critical-slack", "30s", "15m", "30m"),
+        ([["repeat", "=", "24h"]], "critical-slack", "30s", "15m", "24h"),
+        ([["severity", "=", "critical"]], "critical-slack", "30s", "15m", "4h"),
     ]
 
 

@@ -226,4 +226,5 @@ status_stack_ntfy_priority_urgent: 5
 status_stack_ntfy_priority_degraded: 3
 status_stack_ntfy_username: ""
 status_stack_ntfy_password: ""
-status_stack_failure_threshold: 3
+# Checks run every status_stack_interval, so ten failures are about ten minutes.
+status_stack_failure_threshold: 10

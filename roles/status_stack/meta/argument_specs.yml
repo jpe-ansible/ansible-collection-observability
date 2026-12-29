@@ -356,4 +356,4 @@ argument_specs:
         description: >-
           Number of consecutive endpoint failures before an alert fires.
         type: int
-        default: 3
+        default: 10

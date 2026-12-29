@@ -204,6 +204,7 @@ grafana_stack_alert_slack_critical_channel_id: >-
   {{ lookup('env', 'GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID')
      | default(undef('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID is empty'), true)
      | mandatory('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID must be set in the environment') }}
+grafana_stack_ai_news_slack_channel: ""
 grafana_stack_alert_slack_env_file: "{{ grafana_stack_data_dir }}/alert-slack.env"
 grafana_stack_alert_folder: Alerting
 grafana_stack_alert_eval_interval: 1m
@@ -221,8 +222,8 @@ grafana_stack_alert_quiet_hours: []
 grafana_stack_alert_wan_latency_seconds: 0.5
 grafana_stack_alert_disk_levels:
   - {pct: 80, uid: disk-usage-warning, title: Disk usage warning, severity: info}
-  - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: warning}
-  - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: critical}
+  - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: alert}
+  - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: alert}
 # A filesystem alerts when its free space, extrapolated from the trend of the
 # last `window`, reaches zero inside `horizon_days`. Filesystems under
 # `min_size_bytes` (boot and ESP partitions) are ignored.

@@ -145,6 +145,9 @@ argument_specs:
       grafana_stack_alert_slack_critical_channel_id:
         description: Channel identifier for critical alert notifications.
         type: str
+      grafana_stack_ai_news_slack_channel:
+        description: Slack channel for AI subscription reset alerts; empty disables it.
+        type: str
       grafana_stack_alert_slack_env_file:
         description: Host path for the Slack alert environment file.
         type: path
@@ -161,7 +164,7 @@ argument_specs:
         description: Repeat interval for alert notifications.
         type: str
       grafana_stack_alert_warning_repeat_interval:
-        description: Repeat interval for warning notifications.
+        description: Repeat interval for alert notifications.
         type: str
       grafana_stack_alert_critical_repeat_interval:
         description: Repeat interval for critical notifications.

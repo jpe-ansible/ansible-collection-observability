@@ -35,7 +35,7 @@ groups:
         for: 5m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "The Phoenix database exporter or database has been unavailable for 5 minutes."
 
@@ -62,7 +62,7 @@ groups:
         for: 10m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             The oldest Phoenix database transaction has run for {{ '{{' }} $values.A {{ '}}' }}

@@ -17,7 +17,7 @@
       - _fallback_rule.for == '15m'
       - _fallback_rule.noDataState == 'OK'
       - _fallback_rule.execErrState == 'Error'
-      - _fallback_rule.labels.severity == 'warning'
+      - _fallback_rule.labels.severity == 'info'
       - >-
         _fallback_rule.data[1].model.conditions[0].evaluator.params[0]
         | float == grafana_stack_alert_llm_fallback_rate | float

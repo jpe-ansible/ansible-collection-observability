@@ -21,6 +21,14 @@ def test_every_rule_renders_with_a_limit_and_a_range_query():
         helper = "humanizeTimestamp" if rule["uid"] == "codex-limit-reset" else "humanize"
         assert "{{ " + helper + " $values.A.Value }}" in summary
     assert "    - rules-ai-efficiency\n" in (ROLE / "tasks/provisioning.yml").read_text(encoding="utf-8")
+    holds = {rule["uid"]: rule["for"] for rule in group["rules"]}
+    assert holds["codex-limit-reset"] == holds["agent-week-reset"] == "0m"
+    assert {uid for uid, hold in holds.items() if hold == "12h"} == {
+        "agent-launch-success-low", "agent-lane-failing",
+    }
+    assert all(hold == "30m" for uid, hold in holds.items() if uid not in {
+        "codex-limit-reset", "agent-week-reset", "agent-launch-success-low", "agent-lane-failing",
+    })
 
 
 def test_codex_reset_alert_keeps_sparse_jumps_and_shows_the_next_reset():
@@ -35,6 +43,6 @@ def test_codex_reset_alert_keeps_sparse_jumps_and_shows_the_next_reset():
     assert 'agent_quota_reset_timestamp_seconds{executor="codex",window="primary"}[8d]' in expression
     assert '[8d] offset 5m' in expression and '[1h:1m]' in expression and '> 3600' in expression
     assert threshold["model"]["conditions"][0]["evaluator"] == {"type": "gt", "params": [1]}
-    assert rule["labels"] == {"severity": "warning", "repeat": "5d"}
+    assert rule["labels"] == {"severity": "info", "repeat": "5d"}
     assert rule["annotations"]["summary"] == (
         "Codex limit was reset; its next reset is {{ humanizeTimestamp $values.A.Value }}.")

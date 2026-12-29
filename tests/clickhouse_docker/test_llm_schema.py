@@ -79,7 +79,8 @@ def test_ingest_user_is_insert_only_and_reader_credentials_are_required_inputs()
     assert defaults["clickhouse_docker_database"] == "default"
     grants = []
     for task in tasks:
-        cmd = task.get("ansible.builtin.command", {}).get("cmd", "")
+        command = task.get("ansible.builtin.command", {})
+        cmd = command.get("stdin", command.get("cmd", ""))
         if "GRANT " in cmd:
             assert task["no_log"] is True
             sql = jinja2.Template(cmd).render(defaults, item={"key": "reader"}, clickhouse_docker_database="app")

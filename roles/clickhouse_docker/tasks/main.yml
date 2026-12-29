@@ -123,6 +123,7 @@
 # that failed.
 - name: Read the running ClickHouse image tag
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       compose={{ clickhouse_docker_data_dir }}/docker-compose.yml;
@@ -176,6 +177,7 @@
 
 - name: Measure the ClickHouse data directory and its free space
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       du -sk {{ clickhouse_docker_ch_data_dir }} | awk '{print $1}';

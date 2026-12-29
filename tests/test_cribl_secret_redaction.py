@@ -15,6 +15,7 @@ CREDENTIALS = [('{}', value) for value in (
 CREDENTIALS += [('PVEAPIToken=user@pve!name={}', UUID), ('user@pve!name={}', UUID),
                 ('Authorization: Bearer {}', BODY), ('Authorization: Basic {}', 'QUFB' * 6 + '=='),
                 ('Authorization: Splunk {}', UUID), ('{{"Authorization": "Splunk {}"}}', UUID),
+                ('authkey: {}', '0123456789abcdef' * 2), ('set authkey {}', '0123456789ABCDEF' * 2),
                 ('https://user:{}@example.com/path', 'made-up-value')]
 PLAIN = ['Splunk infrastructure and Basic authentication', 'http://example.com:8080/a@b', 'hf_home_directory',
          'user@example.com!', 'id ' + UUID, 'QQ-tk_' + 'a' * 40, 'QQ/K005' + 'A' * 27, 'QQ+K005' + 'A' * 60]

@@ -122,6 +122,9 @@ cribl_stream_secret_redaction_rules:
   # Other Authorization headers, also as a quoted JSON key.
   - matchRegex: '/(?<=Authorization\W{1,12}(Basic|Splunk|(Api-)?Token)\s+)[\w=~@.+\/\-]{8,}/gi'
     replaceExpr: "'<redacted:authorization>'"
+  # Adoption keys of network devices, 32 hex digits after their field name.
+  - matchRegex: '/(?<=authkey\W{1,4})[0-9a-f]{32}\b/gi'
+    replaceExpr: "'<redacted:authkey>'"
   # The password in scheme://user:password@host.
   - matchRegex: '/(?<=:\/\/[^\s\/:@"\x27\\]*:)[^\s\/@"\x27\\]{3,}(?=@)/g'
     replaceExpr: "'<redacted:password>'"

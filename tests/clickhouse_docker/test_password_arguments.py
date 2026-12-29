@@ -38,6 +38,10 @@ def test_client_calls_carry_no_password_argument(tmp_path):
     assert len(tasks) == 4
     main.write_text(yaml.safe_dump(tasks))
 
+    # ansible.utils is not installed where these tests run; test_wall_feed.py covers this check.
+    wall = role / "tasks/wall_feed.yml"
+    wall.write_text(wall.read_text().replace("clickhouse_docker_wall_gateway_cidr is ansible.utils.ipv4", "true"))
+
     docker = tmp_path / "bin/docker"
     docker.parent.mkdir()
     docker.write_text(DOCKER.format(python=sys.executable))
@@ -67,8 +71,9 @@ def test_client_calls_carry_no_password_argument(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
     seen = [json.loads(line) for line in calls.read_text().splitlines()]
-    assert not [argv for argv, _, _ in seen if "password-marker" in " ".join(argv)]
-    assert {password for _, password, _ in seen} == {ADMIN}
-    statements = " ".join(stdin for _, _, stdin in seen)
+    arguments, passwords, inputs = zip(*seen, strict=True)
+    assert "password-marker" not in str(arguments)
+    assert set(passwords) == {ADMIN}
+    statements = " ".join(inputs)
     for password in ("reader-password-marker", *USERS.values()):
         assert statements.count(f"BY '{password}'") == 2

@@ -26,7 +26,8 @@ ntfy_docker_base_url: >-
 # =============================================================================
 # Alert hub: Slack fan-out
 # =============================================================================
-# Topic to Slack webhook key. Area topics share the alert destination.
+# Topic to Slack webhook key. Area topics share the alert destination, except
+# observability: single failed runs and uptime checks go to the info channel.
 ntfy_docker_slack_alerts_key: "{{ platform_alerts_slack_webhook_key }}"
 ntfy_docker_topics:
   critical: critical
@@ -34,7 +35,7 @@ ntfy_docker_topics:
   info: status
   keystone: *alerts
   secrets-security: *alerts
-  observability: *alerts
+  observability: status
   network: *alerts
   proxmox: *alerts
   ai: *alerts

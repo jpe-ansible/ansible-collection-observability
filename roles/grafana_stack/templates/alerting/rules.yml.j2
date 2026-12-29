@@ -213,6 +213,7 @@ groups:
             model:
               expr: >-
                 predict_linear(node_filesystem_avail_bytes{ {{- _fs -}} }[{{ grafana_stack_alert_disk_fill.window }}], {{ grafana_stack_alert_disk_fill.horizon_days * 86400 }})
+                and predict_linear(node_filesystem_avail_bytes{ {{- _fs -}} }[{{ grafana_stack_alert_disk_fill.window }}] offset {{ grafana_stack_alert_disk_fill.window }}, {{ grafana_stack_alert_disk_fill.horizon_days * 86400 }}) < 0
                 and node_filesystem_size_bytes{ {{- _fs -}} } > {{ grafana_stack_alert_disk_fill.min_size_bytes }}
               instant: true
               refId: A

@@ -70,9 +70,8 @@ healthchecks_docker_admin_password: ""
 # (roles/ntfy_docker), same as every other consumer of this pattern.
 healthchecks_docker_ntfy_url: "https://ntfy.{{ ingress_domain }}"
 # A topic the ntfy alert hub carries (ntfy_docker_topics,
-# roles/ntfy_docker) -- "observability" (Vikunja project 45), never a new
-# topic scheme.
-healthchecks_docker_ntfy_topic: "observability"
+# roles/ntfy_docker), never a new topic scheme.
+healthchecks_docker_ntfy_topic: "alert"
 healthchecks_docker_ntfy_token: ""
 # ntfy priority ints (1 min .. 5 max, 3 = default). Same value both
 # directions unless overridden per-inventory.

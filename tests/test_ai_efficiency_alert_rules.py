@@ -46,3 +46,14 @@ def test_codex_reset_alert_keeps_sparse_jumps_and_shows_the_next_reset():
     assert rule["labels"] == {"severity": "info", "repeat": "5d"}
     assert rule["annotations"]["summary"] == (
         "Codex limit was reset; its next reset is {{ humanizeTimestamp $values.A.Value }}.")
+
+
+def test_agent_week_reset_counts_only_a_fall_to_nearly_zero():
+    template = (ROLE / "templates/alerting/rules-ai-efficiency.yml.j2").read_text(encoding="utf-8")
+    group = yaml.safe_load(jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(template).render(
+        grafana_stack_alert_folder="Alerting"))["groups"][0]
+    (rule,) = [rule for rule in group["rules"] if rule["uid"] == "agent-week-reset"]
+    series = 'last_over_time(agent_quota_used_percent{window=~".*weekly|seven_day"}'
+
+    assert " ".join(rule["data"][0]["model"]["expr"].split()) == (
+        f"max by (executor, window) ({series}[2d] offset 1h) > {series}[1h]) + 5 and {series}[1h]) < 10)")

@@ -26,6 +26,7 @@
       vars:
         grafana_stack_prometheus_url: http://prometheus.example.test:9090
         cribl_stream_github_events_enabled: true
+        cribl_stream_trace_archive_cold_enabled: true
         cribl_stream_github_events_dlq_metric: github_events_dlq_messages
       ansible.builtin.set_fact:
         _rendered_grafana_alert_rule_docs: >-

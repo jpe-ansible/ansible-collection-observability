@@ -110,6 +110,10 @@ argument_specs:
         type: str
         description: Region for the encrypted trace archive bucket.
         default: ""
+      cribl_stream_trace_archive_cold_relay_port:
+        type: int
+        description: Loopback port of the local S3 relay.
+        default: 19000
       cribl_stream_trace_archive_cold_relay_access_key_id:
         type: str
         no_log: true
@@ -129,6 +133,16 @@ argument_specs:
         type: str
         no_log: true
         description: Obscured rclone crypt salt for the archive.
+        default: ""
+      cribl_stream_trace_archive_cold_openbao_role_id:
+        type: str
+        no_log: true
+        description: AppRole ID of the relay's own OpenBao login.
+        default: ""
+      cribl_stream_trace_archive_cold_openbao_secret_id:
+        type: str
+        no_log: true
+        description: AppRole secret ID of the relay's own OpenBao login.
         default: ""
       cribl_stream_trace_archive_cold_openbao_role_path:
         type: str

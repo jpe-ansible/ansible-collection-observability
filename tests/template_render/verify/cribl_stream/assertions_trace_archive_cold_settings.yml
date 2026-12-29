@@ -1,0 +1,28 @@
+---
+- name: Assert one wrong setting stops the cold trace archive
+  block:
+    - name: Check the settings with one wrong value
+      ansible.builtin.include_tasks: "{{ _template_dir | dirname }}/tasks/trace_archive_cold_validate.yml"
+      vars:
+        cribl_stream_api_url: "{{ _cribl_stream_defaults.cribl_stream_api_url }}"
+        cribl_stream_trace_archive_cold_bucket: >-
+          {{ _wrong.cribl_stream_trace_archive_cold_bucket | default('archive-test') }}
+        cribl_stream_trace_archive_cold_region: test-region
+        cribl_stream_trace_archive_cold_relay_port: >-
+          {{ _wrong.cribl_stream_trace_archive_cold_relay_port | default(19000) }}
+        cribl_stream_trace_archive_cold_relay_access_key_id: abcdefghijklmnopqrst
+        cribl_stream_trace_archive_cold_relay_secret_access_key: abcdefghijklmnopqrstabcdefghijklmnopqrst
+        cribl_stream_trace_archive_cold_crypt_password: obscured-test-password
+        cribl_stream_trace_archive_cold_crypt_salt: obscured-test-salt
+        cribl_stream_trace_archive_cold_openbao_role_id: test-role-id
+        cribl_stream_trace_archive_cold_openbao_secret_id: test-secret-id
+        cribl_stream_trace_archive_cold_openbao_role_path: aws/creds/archive-test
+
+    - name: Fail when the check accepts the wrong value
+      ansible.builtin.fail:
+        msg: "The cold archive accepted {{ _wrong }}."
+  rescue:
+    - name: Verify that the check names the wrong setting
+      ansible.builtin.assert:
+        that:
+          - (_wrong.keys() | first) in ansible_failed_result.assertion | default('')

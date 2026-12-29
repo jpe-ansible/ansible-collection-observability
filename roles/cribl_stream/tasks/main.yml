@@ -61,19 +61,9 @@
     - cribl_stream_install
   when: cribl_stream_entry_context.active | bool
 
-- name: Require the audit and dispatch settings of the GitHub event consumer
-  ansible.builtin.assert:
-    that:
-      - cribl_stream_hec_namespace | default('') | length > 0
-      - cribl_stream_splunk_hec_token | default('') | length > 0
-      - cribl_stream_github_events_queue_url is match('^https://')
-      - cribl_stream_github_actions_enabled | bool
-      - cribl_stream_github_events_openbao_role_id | trim | length > 0
-      - cribl_stream_github_events_openbao_secret_id | trim | length > 0
-      - cribl_stream_github_events_dispatch_repository is match('^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$')
-      - cribl_stream_github_actions_api_base_url is match('^https://')
-    quiet: true
-  when: cribl_stream_entry_context.active | bool and cribl_stream_github_events_enabled | bool
+- name: Check the settings of the optional parts before any file is written
+  ansible.builtin.import_tasks: validate_optional_settings.yml
+  when: cribl_stream_entry_context.active | bool
   tags:
     - always
     - cribl_stream_install
@@ -438,11 +428,6 @@
   when: not cribl_stream_github_events_enabled | bool
   tags:
     - cribl_stream_github_actions
-
-- name: Configure cold archive
-  ansible.builtin.import_tasks: trace_archive_cold.yml
-  when: cribl_stream_run_outputs | default(false) | bool
-  tags: [always, cribl_stream_outputs]
 
 - name: Deploy GitHub Actions telemetry collectors and OpenBao agent proxy
   ansible.builtin.include_tasks:

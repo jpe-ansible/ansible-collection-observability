@@ -15,7 +15,6 @@ auto_auth {
   }
 }
 
-{% if cribl_stream_github_actions_enabled | bool %}
 # Cribl Login posts the per-owner request to this loopback-only API proxy.
 # The proxy attaches its current auto-auth token; the returned GitHub token is
 # extracted by Cribl from data.token and never persisted in Cribl's config.
@@ -27,25 +26,3 @@ listener "tcp" {
   address     = "{{ cribl_stream_github_actions_agent_proxy_address }}"
   tls_disable = true
 }
-{% endif %}
-{% if cribl_stream_trace_archive_cold_enabled | default(false) | bool %}
-template {
-  destination = "/etc/cribl/trace-archive-cold/aws-session.env"
-  user = "{{ cribl_stream_user }}"
-  group = "{{ cribl_stream_group }}"
-  perms = "0400"
-  backup = false
-  error_on_missing_key = true
-  exec {
-    command = ["systemctl", "restart", "rclone-trace-archive-cold.service"]
-    timeout = "30s"
-  }
-  contents = <<EOH
-{% raw %}{{- with secret "{% endraw %}{{ cribl_stream_trace_archive_cold_openbao_role_path }}{% raw %}" -}}
-AWS_ACCESS_KEY_ID={{ .Data.access_key | toJSON }}
-AWS_SECRET_ACCESS_KEY={{ .Data.secret_key | toJSON }}
-AWS_SESSION_TOKEN={{ .Data.session_token | toJSON }}
-{{- end }}{% endraw %}
-EOH
-}
-{% endif %}

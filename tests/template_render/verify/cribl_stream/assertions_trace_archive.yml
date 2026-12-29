@@ -8,11 +8,10 @@
       cribl_stream_trace_archive_cold_region: test-region
       cribl_stream_trace_archive_cold_relay_access_key_id: abcdefghijklmnopqrst
       cribl_stream_trace_archive_cold_relay_secret_access_key: abcdefghijklmnopqrstabcdefghijklmnopqrst
-      cribl_stream_trace_archive_cold_crypt_password: obscured-test-password
-      cribl_stream_trace_archive_cold_crypt_salt: obscured-test-salt
-      cribl_stream_trace_archive_cold_openbao_role_path: aws/creds/archive-test
+      cribl_stream_trace_archive_cold_relay_port: >-
+        {{ _cribl_stream_defaults.cribl_stream_trace_archive_cold_relay_port }}
     cribl_stream_hec_namespace: "{{ collector_namespace }}"
-    cribl_stream_trace_archive_endpoint: http://127.0.0.1:9000
+    cribl_stream_trace_archive_endpoint: "https://s3.region.example.invalid"
     cribl_stream_trace_archive_session_inputs: "{{ _cribl_stream_defaults.cribl_stream_trace_archive_session_inputs }}"
     cribl_stream_trace_archive_region: "{{ _cribl_stream_defaults.cribl_stream_trace_archive_region }}"
     cribl_stream_trace_archive_access_key_id: "{{ _cribl_stream_defaults.cribl_stream_trace_archive_access_key_id }}"
@@ -51,21 +50,41 @@
         _archive['both'].outputs.trace_archive == _archive['on'].outputs.trace_archive
     fail_msg: Both outputs must use the shared path, while enabling cold changes no standard output setting.
 
-- name: Assert the cold output uses the required file and failure settings
+- name: Assert the cold output uses the required file settings and a port of its own
+  vars:
+    _cold: "{{ _archive['cold'].outputs.trace_archive_cold }}"
   ansible.builtin.assert:
     that:
-      - _archive['cold'].outputs.trace_archive_cold.endpoint == 'http://127.0.0.1:9000'
-      - _archive['cold'].outputs.trace_archive_cold.maxFileOpenTimeSec | int == 86400
-      - _archive['cold'].outputs.trace_archive_cold.maxFileIdleTimeSec | int == 86400
-      - _archive['cold'].outputs.trace_archive_cold.maxFileSizeMB | int == 1024
-      - _archive['cold'].outputs.trace_archive_cold.compressionLevel == 'Best Compression'
-      - _archive['cold'].outputs.trace_archive_cold.maxConcurrentFileParts | int == 1
-      - _archive['cold'].outputs.trace_archive_cold.onBackpressure == 'block'
-      - _archive['cold'].outputs.trace_archive_cold.onDiskFullBackpressure == 'block'
-      - not (_archive['cold'].outputs.trace_archive_cold.deadletterEnabled | bool)
+      - _cold.endpoint | urlsplit('hostname') == '127.0.0.1'
+      - _cold.endpoint | urlsplit('port') != _cribl_stream_defaults.cribl_stream_api_url | urlsplit('port')
+      - _cold.maxFileOpenTimeSec | int == 86400
+      - _cold.maxFileIdleTimeSec | int == 86400
+      - _cold.maxFileSizeMB | int == 1024
+      - _cold.compressionLevel == 'Best Compression'
+      - _cold.maxConcurrentFileParts | int == 1
+      - _cold.maxClosingFilesToBackpressure | int == 100
+      - _cold.stagePath != _archive['on'].outputs.trace_archive.stagePath
+      - not (_cold.deadletterEnabled | bool)
     fail_msg: >-
-      The cold S3 output must use the loopback relay, close whole files at the
-      configured limits, and retain failures.
+      The cold S3 output must use the loopback relay beside Stream's own API,
+      stage in its own folder and close whole files at the configured limits.
+
+- name: Assert exactly one archive blocks, whichever archives are on
+  vars:
+    _blocking: >-
+      {{ _archive[item].outputs | dict2items | selectattr('key', 'match', 'trace_archive')
+         | selectattr('value.onBackpressure', 'equalto', 'block')
+         | selectattr('value.onDiskFullBackpressure', 'equalto', 'block') | map(attribute='key') | list }}
+    _dropping: >-
+      {{ _archive[item].outputs | dict2items | selectattr('key', 'match', 'trace_archive')
+         | selectattr('value.onBackpressure', 'equalto', 'drop')
+         | selectattr('value.onDiskFullBackpressure', 'equalto', 'drop') | map(attribute='key') | list }}
+  ansible.builtin.assert:
+    that:
+      - _blocking == ['trace_archive_cold' if item == 'cold' else 'trace_archive']
+      - _dropping == (['trace_archive_cold'] if item == 'both' else [])
+    fail_msg: The cold copy must drop beside the first archive and block without it.
+  loop: ['on', 'cold', 'both']
 
 - name: Assert both outputs receive the same span and session events
   ansible.builtin.assert:
@@ -89,27 +108,32 @@
     fail_msg: The cold output must mirror both existing trace pipelines on every trace and session input.
   loop: "{{ _archive['on'].inputs | dict2items }}"
 
-- name: Assert an empty required value rejects an enabled cold archive
-  block:
-    - name: Run cold archive setting validation with a missing bucket
-      ansible.builtin.include_tasks: "{{ _template_dir | dirname }}/tasks/trace_archive_cold_validate.yml"
-      vars:
-        cribl_stream_trace_archive_cold_enabled: true
-        cribl_stream_trace_archive_cold_bucket: ""
-        cribl_stream_trace_archive_cold_region: test-region
-        cribl_stream_trace_archive_cold_relay_access_key_id: abcdefghijklmnopqrst
-        cribl_stream_trace_archive_cold_relay_secret_access_key: abcdefghijklmnopqrstabcdefghijklmnopqrst
-        cribl_stream_trace_archive_cold_crypt_password: obscured-test-password
-        cribl_stream_trace_archive_cold_crypt_salt: obscured-test-salt
-        cribl_stream_trace_archive_cold_openbao_role_path: aws/creds/archive-test
-        cribl_stream_github_actions_openbao_role_id: test-role-id
-        cribl_stream_github_actions_openbao_secret_id: test-secret-id
+- name: Assert the archive is optional, comes first for spans and never drops
+  vars:
+    _off: "{{ _archive['off'] }}"
+    _on: "{{ _archive['on'] }}"
+    _otel: open_telemetry:in_otel
+    _spans: {output: trace_archive, pipeline: trace_archive_spans}
+    _sessions: {output: trace_archive, pipeline: trace_archive_sessions}
+  ansible.builtin.assert:
+    that:
+      - "'trace_archive' not in _off.outputs"
+      - _on.outputs | dict2items | rejectattr('key', 'equalto', 'trace_archive') | items2dict == _off.outputs
+      - _on.inputs[_otel].connections == [_spans] + _off.inputs[_otel].connections
+      - _on.inputs['tcpjson:in_cribl_s2s'].connections[:2] == [_spans, _sessions]
+      - _sessions in _on.inputs['tcpjson:in_ai_claude_code'].connections
+      - _on.outputs.trace_archive.onBackpressure == 'block'
+      - _on.outputs.trace_archive.onDiskFullBackpressure == 'block'
+      - _on.outputs.trace_archive.region == 'region'
+    fail_msg: >-
+      The raw trace archive must be an optional extra leg: off it changes
+      nothing, on it is the first connection of the span inputs and blocks
+      instead of dropping.
 
-    - name: Fail if validation accepts an empty bucket
-      ansible.builtin.fail:
-        msg: Cold archive validation accepted an empty bucket.
-  rescue:
-    - name: Verify validation identifies the missing bucket
-      ansible.builtin.assert:
-        that:
-          - "'cribl_stream_trace_archive_cold_bucket' in ansible_failed_result.msg"
+- name: Assert the settings check rejects a missing value and the port of Stream's API
+  ansible.builtin.include_tasks: assertions_trace_archive_cold_settings.yml
+  loop:
+    - cribl_stream_trace_archive_cold_bucket: ""
+    - cribl_stream_trace_archive_cold_relay_port: 9000
+  loop_control:
+    loop_var: _wrong

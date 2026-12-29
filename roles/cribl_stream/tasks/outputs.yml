@@ -89,7 +89,7 @@
 - name: Render the managed cold trace archive output settings for drift detection
   vars:
     cribl_stream_trace_archive_output_id: trace_archive_cold
-    cribl_stream_trace_archive_endpoint: http://127.0.0.1:9000
+    cribl_stream_trace_archive_endpoint: "http://127.0.0.1:{{ cribl_stream_trace_archive_cold_relay_port }}"
     cribl_stream_trace_archive_region: "{{ cribl_stream_trace_archive_cold_region }}"
     cribl_stream_trace_archive_bucket: "{{ cribl_stream_trace_archive_cold_bucket }}"
     cribl_stream_trace_archive_access_key_id: "{{ cribl_stream_trace_archive_cold_relay_access_key_id }}"
@@ -226,3 +226,11 @@
     path: "{{ cribl_stream_install_dir }}/local/cribl/pipelines/grafana_alerts_slack"
     state: absent
   notify: Restart cribl stream
+
+- name: Deploy the cold trace archive relay
+  ansible.builtin.import_tasks: trace_archive_cold.yml
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Retire the cold trace archive relay when it is disabled
+  ansible.builtin.import_tasks: trace_archive_cold_disabled.yml
+  when: not cribl_stream_trace_archive_cold_enabled | bool

@@ -1,0 +1,4 @@
+[default]
+region = {{ cribl_stream_trace_archive_cold_region }}
+# The AWS SDK reads the current session again whenever the old one ends.
+credential_process = /usr/bin/cat "{{ cribl_stream_trace_archive_cold_dir }}/aws-session.json"

@@ -1,37 +1,25 @@
 ---
-- name: Collect missing or invalid cold trace archive settings
-  ansible.builtin.set_fact:
-    cribl_stream_trace_archive_cold_missing_values: >-
-      {{ (['cribl_stream_trace_archive_cold_bucket']
-          if cribl_stream_trace_archive_cold_bucket | trim | length == 0 else [])
-         + (['cribl_stream_trace_archive_cold_region']
-            if cribl_stream_trace_archive_cold_region | trim | length == 0 else [])
-         + (['cribl_stream_trace_archive_cold_relay_access_key_id']
-            if cribl_stream_trace_archive_cold_relay_access_key_id | length != 20
-               or cribl_stream_trace_archive_cold_relay_access_key_id | trim | length == 0
-            else [])
-         + (['cribl_stream_trace_archive_cold_relay_secret_access_key']
-            if cribl_stream_trace_archive_cold_relay_secret_access_key | length != 40
-               or cribl_stream_trace_archive_cold_relay_secret_access_key | trim | length == 0
-            else [])
-         + (['cribl_stream_trace_archive_cold_crypt_password']
-            if cribl_stream_trace_archive_cold_crypt_password | trim | length == 0 else [])
-         + (['cribl_stream_trace_archive_cold_crypt_salt']
-            if cribl_stream_trace_archive_cold_crypt_salt | trim | length == 0 else [])
-         + (['cribl_stream_trace_archive_cold_openbao_role_path']
-            if cribl_stream_trace_archive_cold_openbao_role_path | trim | length == 0
-               or not (cribl_stream_trace_archive_cold_openbao_role_path is match('^[A-Za-z0-9._/-]+$'))
-            else [])
-         + (['cribl_stream_github_actions_openbao_role_id']
-            if cribl_stream_github_actions_openbao_role_id | trim | length == 0 else [])
-         + (['cribl_stream_github_actions_openbao_secret_id']
-            if cribl_stream_github_actions_openbao_secret_id | trim | length == 0 else []) }}
-  no_log: true
-
 - name: Require complete cold trace archive settings
-  ansible.builtin.fail:
-    msg: >-
-      Cold trace archive is enabled but required settings are empty or invalid:
-      {{ cribl_stream_trace_archive_cold_missing_values | join(', ') }}.
-      Set every listed value; relay keys must be 20 and 40 characters.
-  when: cribl_stream_trace_archive_cold_missing_values | length > 0
+  ansible.builtin.assert:
+    that:
+      - cribl_stream_trace_archive_cold_bucket | trim | length > 0
+      - cribl_stream_trace_archive_cold_region | trim | length > 0
+      - cribl_stream_trace_archive_cold_relay_port | int != cribl_stream_api_url | urlsplit('port') | int
+      - cribl_stream_trace_archive_cold_relay_access_key_id | trim | length == 20
+      - cribl_stream_trace_archive_cold_relay_secret_access_key | trim | length == 40
+      - cribl_stream_trace_archive_cold_crypt_password | trim | length > 0
+      - cribl_stream_trace_archive_cold_crypt_salt | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_role_id | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_secret_id | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_role_path is match('^[A-Za-z0-9._/-]+$')
+    fail_msg: >-
+      The cold trace archive needs every setting, relay keys of 20 and 40
+      characters, and a relay port other than the port of Stream's own API.
+    quiet: true
+
+# On a shared disk, waiting cold files could fill it and block the first archive.
+- name: Require a separate filesystem for the cold staging folder
+  ansible.builtin.command:
+    argv: [mountpoint, -q, "{{ cribl_stream_install_dir }}/state/outputs/staging-cold"]
+  changed_when: false
+  check_mode: false

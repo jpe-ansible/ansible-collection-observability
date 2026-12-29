@@ -2,6 +2,9 @@
   # disk and are sent again until the store takes them, so an outage there
   # delays files instead of losing them.
 {% set _trace_archive_output_id = cribl_stream_trace_archive_output_id | default('trace_archive') %}
+{% set _cold = _trace_archive_output_id == 'trace_archive_cold' %}
+{# Exactly one archive blocks: the cold copy drops while the first archive is on. #}
+{% set _full = 'drop' if _cold and cribl_stream_trace_archive_enabled | default(false) | bool else 'block' %}
   {{ _trace_archive_output_id }}:
     id: {{ _trace_archive_output_id }}
     type: s3
@@ -16,13 +19,13 @@
     # The key may only add files, so a look at the bucket itself is refused.
     verifyPermissions: false
     rejectUnauthorized: true
-    stagePath: "$CRIBL_HOME/state/outputs/staging"
+    stagePath: "$CRIBL_HOME/state/outputs/staging{{ '-cold' if _cold else '' }}"
     addIdToStagePath: true
     removeEmptyDirs: true
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/outputs/s3_archive_path.yml.j2') }}
     format: json
     compress: gzip
-{% if _trace_archive_output_id == 'trace_archive_cold' %}
+{% if _cold %}
     compressionLevel: Best Compression
 {% endif %}
     maxFileSizeMB: {{ cribl_stream_trace_archive_file_mb }}
@@ -31,9 +34,9 @@
     # One request per file, so a file is stored whole or not at all.
     maxConcurrentFileParts: 1
     maxOpenFiles: {{ cribl_stream_trace_archive_open_files }}
-    maxClosingFilesToBackpressure: 4200
-    onBackpressure: block
-    onDiskFullBackpressure: block
+    maxClosingFilesToBackpressure: {{ 100 if _cold else 4200 }}
+    onBackpressure: {{ _full }}
+    onDiskFullBackpressure: {{ _full }}
     deadletterEnabled: false
     # Nothing is added to the event.
     systemFields: []

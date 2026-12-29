@@ -32,21 +32,15 @@ cribl_stream_trace_archive_session_inputs:
 cribl_stream_trace_archive_cold_enabled: false
 cribl_stream_trace_archive_cold_bucket: ""
 cribl_stream_trace_archive_cold_region: ""
+# Loopback port of the relay; Stream's own API uses 9000.
+cribl_stream_trace_archive_cold_relay_port: 19000
 cribl_stream_trace_archive_cold_relay_access_key_id: ""
 cribl_stream_trace_archive_cold_relay_secret_access_key: ""
 cribl_stream_trace_archive_cold_crypt_password: ""
 cribl_stream_trace_archive_cold_crypt_salt: ""
+# The relay's own OpenBao login, allowed to read only this AWS role path.
+cribl_stream_trace_archive_cold_openbao_role_id: ""
+cribl_stream_trace_archive_cold_openbao_secret_id: ""
 cribl_stream_trace_archive_cold_openbao_role_path: ""
-
-cribl_stream_trace_archive_cold_rclone_version: "{{ rclone_version }}"
-cribl_stream_trace_archive_cold_rclone_arch: >-
-  {{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(ansible_facts.architecture,
-  'amd64') }}
-cribl_stream_trace_archive_cold_rclone_archive: >-
-  {{ 'rclone-v' ~ cribl_stream_trace_archive_cold_rclone_version ~ '-linux-'
-  ~ cribl_stream_trace_archive_cold_rclone_arch ~ '.zip' }}
-cribl_stream_trace_archive_cold_rclone_download_url: >-
-  https://downloads.rclone.org/v{{ cribl_stream_trace_archive_cold_rclone_version
-  }}/{{ cribl_stream_trace_archive_cold_rclone_archive }}
-cribl_stream_trace_archive_cold_rclone_checksum: >-
-  sha256:{{ cribl_stream_trace_archive_cold_rclone_download_url | dirname }}/SHA256SUMS
+cribl_stream_trace_archive_cold_rclone_deb_url: >-
+  https://downloads.rclone.org/v{{ rclone_version }}/rclone-v{{ rclone_version }}-linux-amd64.deb

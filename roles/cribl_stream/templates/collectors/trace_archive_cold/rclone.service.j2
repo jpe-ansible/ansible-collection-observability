@@ -1,16 +1,16 @@
 [Unit]
 Description=Cribl trace archive relay
-After=network-online.target {{ cribl_stream_github_actions_agent_service }}
+After=network-online.target {{ cribl_stream_trace_archive_cold_agent_service }}
 Wants=network-online.target
 Before=cribl.service
 
 [Service]
 Type=simple
-User={{ cribl_stream_user }}
-Group={{ cribl_stream_group }}
-EnvironmentFile=/etc/cribl/trace-archive-cold/relay.env
-EnvironmentFile=/etc/cribl/trace-archive-cold/aws-session.env
-ExecStart=/usr/local/bin/rclone serve s3 --config /etc/cribl/trace-archive-cold/rclone.conf --addr 127.0.0.1:9000 --vfs-cache-mode off crypt:
+User={{ cribl_stream_trace_archive_cold_user }}
+Group={{ cribl_stream_trace_archive_cold_user }}
+EnvironmentFile={{ cribl_stream_trace_archive_cold_dir }}/relay.env
+Environment=AWS_CONFIG_FILE={{ cribl_stream_trace_archive_cold_dir }}/aws-config
+ExecStart=/usr/bin/rclone serve s3 --config {{ cribl_stream_trace_archive_cold_dir }}/rclone.conf --addr 127.0.0.1:{{ cribl_stream_trace_archive_cold_relay_port }} --vfs-cache-mode off crypt:
 Restart=on-failure
 RestartSec=5s
 NoNewPrivileges=true

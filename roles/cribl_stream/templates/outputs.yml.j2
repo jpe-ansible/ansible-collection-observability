@@ -18,7 +18,7 @@ outputs:
 {% endif %}
 {% if cribl_stream_trace_archive_cold_enabled | default(false) | bool %}
 {% set cribl_stream_trace_archive_output_id = 'trace_archive_cold' %}
-{% set cribl_stream_trace_archive_endpoint = 'http://127.0.0.1:9000' %}
+{% set cribl_stream_trace_archive_endpoint = 'http://127.0.0.1:' ~ cribl_stream_trace_archive_cold_relay_port %}
 {% set cribl_stream_trace_archive_region = cribl_stream_trace_archive_cold_region %}
 {% set cribl_stream_trace_archive_bucket = cribl_stream_trace_archive_cold_bucket %}
 {% set cribl_stream_trace_archive_access_key_id = cribl_stream_trace_archive_cold_relay_access_key_id %}

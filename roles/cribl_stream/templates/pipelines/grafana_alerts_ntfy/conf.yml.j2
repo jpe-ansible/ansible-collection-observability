@@ -105,10 +105,10 @@ functions:
             const levels = shown.map((alert) => String((alert.labels || {}).severity || 'unknown').toLowerCase());
             const severity = levels.find((level) => level !== 'warning' && level !== 'info') ||
               (levels.includes('warning') ? 'warning' : 'info');
-            const topic = levels.includes('critical') ? 'critical' :
-              (levels.every((level) => level === 'info') ? 'info' : 'alert');
             // A warning opens a ticket only when its rule carries the label ntfy.
             const ticketless = severity === 'warning' && !shown.some((alert) => (alert.labels || {}).ntfy === 'true');
+            const topic = severity === 'info' || ticketless || (resolved && !levels.includes('critical')) ? 'info' :
+              (levels.includes('critical') ? 'critical' : 'alert');
             const since = times(firing, 'startsAt');
             const until = times(recovered, 'endsAt');
             const head = resolved

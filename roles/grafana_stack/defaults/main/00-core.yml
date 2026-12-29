@@ -225,11 +225,12 @@ grafana_stack_alert_disk_levels:
   - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: alert}
   - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: alert}
 # A filesystem alerts when its free space, extrapolated from the trend of the
-# last `window`, reaches zero inside `horizon_days`. Filesystems under
-# `min_size_bytes` (boot and ESP partitions) are ignored.
+# last `window` and of the one before it, reaches zero inside `horizon_days`, so
+# one large copy is no trend. Filesystems under `min_size_bytes` (boot and ESP
+# partitions) are ignored.
 grafana_stack_alert_disk_fill:
   horizon_days: 7
-  window: 24h
+  window: 12h
   for: 2h
   min_size_bytes: 1000000000
 # Free space on a Cribl Stream disk below which waiting output files need a look.

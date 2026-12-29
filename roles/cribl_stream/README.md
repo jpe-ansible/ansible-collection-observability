@@ -27,7 +27,7 @@ Keep `cribl_stream_github_actions_enabled` on. Supply `cribl_stream_github_event
 Set `cribl_stream_github_events_dlq_metric` to the VictoriaMetrics selector for
 the dead-letter queue's `ApproximateNumberOfMessagesVisible`.
 
-## Examples
+## Usage
 
 ### Basic Deployment
 
@@ -246,8 +246,8 @@ describes that lifecycle.
 The HEC input sends Grafana alert envelopes to `grafana_alerts_ntfy`. The
 pipeline creates one readable notification per envelope with the state, place,
 summary, time and links for up to five shown alerts. Its topic is `critical` if
-any shown alert is critical, `info` when all shown alerts are info, and `alert`
-for other severities or unreadable events. The title is the name of the alert,
+any shown alert is critical, `info` for alerts that open no ticket and for
+recoveries, and `alert` for the rest and for unreadable events. The title is the name of the alert,
 and the tag `observability` names the area; the ticket bridge finds the ticket by
 both. The tag `white_check_mark` marks a full recovery and closes the ticket. A
 `warning` without the label `ntfy: "true"` carries `no-zammad` and opens no ticket.

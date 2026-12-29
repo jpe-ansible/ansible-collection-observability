@@ -146,7 +146,7 @@ argument_specs:
         description: >-
           Notification topic the missed-check alerts publish to.
         type: str
-        default: observability
+        default: alert
 
       healthchecks_docker_ntfy_token:
         description: >-

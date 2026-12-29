@@ -36,13 +36,16 @@
         owner: root
         group: root
         mode: "0644"
+      register: cribl_stream_trace_archive_cold_rclone_download
 
+    # A check run downloads nothing, so there is no new archive to unpack.
     - name: Unpack the pinned rclone release
       ansible.builtin.unarchive:
         src: "{{ _rclone_source_dir }}/{{ cribl_stream_trace_archive_cold_rclone_archive }}"
         dest: "{{ _rclone_source_dir }}"
         remote_src: true
         creates: "{{ _rclone_release_dir }}/rclone"
+      when: not ansible_check_mode or not cribl_stream_trace_archive_cold_rclone_download.changed
 
     - name: Install the rclone binary
       ansible.builtin.copy:
@@ -52,6 +55,7 @@
         owner: root
         group: root
         mode: "0755"
+      when: not ansible_check_mode or not cribl_stream_trace_archive_cold_rclone_download.changed
       register: cribl_stream_trace_archive_cold_rclone_binary
 
 - name: Write the relay authentication key pair
@@ -148,7 +152,6 @@
     cribl_agent:
       name: "{{ cribl_stream_github_actions_agent_service }}"
       config: "{{ cribl_stream_github_actions_agent_config }}"
-      trace_archive: true
   register: cribl_stream_trace_archive_cold_agent_unit
   when: cribl_stream_trace_archive_cold_enabled | bool
 
@@ -164,7 +167,9 @@
          else 'started' }}
     enabled: true
     daemon_reload: true
-  when: cribl_stream_trace_archive_cold_enabled | bool
+  when:
+    - cribl_stream_trace_archive_cold_enabled | bool
+    - not ansible_check_mode or not cribl_stream_trace_archive_cold_agent_unit.changed
 
 - name: Check whether the cold relay unit exists before disabling it
   ansible.builtin.stat:

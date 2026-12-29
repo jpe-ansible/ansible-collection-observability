@@ -37,7 +37,7 @@ def compose(enabled=True):
         clickhouse_docker_otelcol_remote_write_url="http://metrics:18428/api/v1/write",
     )
     env = environment()
-    for _ in range(3):
+    for dummy in range(3):
         variables.update({key: env.from_string(value).render(variables)
                           for key, value in variables.items()
                           if isinstance(value, str) and "{{" in value})

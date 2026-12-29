@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The unpoller unit drops mount-namespace sandboxing inside a container
 (where it fails with status=226/NAMESPACE) and keeps it elsewhere, and it
 starts unpoller with the role's config file."""

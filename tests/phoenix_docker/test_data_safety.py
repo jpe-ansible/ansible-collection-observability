@@ -111,7 +111,7 @@ def test_completed_dump_must_be_readable_private_and_outside_database_storage():
     dumps = ENV.from_string(DEFAULTS["phoenix_docker_dump_dir"]).render(DEFAULTS)
     dest = ENV.from_string(saved["dest"]).render(phoenix_docker_dump_dir=dumps, phoenix_docker_predump_filename="saved.dump")
     assert Path(dest).parent == Path(data).parent / "dumps" != Path(data)
-    cleaned = [t["ansible.builtin.file"]["path"] for t in STEPS[STEPS.index(copy)+1:]
+    cleaned = [t["ansible.builtin.file"]["path"] for t in STEPS[STEPS.index(copy) + 1:]
                if t.get("ansible.builtin.file", {}).get("state") == "absent"]
     assert len(cleaned) == 2 and len(set(cleaned)) == 2
     final = next(t for t in reversed(STEPS) if "ansible.builtin.assert" in t)

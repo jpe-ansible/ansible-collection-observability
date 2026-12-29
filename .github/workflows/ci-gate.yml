@@ -14,14 +14,17 @@ permissions:
   pull-requests: read
 
 jobs:
-  ci:
+  collection-ci:
     permissions:
       contents: read
       pull-requests: read
-    uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
+    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
     with:
-      renovate_annotations: true
-      molecule: false
+      ansible_core_versions: '["stable-2.21", "stable-2.22"]'
+      repository_test_requirements: tests/requirements.txt
+      repository_test_command: |
+        export ANSIBLE_COLLECTIONS_PATH="$HOME/.ansible/collections"
+        python -m pytest -q -n auto tests
 
   changes:
     permissions:
@@ -33,7 +36,7 @@ jobs:
       molecule_scenarios: '[]'
       molecule_discover_scenarios: true
 
-  # Not the Molecule job of `ci`: that one skips a pull request of a few lines.
+  # Not the Molecule job of `collection-ci`: this one runs only the scenarios of the changed roles.
   molecule:
     needs: changes
     if: ${{ needs.changes.outputs.molecule == 'true' }}
@@ -46,30 +49,8 @@ jobs:
       scenarios: ${{ needs.changes.outputs.molecule_scenarios || needs.changes.outputs.molecule_discovered_scenarios }}
       pull_request_timeout_minutes: 15
 
-  tests:
-    name: Role Tests
-    needs: changes
-    if: ${{ needs.changes.outputs.skip_tests != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.14"
-      - run: pip install -r tests/requirements.txt
-      - uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
-        env:
-          ANSIBLE_COLLECTIONS_PATH: .ansible/collections
-      - name: Run role tests
-        run: python -m pytest -q -n auto tests
-        env:
-          ANSIBLE_COLLECTIONS_PATH: .ansible/collections
-
   gate:
-    needs: [ci, changes, molecule, tests]
+    needs: [collection-ci, changes, molecule]
     # Always runs, even on cancellation, so a failed or cancelled job fails `gate / Merge Gate`.
     if: ${{ always() }}
     permissions:
@@ -80,7 +61,7 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
     with:
       profile: docs
+      renovate_annotations: true
       caller_jobs: ${{ toJSON(needs) }}
       caller_allowed_skips: >-
-        ${{ format('{0},{1}', needs.changes.outputs.molecule == 'false' && 'molecule' || '',
-        needs.changes.outputs.skip_tests == 'true' && 'tests' || '') }}
+        ${{ needs.changes.outputs.molecule == 'false' && 'molecule' || '' }}

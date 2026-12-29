@@ -118,8 +118,13 @@ def test_credentials_are_validated_before_replacing_any_file(tmp_path, case):
     assert all(task["no_log"] for task in checks)
     play = tmp_path / "credentials.yml"
     play.write_text(yaml.safe_dump([{"hosts": "localhost", "gather_facts": False, "vars": values, "tasks": checks}]))
-    result = subprocess.run(["ansible-playbook", "-i", "localhost,", "-c", "local", str(play)],
-                            capture_output=True, text=True, timeout=60)
+    result = subprocess.run(
+        ["ansible-playbook", "-i", "localhost,", "-c", "local", str(play)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
     assert result.returncode == (0 if case == "match" else 2), result.stdout
     assert path.read_text() == stored
     assert all(value not in result.stdout + result.stderr for value in (key, stored))

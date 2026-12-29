@@ -25,7 +25,7 @@
 ##                                    job also fires when a listed job has no
 ##                                    up series at all. Same test as
 ##                                    infra-targets-down, with a 15m pending
-##                                    period for this warning.
+##                                    period for this alert.
 ##   - wan-latency-high      READY  — probe_duration_seconds{job="blackbox_icmp"}
 ##                                    is scraped today.
 ##   - disk-usage-*          READY  — node_filesystem_avail_bytes /
@@ -76,7 +76,7 @@ groups:
         for: 5m
         noDataState: OK
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "Probe job {{ '{{' }} $labels.job {{ '}}' }} is failing."
 
@@ -103,12 +103,12 @@ groups:
         for: 5m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: "Exporter job {{ '{{' }} $labels.job {{ '}}' }} is unreachable."
 
       # The exporter jobs listed here sit on hosts with a planned stop of up
-      # to 15 minutes; this warning fires after a 15m pending period.
+      # to 15 minutes; this alert fires after a 15m pending period.
       - uid: infra-targets-down-maintained
         title: Infra scrape target down (15m)
         condition: B
@@ -137,7 +137,7 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "Exporter job {{ '{{' }} $labels.job {{ '}}' }} is unreachable."
 
@@ -164,7 +164,7 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: "WAN ICMP latency to {{ '{{' }} $labels.instance {{ '}}' }} averaged above {{ grafana_stack_alert_wan_latency_seconds }}s over 5m."
 
@@ -229,7 +229,7 @@ groups:
         keepFiringFor: 1h
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "Disk on {{ '{{' }} $labels.instance {{ '}}' }} ({{ '{{' }} $labels.mountpoint {{ '}}' }}) is projected full within {{ grafana_stack_alert_disk_fill.horizon_days }} days at the {{ grafana_stack_alert_disk_fill.window }} trend."
 
@@ -259,7 +259,7 @@ groups:
         keepFiringFor: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "{{ '{{' }} $labels.guest {{ '}}' }} has less than {{ (grafana_stack_alert_cribl_min_free_bytes / 1000000000) | int }} GB free. A destination may be down and its files are waiting; at 5 GB free Cribl holds back all sources."
 
@@ -290,7 +290,7 @@ groups:
         for: {{ grafana_stack_alert_pve_backup_lock_hold }}
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "Guest {{ '{{' }} $labels.id {{ '}}' }} has held a backup lock for over {{ grafana_stack_alert_pve_backup_lock_hold }}."
 
@@ -319,7 +319,7 @@ groups:
         for: 0m
         noDataState: OK
         execErrState: OK
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "Secret {{ '{{' }} $labels.path {{ '}}' }} is {{ '{{' }} $values.A {{ '}}' }} days old (>= {{ grafana_stack_alert_secret_age_days }})."
 {% endif %}

@@ -37,7 +37,7 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: "The dead-letter queue has messages or GitHub events have waited 30 minutes for a dispatch."
 
@@ -65,7 +65,7 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: "GitHub Actions queue p95 exceeds ten minutes for {{ '{{' }} $labels.org {{ '}}' }}."
 
@@ -104,7 +104,7 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, ntfy: "true"}
+        labels: {severity: alert, ntfy: "true"}
         annotations:
           summary: "GitHub Actions pull-request failure ratio exceeds 30% for {{ '{{' }} $labels.org {{ '}}' }}."
 
@@ -134,7 +134,7 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             Pull request {{ '{{' }} $labels.org {{ '}}' }}/{{ '{{' }} $labels.repo {{ '}}' }}
@@ -164,7 +164,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, ntfy: "true"}
+        labels: {severity: info, ntfy: "true"}
         annotations:
           summary: >-
             Open pull request count exceeds {{ grafana_stack_github_actions_open_pr_count_threshold }}
@@ -201,6 +201,6 @@ groups:
         for: 0s
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: "A scheduled GitHub Actions run failed in {{ '{{' }} $labels.org {{ '}}' }}/{{ '{{' }} $labels.repo {{ '}}' }}."

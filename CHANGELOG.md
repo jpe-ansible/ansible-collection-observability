@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.34.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.7...v0.34.0) (2026-12-29)
+
+
+### Features
+
+* **cribl_stream:** add authkey values to the redaction rules ([#235](https://github.com/jpe-ansible/ansible-collection-observability/issues/235)) ([da5d6d1](https://github.com/jpe-ansible/ansible-collection-observability/commit/da5d6d16c16fc70044a5238d5a5ec29625f3d289))
+* **grafana_stack:** give every alert rule one of three levels ([#193](https://github.com/jpe-ansible/ansible-collection-observability/issues/193)) ([8f8071a](https://github.com/jpe-ansible/ansible-collection-observability/commit/8f8071af5b737f5173bab6574eb5febcaded0eb5))
+
+
+### Bug Fixes
+
+* **clickhouse_docker:** pass the client's passwords by environment and input ([#232](https://github.com/jpe-ansible/ansible-collection-observability/issues/232)) ([db3c98b](https://github.com/jpe-ansible/ansible-collection-observability/commit/db3c98b82e9920224487fdc2257bdc0eceeebf1d))
+* **netmon:** give Telegraf its collector token by the environment ([#234](https://github.com/jpe-ansible/ansible-collection-observability/issues/234)) ([2e050f7](https://github.com/jpe-ansible/ansible-collection-observability/commit/2e050f7057c6516fcdfd9db411c3dc39e693a994))
+* **observability:** keep files with credentials readable by their owner only ([#231](https://github.com/jpe-ansible/ansible-collection-observability/issues/231)) ([1a1bb65](https://github.com/jpe-ansible/ansible-collection-observability/commit/1a1bb6573fb7a0bab6710cd3cbda327f206bc9f0))
+
 ## [0.33.7](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.6...v0.33.7) (2026-12-29)
 
 

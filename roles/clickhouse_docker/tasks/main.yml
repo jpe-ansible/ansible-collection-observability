@@ -288,35 +288,52 @@
       - "{{ clickhouse_docker_data_dir }}/docker-compose.yml"
       - exec
       - -T
+      - -e
+      - CLICKHOUSE_PASSWORD
       - "{{ clickhouse_docker_service }}"
       - clickhouse-client
       - --user
       - "{{ clickhouse_docker_app_user }}"
-      - --password
-      - "{{ clickhouse_docker_app_password }}"
       - --multiquery
       - --query
       - "{{ lookup('ansible.builtin.template', 'llm_schema.sql.j2') }}"
+  environment:
+    CLICKHOUSE_PASSWORD: "{{ clickhouse_docker_app_password }}"
   changed_when: false
   no_log: true
 
 - name: Create the wall feed objects and its read-only user
-  ansible.builtin.include_tasks: wall_feed.yml
+  ansible.builtin.include_tasks:
+    file: wall_feed.yml
+    apply:
+      environment:
+        CLICKHOUSE_PASSWORD: "{{ clickhouse_docker_app_password }}"
 
 - name: Provision the read-only ClickHouse users
   ansible.builtin.command:
-    cmd: >-
-      docker compose -f {{ clickhouse_docker_data_dir }}/docker-compose.yml
-      exec -T {{ clickhouse_docker_service }}
-      clickhouse-client --user {{ clickhouse_docker_app_user }}
-      --password {{ clickhouse_docker_app_password }}
-      --multiquery
-      --query "CREATE USER IF NOT EXISTS {{ item.key }}
-               IDENTIFIED WITH sha256_password BY '{{ item.value }}';
-               ALTER USER {{ item.key }}
-               IDENTIFIED WITH sha256_password BY '{{ item.value }}';
-               GRANT SELECT ON {{ clickhouse_docker_database }}.* TO {{ item.key }};
-               GRANT SELECT ON {{ clickhouse_docker_llm_database }}.* TO {{ item.key }};"
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ clickhouse_docker_data_dir }}/docker-compose.yml"
+      - exec
+      - -T
+      - -e
+      - CLICKHOUSE_PASSWORD
+      - "{{ clickhouse_docker_service }}"
+      - clickhouse-client
+      - --user
+      - "{{ clickhouse_docker_app_user }}"
+      - --multiquery
+    stdin: >-
+      CREATE USER IF NOT EXISTS {{ item.key }}
+      IDENTIFIED WITH sha256_password BY '{{ item.value }}';
+      ALTER USER {{ item.key }}
+      IDENTIFIED WITH sha256_password BY '{{ item.value }}';
+      GRANT SELECT ON {{ clickhouse_docker_database }}.* TO {{ item.key }};
+      GRANT SELECT ON {{ clickhouse_docker_llm_database }}.* TO {{ item.key }};
+  environment:
+    CLICKHOUSE_PASSWORD: "{{ clickhouse_docker_app_password }}"
   loop: "{{ clickhouse_docker_readonly_credentials | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
@@ -328,17 +345,29 @@
 # else. It has no grant on the default database and no SELECT on llm.*.
 - name: Provision the cribl ingest user (INSERT only on the llm database)
   ansible.builtin.command:
-    cmd: >-
-      docker compose -f {{ clickhouse_docker_data_dir }}/docker-compose.yml
-      exec -T {{ clickhouse_docker_service }}
-      clickhouse-client --user {{ clickhouse_docker_app_user }}
-      --password {{ clickhouse_docker_app_password }}
-      --multiquery
-      --query "CREATE USER IF NOT EXISTS {{ clickhouse_docker_cribl_user }}
-               IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_cribl_password }}';
-               ALTER USER {{ clickhouse_docker_cribl_user }}
-               IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_cribl_password }}';
-               GRANT INSERT ON {{ clickhouse_docker_llm_database }}.* TO {{ clickhouse_docker_cribl_user }};"
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ clickhouse_docker_data_dir }}/docker-compose.yml"
+      - exec
+      - -T
+      - -e
+      - CLICKHOUSE_PASSWORD
+      - "{{ clickhouse_docker_service }}"
+      - clickhouse-client
+      - --user
+      - "{{ clickhouse_docker_app_user }}"
+      - --multiquery
+    stdin: >-
+      CREATE USER IF NOT EXISTS {{ clickhouse_docker_cribl_user }}
+      IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_cribl_password }}';
+      ALTER USER {{ clickhouse_docker_cribl_user }}
+      IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_cribl_password }}';
+      GRANT INSERT ON {{ clickhouse_docker_llm_database }}.*
+      TO {{ clickhouse_docker_cribl_user }};
+  environment:
+    CLICKHOUSE_PASSWORD: "{{ clickhouse_docker_app_password }}"
   changed_when: false
   no_log: true
 

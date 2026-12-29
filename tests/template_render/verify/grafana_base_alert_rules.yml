@@ -70,7 +70,7 @@
           - >-
             _disk_rules | map(attribute='uid') | list
             == ['disk-usage-warning', 'disk-usage-high', 'disk-usage-critical']
-          - _disk_rules | map(attribute='labels.severity') | list == ['info', 'warning', 'critical']
+          - _disk_rules | map(attribute='labels.severity') | list == ['info', 'alert', 'alert']
           - >-
             _disk_rules | map(attribute='data') | map('last') | map(attribute='model')
             | map(attribute='conditions') | map('first') | map(attribute='evaluator')
@@ -99,7 +99,7 @@
             | map(attribute='type') | unique | list == ['gt']
         fail_msg: >-
           Disk alerts must cover real filesystems from both exporter jobs at
-          80/90/95 percent with info/warning/critical escalation, keep every
+          80/90/95 percent with the levels info, alert and alert, keep every
           mountpoint except the quota-bound replica trees, and fire only the
           highest band with no gap at a boundary.
         success_msg: Three disk alert levels cover PVE and guest filesystems.
@@ -112,7 +112,7 @@
       ansible.builtin.assert:
         that:
           - _fill_rules | length == 1
-          - _fill_rules[0].labels.severity == 'warning'
+          - _fill_rules[0].labels.severity == 'alert'
           - _fill_rules[0].data[0].model.expr is search('^predict_linear\\(node_filesystem_avail_bytes\\{')
           - _fill_rules[0].data[0].model.expr is search('\\[24h\\], 604800\\)')
           - "'node_filesystem_size_bytes' in _fill_rules[0].data[0].model.expr"
@@ -159,7 +159,7 @@
           - _lock_rule.for == (grafana_stack_alert_pve_backup_lock_hold | string)
           - _lock_rule.noDataState == 'OK'
           - _lock_rule.execErrState == 'Error'
-          - _lock_rule.labels.severity == 'warning'
+          - _lock_rule.labels.severity == 'alert'
           - >-
             _lock_rule.data[1].model.conditions[0].evaluator.params[0] | float == 0
           - _lock_rule.annotations.summary is search('id')

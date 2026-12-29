@@ -118,17 +118,17 @@
         _hermes_rule: >-
           {{ _ai_rules | selectattr('uid', 'equalto', 'hermes-llm-failures') | first }}
 
-    - name: Assert the launch rules page critical for a stopped spawn and warn for rate limits
+    - name: Assert the launch rules page alert for a stopped spawn and info for rate limits
       ansible.builtin.assert:
         that:
-          - _stopped_rule.labels.severity == 'critical'
+          - _stopped_rule.labels.severity == 'alert'
           - _stopped_rule.data | map(attribute='datasourceUid') | list
             == ['victoriametrics', 'prometheus', '__expr__']
           - _stopped_rule.data[2].model.expression == '$A > 0 && $U > 0'
           - "'outcome=\"stopped\"' in _stopped_rule.data[0].model.expr"
           - "'sum_over_time(agent_launch_events{' in _stopped_rule.data[0].model.expr"
           - "'increase(agent_launch_events' not in _stopped_rule.data[0].model.expr"
-          - _limited_rule.labels.severity == 'warning'
+          - _limited_rule.labels.severity == 'info'
           - "'rate_limited|quota_exhausted' in _limited_rule.data[0].model.expr"
           - "'sum_over_time(agent_launch_events{' in _limited_rule.data[0].model.expr"
           - "'increase(agent_launch_events' not in _limited_rule.data[0].model.expr"
@@ -209,6 +209,7 @@
         grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
         grafana_stack_alert_slack_bot_token: fixture-slack-bot-token-not-real
         grafana_stack_alert_slack_critical_channel_id: fixture-critical-channel-id
+        grafana_stack_ai_news_slack_channel: fixture-ai-news
 
     - name: Assert the contact point routes to Stream with an env-backed HEC credential
       ansible.builtin.assert:

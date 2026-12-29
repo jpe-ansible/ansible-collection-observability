@@ -31,7 +31,7 @@
           - _rejected_threshold == 0
           - _rejected_rule.for == '0s'
           - _rejected_rule.execErrState == 'Error'
-          - _rejected_rule.labels.severity == 'critical'
+          - _rejected_rule.labels.severity == 'alert'
           - _missing_rule.noDataState == 'Alerting'
         fail_msg: >-
           rules-clickhouse.yml.j2 rendered an unexpected rule set:

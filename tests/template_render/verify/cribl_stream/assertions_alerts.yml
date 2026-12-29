@@ -1,6 +1,7 @@
 ---
 - name: Assert Grafana and Nautobot alert delivery uses the notification hub
   vars:
+    grafana_stack_ai_news_slack_channel: ""
     _cribl_stream_grafana_functions: >-
       {{ (_cribl_stream_grafana_alerts_pipeline | from_yaml).functions }}
     _cribl_stream_policy: >-
@@ -32,7 +33,7 @@
       - _cribl_stream_policy.routes[1].object_matchers == [['repeat', '=', '1h']]
       - _cribl_stream_policy.routes[1].receiver == 'homelab-status-slack'
       - _cribl_stream_policy.routes[1].repeat_interval == '1h'
-      - _cribl_stream_policy.routes[2].object_matchers == [['severity', '=', 'warning']]
+      - _cribl_stream_policy.routes[2].object_matchers == [['severity', '=', 'alert']]
       - _cribl_stream_policy.routes[2].repeat_interval == '24h'
       - _cribl_stream_policy.routes[3].object_matchers == [['severity', '=', 'info']]
       - _cribl_stream_policy.routes[3].repeat_interval == '24h'
@@ -49,5 +50,5 @@
       - _cribl_stream_policy.routes[6].repeat_interval == '4h'
     fail_msg: >-
       Grafana and critical Nautobot alerts must use the notification hub;
-      alerts group per rule and folder; warning and info repeat at most daily
+      alerts group per rule and folder; alert and info repeat at most daily
       and critical goes to the critical channel at most every four hours.

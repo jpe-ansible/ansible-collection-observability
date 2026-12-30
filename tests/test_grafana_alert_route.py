@@ -203,7 +203,7 @@ def test_ai_reset_alerts_use_the_opt_in_slack_route_only(channel):
     )["policies"]
     rules = _yaml(
         (grafana / "templates/alerting/rules-ai-efficiency.yml.j2").read_text(encoding="utf-8"),
-        grafana_stack_alert_folder="Alerting",
+        **defaults,
     )["groups"][0]["rules"]
     ai_contactpoints = [point for point in contactpoints if point["name"] == "ai-news-slack"]
     ai_routes = [route for route in policy["routes"] if route["receiver"] == "ai-news-slack"]

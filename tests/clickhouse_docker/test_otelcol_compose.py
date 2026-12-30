@@ -2,7 +2,7 @@
 
 import yaml
 
-from _otelcol import ROLE, compose
+from _otelcol import ROLE, compose, environment
 
 
 def test_collector_is_non_root_with_a_readonly_config_and_configured_ports():
@@ -34,6 +34,17 @@ def test_disabling_collector_leaves_clickhouse_service_unchanged():
         "18123:8123", "19000:9000", "19363:19363"
     ]
     assert reconcile["community.docker.docker_compose_v2"]["remove_orphans"] is True
+    module, env, omit = reconcile["community.docker.docker_compose_v2"], environment(), "__omitted__"
+    env.globals.update(omit=omit, clickhouse_docker_otelcol_service="otel_collector")
+    for tags, enabled, expected in (
+        (("all",), True, {}),
+        (("otel_collector",), True, {"services": ["otel_collector"], "dependencies": False}),
+        (("otel_collector",), False, {"recreate": "never"}),
+    ):
+        env.globals.update(ansible_run_tags=tags, clickhouse_docker_otelcol_enabled=enabled)
+        values = {key: yaml.safe_load(value) for key in ("services", "dependencies", "recreate")
+                  if (value := env.from_string(module[key]).render()) != omit}
+        assert values == expected
     scoped = [task for task in tasks if task.get("tags") == "otel_collector"]
     guard, collector, render, deploy = scoped
     assert "clickhouse_docker_app_password is defined" in guard["ansible.builtin.assert"]["that"]

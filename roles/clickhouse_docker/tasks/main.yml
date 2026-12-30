@@ -128,11 +128,12 @@
       set -o pipefail;
       compose={{ clickhouse_docker_data_dir }}/docker-compose.yml;
       [ -f "$compose" ] || { echo __none__; exit 0; };
-      cid=$(docker compose -f "$compose" ps -q {{ clickhouse_docker_service }}) || exit 1;
+      cid=$(docker compose -f "$compose" ps -a -q {{ clickhouse_docker_service }}) || exit 1;
       [ -n "$cid" ] || { echo __none__; exit 0; };
       docker inspect -f '{{ '{{' }} .Config.Image {{ '}}' }}' "$cid" | awk -F: '{print $NF}'
   register: clickhouse_docker_running
   changed_when: false
+  check_mode: false
 
 - name: Resolve the pending ClickHouse upgrade hops
   ansible.builtin.set_fact:
@@ -233,6 +234,15 @@
 - name: Deploy ClickHouse via docker compose
   community.docker.docker_compose_v2:
     project_src: "{{ clickhouse_docker_data_dir }}"
+    services: >-
+      {{ [clickhouse_docker_otelcol_service] if ansible_run_tags | list == ['otel_collector']
+         and clickhouse_docker_otelcol_enabled | bool else omit }}
+    dependencies: >-
+      {{ false if ansible_run_tags | list == ['otel_collector']
+         and clickhouse_docker_otelcol_enabled | bool else omit }}
+    recreate: >-
+      {{ 'never' if ansible_run_tags | list == ['otel_collector']
+         and not (clickhouse_docker_otelcol_enabled | bool) else omit }}
     state: present
     remove_orphans: true
     wait: true

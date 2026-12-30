@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.1...v0.35.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **clickhouse:** read a stopped server's version before an upgrade ([#247](https://github.com/jpe-ansible/ansible-collection-observability/issues/247)) ([9ae47b2](https://github.com/jpe-ansible/ansible-collection-observability/commit/9ae47b2c244e44a2e261a408e60a117ebc1043e9))
+
 ## [0.35.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.0...v0.35.1) (2026-12-29)
 
 

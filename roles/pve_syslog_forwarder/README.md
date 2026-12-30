@@ -19,6 +19,7 @@ The `pve-health` rule sends events to port 524 and stops before the
 catch-all on port 517. Set `pve_syslog_forwarder_health_port` and
 `pve_syslog_forwarder_target_port` to distinct ports if you override them.
 Health, ordinary logs, firewall drops and task files use separate disk-assisted
-queues. Existing task files are read on first start.
+queues. A task file older than a day when
+rsyslog finds it is not read.
 
 See [defaults](defaults/main.yml) and [inputs](meta/argument_specs.yml).

@@ -9,7 +9,7 @@
 # (ansible-lint var-naming[no-role-prefix]).
 
 # --- container images (pinned; bump via Renovate or manual review) ---
-grafana_stack_image: "grafana/grafana:13.4.0"
+grafana_stack_image: "grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7"
 grafana_stack_container_name: grafana
 grafana_stack_vm_image: "victoriametrics/victoria-metrics:v1.159.0"
 grafana_stack_vm_container_name: victoriametrics

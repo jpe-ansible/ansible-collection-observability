@@ -179,7 +179,7 @@ functions:
     filter: "!(__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf:
-      keyExpr: "JSON.stringify([__e.trace_id || __e.traceId, attributes['langfuse.trace.tags'], attributes['langfuse.user.id'], attributes['langfuse.session.id']])"
+      keyExpr: "JSON.stringify([__e.trace_id || __e.traceId, attributes['langfuse.trace.tags'], attributes['langfuse.user.id'], attributes['langfuse.session.id'], attributes['langfuse.trace.name'], Object.keys(attributes).filter(key => key.startsWith('langfuse.trace.metadata.')).sort().map(key => [key, attributes[key]])])"
       allow: 1
       suppressPeriodSec: 3600
       dropEventsMode: false

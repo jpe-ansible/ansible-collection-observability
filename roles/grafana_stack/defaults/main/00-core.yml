@@ -9,7 +9,7 @@
 # (ansible-lint var-naming[no-role-prefix]).
 
 # --- container images (pinned; bump via Renovate or manual review) ---
-grafana_stack_image: "grafana/grafana:13.4.0"
+grafana_stack_image: "grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7"
 grafana_stack_container_name: grafana
 grafana_stack_vm_image: "victoriametrics/victoria-metrics:v1.159.0"
 grafana_stack_vm_container_name: victoriametrics
@@ -207,6 +207,7 @@ grafana_stack_alert_slack_critical_channel_id: >-
 grafana_stack_ai_news_slack_channel: ""
 grafana_stack_alert_slack_env_file: "{{ grafana_stack_data_dir }}/alert-slack.env"
 grafana_stack_alert_folder: Alerting
+grafana_stack_ai_account_names: {}
 grafana_stack_alert_eval_interval: 1m
 grafana_stack_github_actions_open_pr_count_threshold: 40
 grafana_stack_alert_repeat_interval: 24h

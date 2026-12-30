@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.3...v0.36.0) (2026-12-30)
+
+
+### Features
+
+* **grafana_stack:** alert on subscription use per account ([#254](https://github.com/jpe-ansible/ansible-collection-observability/issues/254)) ([d315cf8](https://github.com/jpe-ansible/ansible-collection-observability/commit/d315cf842bd39256a5434c5d7d254703fe85a8dd))
+
 ## [0.35.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.2...v0.35.3) (2026-12-30)
 
 

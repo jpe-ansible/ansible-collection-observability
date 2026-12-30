@@ -175,11 +175,13 @@ functions:
   # attributes. Root spans keep them, and so does the first span with a new set
   # of values, because a trace can lack a root. Every other child carries the
   # same values under names that Langfuse reads for the span alone.
+  # The trace name is no part of the key: it falls back to the span's own name,
+  # which differs for nearly every child.
   - id: suppress
     filter: "!(__e.scope && __e.scope.name === 'langfuse-sdk')"
     disabled: false
     conf:
-      keyExpr: "JSON.stringify([__e.trace_id || __e.traceId, attributes['langfuse.trace.tags'], attributes['langfuse.user.id'], attributes['langfuse.session.id'], attributes['langfuse.trace.name'], Object.keys(attributes).filter(key => key.startsWith('langfuse.trace.metadata.')).sort().map(key => [key, attributes[key]])])"
+      keyExpr: "JSON.stringify([__e.trace_id || __e.traceId, attributes['langfuse.trace.tags'], attributes['langfuse.user.id'], attributes['langfuse.session.id']])"
       allow: 1
       suppressPeriodSec: 3600
       dropEventsMode: false

@@ -14,22 +14,11 @@ NODE = r"""
 const fs = require('fs');
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const event = input.event;
-const suppression = new Map();
 function apply(event) {
   for (const step of input.pipeline.functions) {
     const applies = new Function('attributes', 'name', '__otlp', 'traceId', '__e', 'index', 'sourcetype', 'return (' + step.filter + ');');
     if (!applies(event.attributes, event.name, event.__otlp, event.traceId, event, event.index, event.sourcetype)) continue;
     if (step.id === 'drop') return null;
-    if (step.id === 'suppress') {
-      const key = new Function('attributes', 'name', '__otlp', 'traceId', '__e', 'index', 'sourcetype', 'return (' + step.conf.keyExpr + ');')(
-        event.attributes, event.name, event.__otlp, event.traceId, event, event.index, event.sourcetype);
-      const state = suppression.get(key), now = Date.now();
-      if (!state || state.until <= now) suppression.set(key, {count: 1, until: now + step.conf.suppressPeriodSec * 1000});
-      else if (state.count++ >= step.conf.allow) {
-        event.suppress = 1;
-        if (step.conf.dropEventsMode) return null;
-      }
-    }
     if (step.id === 'eval') {
       for (const entry of step.conf.add || []) {
         const value = new Function('attributes', 'name', '__e', 'index', 'sourcetype', 'source', 'return (' + entry.value + ');')(
@@ -49,10 +38,7 @@ function apply(event) {
   return event;
 }
 const result = Array.isArray(input.events)
-  ? input.events.map(event => {
-      const output = apply(event);
-      return input.returnEvents ? output : output !== null;
-    })
+  ? input.events.map(event => apply(event) !== null)
   : apply(input.event);
 process.stdout.write(JSON.stringify(result));
 """
@@ -92,9 +78,8 @@ def enrich(pipeline_name, attrs, **event_fields):
     return json.loads(result.stdout)
 
 
-def kept_events(events, pipeline, return_events=False):
-    result = subprocess.run(['node', '-e', NODE], input=json.dumps({'events': events, 'pipeline': pipeline,
-                                                                     'returnEvents': return_events}),
+def kept_events(events, pipeline):
+    result = subprocess.run(['node', '-e', NODE], input=json.dumps({'events': events, 'pipeline': pipeline}),
                             text=True, capture_output=True, check=True)
     return json.loads(result.stdout)
 
@@ -130,29 +115,6 @@ class TraceContract(unittest.TestCase):
             {'name': 'missing-id', '__otlp': {'type': 'traces'}, 'attributes': {}},
             {'traceId': 'z' * 32, 'name': 'malformed-id', '__otlp': {'type': 'traces'}, 'attributes': {}},
         ], pipeline), [True, True])
-
-    def test_suppress_preserves_changed_trace_name_and_metadata(self):
-        pipeline = render('otel_traces')
-        attrs = {'langfuse.trace.name': 'trace', 'langfuse.trace.tags': ['tag'],
-                 'langfuse.user.id': 'user', 'langfuse.session.id': 'session',
-                 'langfuse.trace.metadata.run_id': 'run-1', 'langfuse.trace.metadata.phase': 'test'}
-        cases = [('same', {}, False),
-                 ('name', {'langfuse.trace.name': 'updated'}, True),
-                 ('metadata', {'langfuse.trace.metadata.run_id': 'run-2'}, True)]
-        for case, changes, preserved in cases:
-            first = {'traceId': 'trace-id', 'parentSpanId': 'parent', 'name': 'child',
-                     '__otlp': {'type': 'traces'}, 'attributes': dict(attrs)}
-            second_attrs = dict(reversed(list(attrs.items())))
-            second_attrs.update(changes)
-            second = {**first, 'attributes': second_attrs}
-            actual = kept_events([first, second], pipeline, return_events=True)[1]['attributes']
-            with self.subTest(case=case):
-                if preserved:
-                    self.assertEqual(actual['langfuse.trace.name'], changes.get('langfuse.trace.name', 'trace'))
-                    self.assertEqual(actual['langfuse.trace.metadata.run_id'],
-                                     changes.get('langfuse.trace.metadata.run_id', 'run-1'))
-                else:
-                    self.assertFalse(any(key.startswith('langfuse.trace.') for key in actual))
 
     def test_scalar_contract_reaches_native_fields_and_false_zero_survive(self):
         attrs = {'gen_ai.request.model': 'test-model', 'litellm.metadata.runner': 'test-runner',

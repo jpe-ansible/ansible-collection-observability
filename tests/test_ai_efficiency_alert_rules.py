@@ -56,4 +56,4 @@ def test_agent_week_reset_counts_only_a_fall_to_nearly_zero():
     series = 'last_over_time(agent_quota_used_percent{window=~".*weekly|seven_day"}'
 
     assert " ".join(rule["data"][0]["model"]["expr"].split()) == (
-        f"max by (executor, window) ({series}[2d] offset 1h) > {series}[1h]) + 5 and {series}[1h]) < 10)")
+        f"max by (executor, window, user_account_uuid) ({series}[2d] offset 1h) > {series}[1h]) + 5 and {series}[1h]) < 10)")

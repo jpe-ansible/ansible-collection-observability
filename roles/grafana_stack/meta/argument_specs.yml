@@ -154,6 +154,9 @@ argument_specs:
       grafana_stack_alert_folder:
         description: Grafana folder containing provisioned alert rules.
         type: str
+      grafana_stack_ai_account_names:
+        description: Account id to the name that the usage alerts show for it.
+        type: dict
       grafana_stack_alert_eval_interval:
         description: Evaluation interval for provisioned alert rules.
         type: str

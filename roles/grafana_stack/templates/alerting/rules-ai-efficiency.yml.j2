@@ -66,6 +66,7 @@
            ~ ' and (max by (executor, window, user_account_uuid) (last_over_time(agent_quota_reset_timestamp_seconds[1d])) - time() < 86400 > 0)',
    'summary': 'The $window window of $executor resets within a day and $value percent of it is unused.'},
 ] %}
+{% set _account_name %}{% for id, name in grafana_stack_ai_account_names.items() %}{{ '{{ if eq $labels.user_account_uuid "' ~ id ~ '" }} (' ~ name ~ '){{ end }}' }}{% endfor %}{% endset %}
 ---
 apiVersion: 1
 
@@ -107,5 +108,5 @@ groups:
                | replace('$value ', '{{ humanize $values.A.Value }} ')
                | replace('$repo', '{{ $labels.repo }}')
                | replace('$window', '{{ $labels.window }}')
-               | replace('$executor', '{{ $labels.executor }}') }}
+               | replace('$executor', '{{ $labels.executor }}' ~ _account_name) }}
 {% endfor %}

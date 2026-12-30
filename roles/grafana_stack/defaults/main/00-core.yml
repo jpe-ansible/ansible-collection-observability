@@ -207,6 +207,8 @@ grafana_stack_alert_slack_critical_channel_id: >-
 grafana_stack_ai_news_slack_channel: ""
 grafana_stack_alert_slack_env_file: "{{ grafana_stack_data_dir }}/alert-slack.env"
 grafana_stack_alert_folder: Alerting
+# Account id to the name that the usage alerts show for it.
+grafana_stack_ai_account_names: {}
 grafana_stack_alert_eval_interval: 1m
 grafana_stack_github_actions_open_pr_count_threshold: 40
 grafana_stack_alert_repeat_interval: 24h

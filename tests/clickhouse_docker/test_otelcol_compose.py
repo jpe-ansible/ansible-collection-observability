@@ -37,9 +37,9 @@ def test_disabling_collector_leaves_clickhouse_service_unchanged():
     module, env, omit = reconcile["community.docker.docker_compose_v2"], environment(), "__omitted__"
     env.globals.update(omit=omit, clickhouse_docker_otelcol_service="otel_collector")
     for tags, enabled, expected in (
-        (["all"], True, {}),
-        (["otel_collector"], True, {"services": ["otel_collector"], "dependencies": False}),
-        (["otel_collector"], False, {"recreate": "never"}),
+        (("all",), True, {}),
+        (("otel_collector",), True, {"services": ["otel_collector"], "dependencies": False}),
+        (("otel_collector",), False, {"recreate": "never"}),
     ):
         env.globals.update(ansible_run_tags=tags, clickhouse_docker_otelcol_enabled=enabled)
         values = {key: yaml.safe_load(value) for key in ("services", "dependencies", "recreate")

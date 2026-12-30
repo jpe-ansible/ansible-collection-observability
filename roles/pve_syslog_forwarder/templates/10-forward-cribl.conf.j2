@@ -65,6 +65,5 @@ input(type="imfile"
       facility="local0"
       addMetadata="on"
       MaxSubmitAtOnce="{{ pve_syslog_forwarder_task_log_max_submit_at_once }}"
-      delay.message="{{ pve_syslog_forwarder_task_log_delay_message_microseconds }}"
-      freshStartTail="{{ pve_syslog_forwarder_task_log_fresh_start_tail }}"
+      ignoreOlderThan="86400"
       ruleset="pve_task_fwd")

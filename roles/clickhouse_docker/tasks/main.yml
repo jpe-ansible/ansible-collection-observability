@@ -234,9 +234,15 @@
 - name: Deploy ClickHouse via docker compose
   community.docker.docker_compose_v2:
     project_src: "{{ clickhouse_docker_data_dir }}"
-    services:
-      - "{{ clickhouse_docker_otelcol_service }}"
-    dependencies: false
+    services: >-
+      {{ [clickhouse_docker_otelcol_service] if ansible_run_tags == ['otel_collector']
+         and clickhouse_docker_otelcol_enabled | bool else omit }}
+    dependencies: >-
+      {{ false if ansible_run_tags == ['otel_collector']
+         and clickhouse_docker_otelcol_enabled | bool else omit }}
+    recreate: >-
+      {{ 'never' if ansible_run_tags == ['otel_collector']
+         and not (clickhouse_docker_otelcol_enabled | bool) else omit }}
     state: present
     remove_orphans: true
     wait: true

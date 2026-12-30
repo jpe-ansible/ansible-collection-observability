@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.2...v0.35.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **pve_syslog_forwarder:** read recent task logs without a pause ([#251](https://github.com/jpe-ansible/ansible-collection-observability/issues/251)) ([9fec1fe](https://github.com/jpe-ansible/ansible-collection-observability/commit/9fec1fe7512720603665bf136bbdf72ded4e5844))
+
 ## [0.35.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.1...v0.35.2) (2026-12-30)
 
 

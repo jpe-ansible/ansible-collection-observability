@@ -34,6 +34,10 @@ def test_disabling_collector_leaves_clickhouse_service_unchanged():
         "18123:8123", "19000:9000", "19363:19363"
     ]
     assert reconcile["community.docker.docker_compose_v2"]["remove_orphans"] is True
+    assert reconcile["community.docker.docker_compose_v2"]["services"] == [
+        "{{ clickhouse_docker_otelcol_service }}"
+    ]
+    assert reconcile["community.docker.docker_compose_v2"]["dependencies"] is False
     scoped = [task for task in tasks if task.get("tags") == "otel_collector"]
     guard, collector, render, deploy = scoped
     assert "clickhouse_docker_app_password is defined" in guard["ansible.builtin.assert"]["that"]

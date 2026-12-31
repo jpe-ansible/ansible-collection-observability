@@ -6,3 +6,4 @@
     project_src: "{{ cadvisor_data_dir }}"
     state: present
     recreate: always
+  when: not ansible_check_mode or cadvisor_compose_file.stat.exists

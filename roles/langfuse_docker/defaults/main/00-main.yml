@@ -4,6 +4,7 @@ langfuse_docker_web_image: "docker.langfuse.com/langfuse/langfuse:4.70.0"
 langfuse_docker_worker_image: "docker.langfuse.com/langfuse/langfuse-worker:4.70.0"
 langfuse_docker_postgres_image: "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
 langfuse_docker_redis_image: "redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2"
+langfuse_docker_redis_exporter_image: "ghcr.io/oliver006/redis_exporter:v1.97.0"
 
 # v4 migration mode
 # `dual` keeps the v3 read/write paths alive alongside the v4 event tables, so
@@ -101,6 +102,7 @@ langfuse_docker_directories:
 langfuse_docker_postgres_service: postgres
 langfuse_docker_clickhouse_service: clickhouse
 langfuse_docker_redis_service: redis
+langfuse_docker_redis_exporter_service: redis-exporter
 
 # Container-internal wire ports (image contracts — the protocol ports baked into
 # each image, not the externally published service ports). Used only for
@@ -109,9 +111,18 @@ langfuse_docker_postgres_internal_port: 5432
 langfuse_docker_clickhouse_http_port: 8123
 langfuse_docker_clickhouse_native_port: 9000
 langfuse_docker_redis_internal_port: 6379
+langfuse_docker_redis_exporter_internal_port: 9121
 
-# Only langfuse-web is published; every other service stays on the Compose
-# network.
+# Queue lists whose length the exporter reports as redis_key_size.
+langfuse_docker_redis_exporter_keys:
+  - bull:ingestion-queue:wait
+  - bull:ingestion-queue:failed
+  - bull:otel-ingestion-queue:wait
+  - bull:otel-ingestion-queue:failed
+langfuse_docker_redis_exporter_port: 9121
+
+# Only langfuse-web and the Redis metrics exporter are published; every other
+# service stays on the Compose network.
 # The caller supplies the published web port and public hostname.
 langfuse_docker_nextauth_url: "https://{{ langfuse_docker_hostname }}"
 

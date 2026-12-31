@@ -79,15 +79,15 @@ groups:
             model:
               expr: >-
                 (
-                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                  count by (org) (count by (org, repo, run_id) (count_over_time(
                     github_actions_job_duration_seconds{event="pull_request",conclusion="failure"}[1h])))
                   /
-                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                  count by (org) (count by (org, repo, run_id) (count_over_time(
                     github_actions_job_duration_seconds{event="pull_request",conclusion=~"success|failure"}[1h])))
                 )
                 and on (org)
                 (
-                  count by (org) (count by (org, repo, workflow) (count_over_time(
+                  count by (org) (count by (org, repo, run_id) (count_over_time(
                     github_actions_job_duration_seconds{event="pull_request",conclusion=~"success|failure"}[1h]))) >= 5
                 )
               instant: true

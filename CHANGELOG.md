@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.38.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.37.0...v0.38.0) (2026-12-31)
+
+
+### Features
+
+* **langfuse_docker:** report the length of the ingestion queues ([#230](https://github.com/jpe-ansible/ansible-collection-observability/issues/230)) ([818fe32](https://github.com/jpe-ansible/ansible-collection-observability/commit/818fe325c4129c7d3ac8f7f2f87857ae610ed102))
+
+## [0.37.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.3...v0.37.0) (2026-12-31)
+
+
+### Features
+
+* **grafana_stack:** alert on a failed Mac deployment ([#264](https://github.com/jpe-ansible/ansible-collection-observability/issues/264)) ([7616fb3](https://github.com/jpe-ansible/ansible-collection-observability/commit/7616fb3623431871dda524d18b6957905d38f977))
+
+## [0.36.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.2...v0.36.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cadvisor:** let a check run pass before the first install ([#267](https://github.com/jpe-ansible/ansible-collection-observability/issues/267)) ([44411ba](https://github.com/jpe-ansible/ansible-collection-observability/commit/44411bac590e3731c56824fb1a24f7d036440182))
+
+## [0.36.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.1...v0.36.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** name the run in the job duration metric ([#263](https://github.com/jpe-ansible/ansible-collection-observability/issues/263)) ([519899d](https://github.com/jpe-ansible/ansible-collection-observability/commit/519899ddd5338e28b0bdcc5274224c213fd83d9e))
+
 ## [0.36.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.0...v0.36.1) (2026-12-31)
 
 

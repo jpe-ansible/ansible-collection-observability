@@ -164,15 +164,8 @@
           - _events_pipeline.output == 'splunk_hec_github_actions'
           - "'github:actions:run' in lookup('file', _fixture_dir ~ '/events_pipeline.yml')"
           - _metrics_pipeline.output == 'victoriametrics_rw'
-          - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'publish_metrics') | list | length) == 8
+          - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'publish_metrics') | list | length) == 7
           - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'suppress') | list | length) == 2
-          - (_metrics_pipeline.functions | selectattr('id', 'equalto', 'aggregation') | list | length) == 1
-          - >-
-            (_metrics_pipeline.functions | selectattr('id', 'equalto', 'aggregation')
-            | map(attribute='conf.cumulative') | first | bool)
-          - >-
-            not (_metrics_pipeline.functions | selectattr('id', 'equalto', 'aggregation')
-            | map(attribute='conf.flushOnInputClose') | first | bool)
           - "'github_actions_job_queue_seconds' in (_metrics_pipeline.functions | map(attribute='filter') | join(' '))"
           - >-
             'github_actions_run_duration_seconds'

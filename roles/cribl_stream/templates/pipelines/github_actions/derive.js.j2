@@ -67,16 +67,6 @@
               };
               if (suiteStatus === 'completed') {
                 fields.duration_seconds = secondsBetween(workflowRun.updatedAt, runStartedAt);
-                metricRows.push({
-                  metric: 'github_actions_runs_completed_total',
-                  value: 1,
-                  run_id: String(runId),
-                  run_attempt: String(runAttempt),
-                  org: fields.org,
-                  repo: fields.repo,
-                  event: fields.event,
-                  conclusion: suiteConclusion,
-                });
               }
               eventRows.push({ sourcetype: 'github:actions:run', fields });
             }
@@ -133,6 +123,7 @@
                 metricRows.push({
                   metric: 'github_actions_job_duration_seconds',
                   value: durationSeconds,
+                  run_id: String(fields.run_id),
                   job_id: String(jobId),
                   org: fields.org,
                   repo: fields.repo,

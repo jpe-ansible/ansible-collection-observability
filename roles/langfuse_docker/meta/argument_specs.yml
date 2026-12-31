@@ -20,6 +20,9 @@ argument_specs:
       langfuse_docker_redis_image:
         description: Redis image.
         type: str
+      langfuse_docker_redis_exporter_image:
+        description: Container image of the Redis metrics exporter.
+        type: str
       langfuse_docker_migration_v4_write_mode:
         description: Migration v4 write mode.
         type: str
@@ -170,6 +173,27 @@ argument_specs:
         description: Redis internal port.
         type: int
         default: 6379
+      langfuse_docker_redis_exporter_service:
+        description: Compose service name of the Redis metrics exporter.
+        type: str
+        default: redis-exporter
+      langfuse_docker_redis_exporter_internal_port:
+        description: Container port of the Redis metrics exporter.
+        type: int
+        default: 9121
+      langfuse_docker_redis_exporter_port:
+        description: Published port of the Redis metrics exporter.
+        type: int
+        default: 9121
+      langfuse_docker_redis_exporter_keys:
+        description: Redis keys whose length the exporter reports.
+        type: list
+        elements: str
+        default:
+          - bull:ingestion-queue:wait
+          - bull:ingestion-queue:failed
+          - bull:otel-ingestion-queue:wait
+          - bull:otel-ingestion-queue:failed
       langfuse_docker_nextauth_url:
         description: Nextauth url.
         type: str

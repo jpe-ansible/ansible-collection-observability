@@ -3,9 +3,8 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
-# Use state: present with recreate: always so config-only changes (which don't
-# restart healthy containers) trigger a full recreate against the new compose
-# file. state: restarted only restarts the existing containers with old config.
+# For the bind-mounted ClickHouse files: Compose does not see their content
+# change, so recreate: always is needed to load them.
 - name: Restart langfuse
   community.docker.docker_compose_v2:
     project_src: "{{ langfuse_docker_data_dir }}"

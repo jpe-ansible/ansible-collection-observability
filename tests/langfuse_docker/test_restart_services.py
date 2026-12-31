@@ -23,3 +23,8 @@ def test_restart_services_are_opt_in_targeted_and_before_health_checks():
     restart = NAMES.index("Restart the requested Langfuse services")
     worker_health = NAMES.index("Verify Langfuse worker health endpoint responds")
     assert deploy < restart < worker_health
+
+
+def test_a_changed_compose_file_does_not_recreate_every_service():
+    assert "notify" not in TASKS[NAMES.index("Deploy Langfuse docker-compose template")]
+    assert "recreate" not in TASKS[NAMES.index("Deploy Langfuse via docker compose")]["community.docker.docker_compose_v2"]

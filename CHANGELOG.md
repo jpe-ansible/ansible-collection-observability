@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.37.0...v0.38.0) (2026-12-31)
+
+
+### Features
+
+* **langfuse_docker:** report the length of the ingestion queues ([#230](https://github.com/jpe-ansible/ansible-collection-observability/issues/230)) ([818fe32](https://github.com/jpe-ansible/ansible-collection-observability/commit/818fe325c4129c7d3ac8f7f2f87857ae610ed102))
+
 ## [0.37.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.3...v0.37.0) (2026-12-31)
 
 

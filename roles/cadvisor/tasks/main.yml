@@ -11,6 +11,7 @@
     owner: root
     group: root
     mode: "0755"
+  register: cadvisor_directory
 
 - name: Deploy cAdvisor docker-compose template
   ansible.builtin.template:
@@ -21,11 +22,13 @@
     mode: "0644"
   notify: Restart cadvisor
 
+# A preview of a first install has no directory that Compose could read.
 - name: Deploy cAdvisor via docker compose
   community.docker.docker_compose_v2:
     project_src: "{{ cadvisor_data_dir }}"
     state: present
   register: cadvisor_compose
+  when: not (ansible_check_mode and cadvisor_directory is changed)
 
 - name: Verify cAdvisor metrics endpoint
   ansible.builtin.uri:

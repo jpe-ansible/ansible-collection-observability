@@ -25,6 +25,16 @@ def test_restart_services_are_opt_in_targeted_and_before_health_checks():
     assert deploy < restart < worker_health
 
 
+def test_a_configuration_restart_comes_after_all_its_files_and_before_the_start():
+    flush = next(i for i, task in enumerate(TASKS) if task.get("ansible.builtin.meta") == "flush_handlers")
+    notifiers = [i for i, task in enumerate(TASKS) if task.get("notify")]
+    assert max(notifiers) < flush < NAMES.index("Deploy Langfuse via docker compose")
+
+
 def test_a_changed_compose_file_does_not_recreate_every_service():
     assert "notify" not in TASKS[NAMES.index("Deploy Langfuse docker-compose template")]
     assert "recreate" not in TASKS[NAMES.index("Deploy Langfuse via docker compose")]["community.docker.docker_compose_v2"]
+
+
+def test_the_redis_configuration_with_the_password_is_private():
+    assert TASKS[NAMES.index("Deploy the Redis configuration")]["ansible.builtin.template"]["mode"] == "0600"

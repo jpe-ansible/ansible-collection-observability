@@ -61,7 +61,7 @@ No Memory failure errors.
 """
 
 
-def sample(tmp_path, archives=(), mapping=None, pools=(), summary="", blocked=""):
+def sample(tmp_path, archives=(), mapping=None, pools=(), summary="", blocked="", replication="exit 0"):
     for archive in archives:
         (tmp_path / f"vzdump-{archive}.zst").touch()
     identity = tmp_path / "guest-identity.map"
@@ -84,7 +84,7 @@ def sample(tmp_path, archives=(), mapping=None, pools=(), summary="", blocked=""
         "cat": "echo fixture",
         "sensors": "exit 0",
         "ipmitool": "exit 0",
-        "pvesr": "exit 0",
+        "pvesr": replication,
         "ras-mc-ctl": 'printf "%s\\n" "$SUMMARY"',
         "zpool": """case "$*" in
   'list -Hpo capacity') printf '%s\\n' "$POOLS" | awk '{print $2}' ;;
@@ -114,6 +114,13 @@ esac""",
 ])
 def test_backup_identity(tmp_path, archives, mapping, expected):
     assert expected.items() <= sample(tmp_path, archives, mapping).items()
+
+
+@pytest.mark.parametrize(("replication", "failures"), [
+    ("printf 'JobID State\\n1 OK\\n2 error\\n'", "1"), ("exit 0", "0"), ("exit 1", "-1"),
+])
+def test_replication_failures_need_a_readable_status(tmp_path, replication, failures):
+    assert sample(tmp_path, replication=replication)["pvesr_fail"] == failures
 
 
 def test_fullest_pool(tmp_path):

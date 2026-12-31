@@ -1,0 +1,27 @@
+---
+- name: Look for the units of the cold trace archive
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}"
+  loop:
+    - "{{ cribl_stream_trace_archive_cold_relay_service }}"
+    - "{{ cribl_stream_trace_archive_cold_agent_service }}"
+  register: cribl_stream_trace_archive_cold_old_units
+
+- name: Stop and disable the relay and its OpenBao Agent before removing their files
+  ansible.builtin.systemd:
+    name: "{{ item.item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ cribl_stream_trace_archive_cold_old_units.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Remove the units, logins and settings of the cold trace archive
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ cribl_stream_trace_archive_cold_relay_service }}"
+    - "/etc/systemd/system/{{ cribl_stream_trace_archive_cold_agent_service }}"
+    - "{{ cribl_stream_trace_archive_cold_dir }}"
+  notify: Reload Cribl systemd units

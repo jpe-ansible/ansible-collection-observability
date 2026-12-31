@@ -1,7 +1,15 @@
 ---
-- name: Render the inputs and outputs without and with the raw trace archive
+- name: Render the archive outputs and inputs in each switch state
   vars:
-    _switch: "{{ {'cribl_stream_trace_archive_enabled': item == 'on'} }}"
+    _switch:
+      cribl_stream_trace_archive_enabled: "{{ item in ['on', 'both'] }}"
+      cribl_stream_trace_archive_cold_enabled: "{{ item in ['cold', 'both'] }}"
+      cribl_stream_trace_archive_cold_bucket: archive-test
+      cribl_stream_trace_archive_cold_region: test-region
+      cribl_stream_trace_archive_cold_relay_access_key_id: abcdefghijklmnopqrst
+      cribl_stream_trace_archive_cold_relay_secret_access_key: abcdefghijklmnopqrstabcdefghijklmnopqrst
+      cribl_stream_trace_archive_cold_relay_port: >-
+        {{ _cribl_stream_defaults.cribl_stream_trace_archive_cold_relay_port }}
     cribl_stream_hec_namespace: "{{ collector_namespace }}"
     cribl_stream_trace_archive_endpoint: "https://s3.region.example.invalid"
     cribl_stream_trace_archive_session_inputs: "{{ _cribl_stream_defaults.cribl_stream_trace_archive_session_inputs }}"
@@ -20,7 +28,85 @@
                              template_vars=_switch) | from_yaml).inputs,
            'outputs': (lookup('template', _template_dir ~ '/outputs.yml.j2',
                               template_vars=_switch) | from_yaml).outputs}}) }}
-  loop: ['off', 'on']
+  loop: ['off', 'on', 'cold', 'both']
+
+- name: Assert the cold archive is off by default
+  ansible.builtin.assert:
+    that:
+      - not (_cribl_stream_defaults.cribl_stream_trace_archive_cold_enabled | bool)
+      - "'trace_archive_cold' not in _archive['off'].outputs"
+      - >-
+        _archive['off'].inputs['open_telemetry:in_otel'].connections
+        | selectattr('output', 'equalto', 'trace_archive_cold') | list | length == 0
+    fail_msg: The cold trace archive must be absent unless its switch is enabled.
+
+- name: Assert both archive outputs share one path expression
+  ansible.builtin.assert:
+    that:
+      - >-
+        _archive['both'].outputs.trace_archive.partitionExpr
+        == _archive['both'].outputs.trace_archive_cold.partitionExpr
+      - >-
+        _archive['both'].outputs.trace_archive == _archive['on'].outputs.trace_archive
+    fail_msg: Both outputs must use the shared path, while enabling cold changes no standard output setting.
+
+- name: Assert the cold output uses the required file settings and a port of its own
+  vars:
+    _cold: "{{ _archive['cold'].outputs.trace_archive_cold }}"
+  ansible.builtin.assert:
+    that:
+      - _cold.endpoint | urlsplit('hostname') == '127.0.0.1'
+      - _cold.endpoint | urlsplit('port') != _cribl_stream_defaults.cribl_stream_api_url | urlsplit('port')
+      - _cold.maxFileOpenTimeSec | int == 86400
+      - _cold.maxFileIdleTimeSec | int == 86400
+      - _cold.maxFileSizeMB | int == 1024
+      - _cold.compressionLevel == 'Best Compression'
+      - _cold.maxConcurrentFileParts | int == 1
+      - _cold.maxClosingFilesToBackpressure | int == 100
+      - _cold.stagePath != _archive['on'].outputs.trace_archive.stagePath
+      - not (_cold.deadletterEnabled | bool)
+    fail_msg: >-
+      The cold S3 output must use the loopback relay beside Stream's own API,
+      stage in its own folder and close whole files at the configured limits.
+
+- name: Assert exactly one archive blocks, whichever archives are on
+  vars:
+    _blocking: >-
+      {{ _archive[item].outputs | dict2items | selectattr('key', 'match', 'trace_archive')
+         | selectattr('value.onBackpressure', 'equalto', 'block')
+         | selectattr('value.onDiskFullBackpressure', 'equalto', 'block') | map(attribute='key') | list }}
+    _dropping: >-
+      {{ _archive[item].outputs | dict2items | selectattr('key', 'match', 'trace_archive')
+         | selectattr('value.onBackpressure', 'equalto', 'drop')
+         | selectattr('value.onDiskFullBackpressure', 'equalto', 'drop') | map(attribute='key') | list }}
+  ansible.builtin.assert:
+    that:
+      - _blocking == ['trace_archive_cold' if item == 'cold' else 'trace_archive']
+      - _dropping == (['trace_archive_cold'] if item == 'both' else [])
+    fail_msg: The cold copy must drop beside the first archive and block without it.
+  loop: ['on', 'cold', 'both']
+
+- name: Assert both outputs receive the same span and session events
+  ansible.builtin.assert:
+    that:
+      - >-
+        (_archive['on'].inputs[item.key].connections | default([])
+         | selectattr('output', 'equalto', 'trace_archive')
+         | map(attribute='pipeline') | list)
+        ==
+        (_archive['cold'].inputs[item.key].connections | default([])
+         | selectattr('output', 'equalto', 'trace_archive_cold')
+         | map(attribute='pipeline') | list)
+      - >-
+        (_archive['both'].inputs[item.key].connections | default([])
+         | selectattr('output', 'equalto', 'trace_archive')
+         | map(attribute='pipeline') | list)
+        ==
+        (_archive['both'].inputs[item.key].connections | default([])
+         | selectattr('output', 'equalto', 'trace_archive_cold')
+         | map(attribute='pipeline') | list)
+    fail_msg: The cold output must mirror both existing trace pipelines on every trace and session input.
+  loop: "{{ _archive['on'].inputs | dict2items }}"
 
 - name: Assert the archive is optional, comes first for spans and never drops
   vars:
@@ -43,3 +129,12 @@
       The raw trace archive must be an optional extra leg: off it changes
       nothing, on it is the first connection of the span inputs and blocks
       instead of dropping.
+
+- name: Assert the settings check rejects a missing value and the port of Stream's API
+  ansible.builtin.include_tasks: assertions_trace_archive_cold_settings.yml
+  loop:
+    - cribl_stream_trace_archive_cold_bucket: ""
+    - cribl_stream_trace_archive_cold_relay_port: 9000
+    - cribl_stream_trace_archive_cold_relay_port: 70000
+  loop_control:
+    loop_var: _wrong

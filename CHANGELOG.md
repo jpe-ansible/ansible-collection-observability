@@ -1,5 +1,152 @@
 # Changelog
 
+## [0.41.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.40.0...v0.41.0) (2026-12-31)
+
+
+### Features
+
+* **cribl_stream:** record finished and timed-out Hermes runs ([#280](https://github.com/jpe-ansible/ansible-collection-observability/issues/280)) ([2619790](https://github.com/jpe-ansible/ansible-collection-observability/commit/2619790996b22a3a7d89af9a8fc3a1577fad7f66))
+
+## [0.40.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.39.0...v0.40.0) (2026-12-31)
+
+
+### Features
+
+* **node_exporter:** report pending package upgrades of guests ([#262](https://github.com/jpe-ansible/ansible-collection-observability/issues/262)) ([8ab7fbb](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ab7fbbbda73ff656ce4d7f5672fa3d5e889c7c5))
+
+## [0.39.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.38.0...v0.39.0) (2026-12-31)
+
+
+### Features
+
+* **cribl_stream:** add an encrypted archive of all traces in the cheapest storage class ([#214](https://github.com/jpe-ansible/ansible-collection-observability/issues/214)) ([1acffa0](https://github.com/jpe-ansible/ansible-collection-observability/commit/1acffa026a3197b0c2c94f71e9342ca47572ca61))
+
+
+### Bug Fixes
+
+* **cribl_stream:** keep every poll of the Mac metrics ([#272](https://github.com/jpe-ansible/ansible-collection-observability/issues/272)) ([df7ca8f](https://github.com/jpe-ansible/ansible-collection-observability/commit/df7ca8ffafa9a29cd4d556139c937d25fe350e54))
+* **langfuse_docker:** give Redis its password by a protected configuration file ([#233](https://github.com/jpe-ansible/ansible-collection-observability/issues/233)) ([22e4659](https://github.com/jpe-ansible/ansible-collection-observability/commit/22e46593d8730c4eaa7cd1a72daa33b1888dd740))
+
+## [0.38.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.37.0...v0.38.0) (2026-12-31)
+
+
+### Features
+
+* **langfuse_docker:** report the length of the ingestion queues ([#230](https://github.com/jpe-ansible/ansible-collection-observability/issues/230)) ([818fe32](https://github.com/jpe-ansible/ansible-collection-observability/commit/818fe325c4129c7d3ac8f7f2f87857ae610ed102))
+
+## [0.37.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.3...v0.37.0) (2026-12-31)
+
+
+### Features
+
+* **grafana_stack:** alert on a failed Mac deployment ([#264](https://github.com/jpe-ansible/ansible-collection-observability/issues/264)) ([7616fb3](https://github.com/jpe-ansible/ansible-collection-observability/commit/7616fb3623431871dda524d18b6957905d38f977))
+
+## [0.36.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.2...v0.36.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cadvisor:** let a check run pass before the first install ([#267](https://github.com/jpe-ansible/ansible-collection-observability/issues/267)) ([44411ba](https://github.com/jpe-ansible/ansible-collection-observability/commit/44411bac590e3731c56824fb1a24f7d036440182))
+
+## [0.36.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.1...v0.36.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** name the run in the job duration metric ([#263](https://github.com/jpe-ansible/ansible-collection-observability/issues/263)) ([519899d](https://github.com/jpe-ansible/ansible-collection-observability/commit/519899ddd5338e28b0bdcc5274224c213fd83d9e))
+
+## [0.36.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.0...v0.36.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** give the secret-age report its own sourcetype ([#255](https://github.com/jpe-ansible/ansible-collection-observability/issues/255)) ([df4c598](https://github.com/jpe-ansible/ansible-collection-observability/commit/df4c5989ea5987bc6fd0302b27b2fd537a6c2a91))
+
+## [0.36.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.3...v0.36.0) (2026-12-30)
+
+
+### Features
+
+* **grafana_stack:** alert on subscription use per account ([#254](https://github.com/jpe-ansible/ansible-collection-observability/issues/254)) ([d315cf8](https://github.com/jpe-ansible/ansible-collection-observability/commit/d315cf842bd39256a5434c5d7d254703fe85a8dd))
+
+## [0.35.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.2...v0.35.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **pve_syslog_forwarder:** read recent task logs without a pause ([#251](https://github.com/jpe-ansible/ansible-collection-observability/issues/251)) ([9fec1fe](https://github.com/jpe-ansible/ansible-collection-observability/commit/9fec1fe7512720603665bf136bbdf72ded4e5844))
+
+## [0.35.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.1...v0.35.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **clickhouse:** read a stopped server's version before an upgrade ([#247](https://github.com/jpe-ansible/ansible-collection-observability/issues/247)) ([9ae47b2](https://github.com/jpe-ansible/ansible-collection-observability/commit/9ae47b2c244e44a2e261a408e60a117ebc1043e9))
+
+## [0.35.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.0...v0.35.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **grafana_stack:** count an agent week as reset only near zero ([#242](https://github.com/jpe-ansible/ansible-collection-observability/issues/242)) ([b8d098d](https://github.com/jpe-ansible/ansible-collection-observability/commit/b8d098daa1208197bca958a0a95f1a197196d587))
+
+## [0.35.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.34.0...v0.35.0) (2026-12-29)
+
+
+### Features
+
+* **alerts:** send fewer messages below critical ([#239](https://github.com/jpe-ansible/ansible-collection-observability/issues/239)) ([c2375f8](https://github.com/jpe-ansible/ansible-collection-observability/commit/c2375f8d6ec9b44e0a8a2e02a6c0c49ea4a000e1))
+
+## [0.34.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.7...v0.34.0) (2026-12-29)
+
+
+### Features
+
+* **cribl_stream:** add authkey values to the redaction rules ([#235](https://github.com/jpe-ansible/ansible-collection-observability/issues/235)) ([da5d6d1](https://github.com/jpe-ansible/ansible-collection-observability/commit/da5d6d16c16fc70044a5238d5a5ec29625f3d289))
+* **grafana_stack:** give every alert rule one of three levels ([#193](https://github.com/jpe-ansible/ansible-collection-observability/issues/193)) ([8f8071a](https://github.com/jpe-ansible/ansible-collection-observability/commit/8f8071af5b737f5173bab6574eb5febcaded0eb5))
+
+
+### Bug Fixes
+
+* **clickhouse_docker:** pass the client's passwords by environment and input ([#232](https://github.com/jpe-ansible/ansible-collection-observability/issues/232)) ([db3c98b](https://github.com/jpe-ansible/ansible-collection-observability/commit/db3c98b82e9920224487fdc2257bdc0eceeebf1d))
+* **netmon:** give Telegraf its collector token by the environment ([#234](https://github.com/jpe-ansible/ansible-collection-observability/issues/234)) ([2e050f7](https://github.com/jpe-ansible/ansible-collection-observability/commit/2e050f7057c6516fcdfd9db411c3dc39e693a994))
+* **observability:** keep files with credentials readable by their owner only ([#231](https://github.com/jpe-ansible/ansible-collection-observability/issues/231)) ([1a1bb65](https://github.com/jpe-ansible/ansible-collection-observability/commit/1a1bb6573fb7a0bab6710cd3cbda327f206bc9f0))
+
+## [0.33.7](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.6...v0.33.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cribl_stream:** verify the OpenBao package against its published checksum ([#225](https://github.com/jpe-ansible/ansible-collection-observability/issues/225)) ([20cae09](https://github.com/jpe-ansible/ansible-collection-observability/commit/20cae096fd18e595db8f30ce39ebe8add95470c8))
+
+## [0.33.6](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.5...v0.33.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* report an unreadable status as unknown ([#224](https://github.com/jpe-ansible/ansible-collection-observability/issues/224)) ([869480a](https://github.com/jpe-ansible/ansible-collection-observability/commit/869480ad43e2957639e86ca662ccc39b7078f86c))
+
+## [0.33.5](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.4...v0.33.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **galaxy:** ship only the files of the collection ([#221](https://github.com/jpe-ansible/ansible-collection-observability/issues/221)) ([94e376e](https://github.com/jpe-ansible/ansible-collection-observability/commit/94e376e813a051fc9c5fd2a78e0c7da7db4916b7))
+
+## [0.33.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.3...v0.33.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ntfy_unit_failure:** accept service names with and without the suffix ([#217](https://github.com/jpe-ansible/ansible-collection-observability/issues/217)) ([faa0a93](https://github.com/jpe-ansible/ansible-collection-observability/commit/faa0a935121e58e19c0f42df034aec47e688ced8))
+
+## [0.33.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.2...v0.33.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **grafana_stack:** deploy dashboards 1.74.1 ([#211](https://github.com/jpe-ansible/ansible-collection-observability/issues/211)) ([b7e6e67](https://github.com/jpe-ansible/ansible-collection-observability/commit/b7e6e672f4d601312ac321728ce61ef5efa6e25f))
+
 ## [0.33.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.1...v0.33.2) (2026-12-28)
 
 

@@ -2,15 +2,17 @@
 # Only a missing Compose file or container counts as a fresh install.
 - name: Read the running ClickHouse image tag
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       compose={{ langfuse_docker_data_dir }}/docker-compose.yml;
       [ -f "$compose" ] || { echo __none__; exit 0; };
-      cid=$(docker compose -f "$compose" ps -q {{ langfuse_docker_clickhouse_service }}) || exit 1;
+      cid=$(docker compose -f "$compose" ps -a -q {{ langfuse_docker_clickhouse_service }}) || exit 1;
       [ -n "$cid" ] || { echo __none__; exit 0; };
       docker inspect -f '{{ '{{' }} .Config.Image {{ '}}' }}' "$cid" | awk -F: '{print $NF}'
   register: langfuse_docker_clickhouse_running
   changed_when: false
+  check_mode: false
 
 - name: Resolve the pending ClickHouse upgrade hops
   ansible.builtin.set_fact:
@@ -52,6 +54,7 @@
 
 - name: Measure the ClickHouse data directory and its free space
   ansible.builtin.shell:
+    executable: /bin/bash
     cmd: >-
       set -o pipefail;
       du -sk {{ langfuse_docker_clickhouse_data_dir }} | awk '{print $1}';

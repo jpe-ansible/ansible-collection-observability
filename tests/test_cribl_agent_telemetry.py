@@ -144,8 +144,13 @@ class AgentTelemetry(unittest.TestCase):
     def test_arize_privacy_gate_fails_closed(self):
         for privacy in (None, '', 'private', 'zdr', 'PUBLIC', True, ['public'], {'value': 'public'}):
             with self.subTest(privacy=privacy):
-                self.assertIsNone(enrich('otel_traces_arize', {'privacy_class': privacy},
-                                        __otlp={'type': 'traces', 'extracted': True}))
+                self.assertIsNone(
+                    enrich(
+                        'otel_traces_arize',
+                        {'privacy_class': privacy},
+                        __otlp={'type': 'traces', 'extracted': True},
+                    )
+                )
         for signal in ('logs', 'metrics', 'traces'):
             self.assertIsNone(enrich('otel_traces_arize', self.tags, __otlp={'type': signal}))
         self.assertIsNone(enrich('otel_traces_arize', {}, __otlp={'type': 'traces', 'extracted': True}))
@@ -204,7 +209,7 @@ class AgentTelemetry(unittest.TestCase):
             self.assertEqual(actual['tier'], 2)
         for tier in (0, 1, 2, '0', '1', '2', False, 3):
             actual = enrich('otel_traces_to_splunk', {'tier': tier})['attributes']['tier']
-            self.assertEqual(actual, int(tier) if type(tier) is not bool and str(tier) in '012' else 2)
+            self.assertEqual(actual, int(tier) if not isinstance(tier, bool) and str(tier) in '012' else 2)
         actual = enrich('otel_traces_to_splunk', {'gen_ai.request.model': 'test-model'})['attributes']
         self.assertEqual(actual['model'], 'test-model')
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Run the GitHub Actions processing step on one response: finished jobs are sent once they end, open jobs on every poll,
 // and a pull request that is in both lists once.
 const assert = require('node:assert/strict');

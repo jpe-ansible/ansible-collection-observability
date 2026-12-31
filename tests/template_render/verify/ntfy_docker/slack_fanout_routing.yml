@@ -31,6 +31,7 @@
       - "ntfy_docker_slack_instances['alert'] == 'alert'"
       - "ntfy_docker_slack_instances['info'] == 'info'"
       - "ntfy_docker_slack_instances['all-keystone'] == 'keystone'"
+      - "ntfy_docker_topics.observability == ntfy_docker_topics.info"
       - "'youtrack' not in ntfy_docker_slack_instances"
       - >-
         'SLACK_WEBHOOK_URL=https://hooks.example.test/critical' in lookup('file', _fixture_dir ~ '/slack-critical.env')

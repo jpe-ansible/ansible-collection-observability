@@ -1,0 +1,3 @@
+requirepass {{ langfuse_docker_redis_auth | to_json }}
+maxmemory-policy noeviction
+save 3600 1 300 100

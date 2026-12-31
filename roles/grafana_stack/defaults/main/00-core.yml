@@ -9,9 +9,9 @@
 # (ansible-lint var-naming[no-role-prefix]).
 
 # --- container images (pinned; bump via Renovate or manual review) ---
-grafana_stack_image: "grafana/grafana:13.4.0"
+grafana_stack_image: "grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7"
 grafana_stack_container_name: grafana
-grafana_stack_vm_image: "victoriametrics/victoria-metrics:v1.158.0"
+grafana_stack_vm_image: "victoriametrics/victoria-metrics:v1.159.0"
 grafana_stack_vm_container_name: victoriametrics
 
 # The mirror serves manifest.json and the plugin archives.
@@ -204,8 +204,10 @@ grafana_stack_alert_slack_critical_channel_id: >-
   {{ lookup('env', 'GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID')
      | default(undef('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID is empty'), true)
      | mandatory('GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID must be set in the environment') }}
+grafana_stack_ai_news_slack_channel: ""
 grafana_stack_alert_slack_env_file: "{{ grafana_stack_data_dir }}/alert-slack.env"
 grafana_stack_alert_folder: Alerting
+grafana_stack_ai_account_names: {}
 grafana_stack_alert_eval_interval: 1m
 grafana_stack_github_actions_open_pr_count_threshold: 40
 grafana_stack_alert_repeat_interval: 24h
@@ -221,14 +223,15 @@ grafana_stack_alert_quiet_hours: []
 grafana_stack_alert_wan_latency_seconds: 0.5
 grafana_stack_alert_disk_levels:
   - {pct: 80, uid: disk-usage-warning, title: Disk usage warning, severity: info}
-  - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: warning}
-  - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: critical}
+  - {pct: 90, uid: disk-usage-high, title: Disk usage high, severity: alert}
+  - {pct: 95, uid: disk-usage-critical, title: Disk usage critical, severity: alert}
 # A filesystem alerts when its free space, extrapolated from the trend of the
-# last `window`, reaches zero inside `horizon_days`. Filesystems under
-# `min_size_bytes` (boot and ESP partitions) are ignored.
+# last `window` and of the one before it, reaches zero inside `horizon_days`, so
+# one large copy is no trend. Filesystems under `min_size_bytes` (boot and ESP
+# partitions) are ignored.
 grafana_stack_alert_disk_fill:
   horizon_days: 7
-  window: 24h
+  window: 12h
   for: 2h
   min_size_bytes: 1000000000
 # Free space on a Cribl Stream disk below which waiting output files need a look.

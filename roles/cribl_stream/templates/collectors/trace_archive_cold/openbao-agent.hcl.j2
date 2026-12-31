@@ -1,0 +1,36 @@
+{{ ansible_managed | comment }}
+vault {
+  address = "{{ cribl_stream_github_actions_openbao_addr }}"
+}
+
+auto_auth {
+  method "approle" {
+    config = {
+      role_id_file_path   = "{{ cribl_stream_trace_archive_cold_dir }}/role_id"
+      secret_id_file_path = "{{ cribl_stream_trace_archive_cold_dir }}/secret_id"
+      remove_secret_id_file_after_reading = false
+    }
+  }
+}
+
+template {
+  destination = "{{ cribl_stream_trace_archive_cold_dir }}/aws-session.json"
+  user = "root"
+  group = "{{ cribl_stream_trace_archive_cold_user }}"
+  perms = "0440"
+  backup = false
+  error_on_missing_key = true
+  contents = <<EOH
+{% raw %}
+{{- with secret "{% endraw %}{{ cribl_stream_trace_archive_cold_openbao_role_path }}{% raw %}" -}}
+{
+  "Version": 1,
+  "AccessKeyId": {{ .Data.access_key | toJSON }},
+  "SecretAccessKey": {{ .Data.secret_key | toJSON }},
+  "SessionToken": {{ .Data.session_token | toJSON }},
+  "Expiration": "{{ sprig_date "2006-01-02T15:04:05Z07:00" (sprig_dateModify (printf "%vs" .LeaseDuration) sprig_now) }}"
+}
+{{- end }}
+{% endraw %}
+EOH
+}

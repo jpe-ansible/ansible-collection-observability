@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - pve_health_telemetry - Report the replication failures as unknown when the status cannot be read.
+  - clickhouse_docker, langfuse_docker - Run the upgrade reads with bash.
+  - service_deadman - Pass the Gatus header through a file descriptor.

@@ -1,0 +1,139 @@
+---
+- name: Install the OpenBao client for the cold trace archive
+  ansible.builtin.import_tasks: openbao_install.yml
+
+- name: Download rclone
+  ansible.builtin.get_url:
+    url: "{{ cribl_stream_trace_archive_cold_rclone_deb_url }}"
+    dest: "/var/cache/apt/archives/{{ cribl_stream_trace_archive_cold_rclone_deb_url | basename }}"
+    checksum: "sha256:{{ cribl_stream_trace_archive_cold_rclone_deb_url | dirname }}/SHA256SUMS"
+    owner: root
+    group: root
+    mode: "0644"
+  register: cribl_stream_trace_archive_cold_rclone_deb
+
+- name: Install rclone
+  ansible.builtin.apt:
+    deb: "{{ cribl_stream_trace_archive_cold_rclone_deb.dest }}"
+    state: present
+  register: cribl_stream_trace_archive_cold_rclone
+  # A check run only previews the download.
+  when: not (ansible_check_mode and cribl_stream_trace_archive_cold_rclone_deb is changed)
+
+- name: Create the group of the relay
+  ansible.builtin.group:
+    name: "{{ cribl_stream_trace_archive_cold_user }}"
+    system: true
+
+- name: Create the user of the relay
+  ansible.builtin.user:
+    name: "{{ cribl_stream_trace_archive_cold_user }}"
+    group: "{{ cribl_stream_trace_archive_cold_user }}"
+    system: true
+    create_home: false
+    home: /nonexistent
+    shell: /usr/sbin/nologin
+  register: cribl_stream_trace_archive_cold_account
+
+- name: Let Stream write to the cold staging folder
+  ansible.builtin.file:
+    path: "{{ cribl_stream_install_dir }}/state/outputs/staging-cold"
+    state: directory
+    owner: "{{ cribl_stream_user }}"
+    group: "{{ cribl_stream_group }}"
+    mode: "0750"
+
+- name: Deploy the files of the relay and its OpenBao Agent
+  # The first check run stops here, because the account does not exist yet.
+  when: not (ansible_check_mode and cribl_stream_trace_archive_cold_account is changed)
+  block:
+    - name: Create the folder of the relay's settings
+      ansible.builtin.file:
+        path: "{{ cribl_stream_trace_archive_cold_dir }}"
+        state: directory
+        owner: root
+        group: "{{ cribl_stream_trace_archive_cold_user }}"
+        mode: "0750"
+
+    - name: Deploy the logins of the relay
+      ansible.builtin.copy:
+        content: "{{ item.value }}"
+        dest: "{{ cribl_stream_trace_archive_cold_dir }}/{{ item.name }}"
+        owner: root
+        group: root
+        mode: "0600"
+      loop:
+        - name: role_id
+          value: "{{ cribl_stream_trace_archive_cold_openbao_role_id }}"
+        - name: secret_id
+          value: "{{ cribl_stream_trace_archive_cold_openbao_secret_id }}"
+        - name: relay.env
+          value: >-
+            {{ "RCLONE_AUTH_KEY='\"" ~ cribl_stream_trace_archive_cold_relay_access_key_id
+            ~ ',' ~ cribl_stream_trace_archive_cold_relay_secret_access_key ~ "\"'" }}
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+      register: cribl_stream_trace_archive_cold_logins
+
+    - name: Deploy the settings of the relay and its OpenBao Agent
+      ansible.builtin.template:
+        src: "collectors/trace_archive_cold/{{ item }}.j2"
+        dest: "{{ cribl_stream_trace_archive_cold_dir }}/{{ item }}"
+        owner: root
+        group: "{{ cribl_stream_trace_archive_cold_user }}"
+        mode: "0640"
+      loop: [openbao-agent.hcl, rclone.conf, aws-config]
+      no_log: true
+      register: cribl_stream_trace_archive_cold_settings
+
+    - name: Deploy the units of the relay and its OpenBao Agent
+      ansible.builtin.template:
+        src: "collectors/{{ item.src }}"
+        dest: "/etc/systemd/system/{{ item.name }}"
+        owner: root
+        group: root
+        mode: "0644"
+      vars:
+        cribl_agent:
+          purpose: for the cold trace archive
+          config: "{{ cribl_stream_trace_archive_cold_dir }}/openbao-agent.hcl"
+      loop:
+        - name: "{{ cribl_stream_trace_archive_cold_agent_service }}"
+          src: github_actions/openbao-agent.service.j2
+        - name: "{{ cribl_stream_trace_archive_cold_relay_service }}"
+          src: trace_archive_cold/rclone.service.j2
+      loop_control:
+        label: "{{ item.name }}"
+      register: cribl_stream_trace_archive_cold_units
+
+- name: Start the agent, then the relay, and restart each only when its own files change
+  when: not ansible_check_mode
+  vars:
+    _changed: >-
+      {{ (cribl_stream_trace_archive_cold_logins.results + cribl_stream_trace_archive_cold_units.results)
+         | selectattr('changed') | map(attribute='item.name') | list
+         + cribl_stream_trace_archive_cold_settings.results | selectattr('changed') | map(attribute='item') | list
+         + (['rclone'] if cribl_stream_trace_archive_cold_rclone is changed else []) }}
+  block:
+    - name: Start the relay's OpenBao Agent
+      ansible.builtin.systemd:
+        name: "{{ cribl_stream_trace_archive_cold_agent_service }}"
+        state: >-
+          {{ 'restarted' if _changed | intersect(['role_id', 'secret_id', 'openbao-agent.hcl',
+             cribl_stream_trace_archive_cold_agent_service]) else 'started' }}
+        enabled: true
+        daemon_reload: true
+
+    - name: Wait for the first AWS session
+      ansible.builtin.wait_for:
+        path: "{{ cribl_stream_trace_archive_cold_dir }}/aws-session.json"
+        timeout: 30
+
+    - name: Start the relay
+      ansible.builtin.systemd:
+        name: "{{ cribl_stream_trace_archive_cold_relay_service }}"
+        state: >-
+          {{ 'restarted' if _changed | intersect(['relay.env', 'rclone.conf', 'aws-config', 'rclone',
+             cribl_stream_trace_archive_cold_relay_service]) else 'started' }}
+        enabled: true

@@ -18,10 +18,8 @@
       and a loopback proxy address.
     quiet: true
 
-- name: Install the OpenBao client for the Cribl token proxy
-  ansible.builtin.apt:
-    deb: "{{ cribl_stream_github_actions_openbao_deb_url }}"
-    state: present
+- name: Install the OpenBao client
+  ansible.builtin.import_tasks: openbao_install.yml
 
 - name: Create the Cribl AppRole credential directory
   ansible.builtin.file:

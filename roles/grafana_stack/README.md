@@ -63,7 +63,7 @@ than populate.
 
 ## AI alert rules and delivery
 
-`templates/alerting/rules-ai.yml.j2` provisions four Grafana-managed rules in
+`templates/alerting/rules-ai.yml.j2` provisions the Grafana-managed rules in
 the `ai-observability` group. Grafana sends notifications to the Cribl Stream
 HEC input, where JSON Unroll emits one Splunk event per `alerts` item while
 retaining the webhook's top-level fields. Splunk can extract each nested
@@ -72,34 +72,37 @@ from the JSON. Before
 the verified cutover flag is set, Grafana alerts use the direct webhook; after
 it is set, Cribl routes them through the ntfy push relay to the hub while
 retaining the unrolled alert events in Splunk. Notification groups use
-`grafana_folder`, `alertname`, and `severity`; every repeat is 24h; a new
-group still notifies after the 30s group wait.
+`grafana_folder` and `alertname`; `notification-policies.yml.j2` holds the wait
+and repeat times of each level.
 
 - `llm-router-down`: Prometheus `up{job="llm_router"}` is zero or missing.
-- `llm-judge-failing`: the MacBook Cribl Edge judge Process Set has not
-  reported `judge_process_start_time_seconds` to VictoriaMetrics for six
-  minutes.
 - `hermes-llm-failures`: Hermes virtual keys in VictoriaMetrics returned
   server errors over 15 minutes.
 - `zdr-key-non-zdr-model`: a key in `grafana_stack_alert_zdr_only_keys`
   requested a model in `grafana_stack_alert_zdr_false_models`.
 
-`templates/alerting/rules-ai-efficiency.yml.j2` provisions ten warning rules in the
-`ai-efficiency` group. They read the Claude session, Claude and Codex usage and
-agent launch series: context per message, startup context by repository, tool output,
-main-session tokens per finished delegate, launch success, refusals, background share,
-Codex input per turn, a lane that keeps failing, and subscription use. Each limit sits
-beside its rule in the template.
+`templates/alerting/rules-ai-efficiency.yml.j2` provisions ten info rules and three
+alert rules in the `ai-efficiency` group. They read the Claude session, Claude and
+Codex usage and agent launch series: context per message, startup context by
+repository, tool output, main-session tokens per finished delegate, launch success,
+refusals, background share, Codex input per turn, a lane that keeps failing, and
+subscription use. Each limit and severity sits beside its rule in the template.
+The Codex limit reset and agent week reset rules evaluate every 10 minutes
+without a hold. An agent week counts as reset only when its use falls by more
+than 5 points to under 10 percent. Set `grafana_stack_ai_news_slack_channel` to
+a Slack channel ID to send only those two alerts to the `ai-news-slack` contact
+point; it defaults to empty, which leaves them on the existing general alert
+route.
 
-`templates/alerting/rules-phoenix.yml.j2` provisions two warning rules in the
-`phoenix-database` group: `phoenix-postgres-exporter-down` checks the
+`templates/alerting/rules-phoenix.yml.j2` provisions one alert and one info rule in
+the `phoenix-database` group: `phoenix-postgres-exporter-down` checks the
 `phoenix_postgres` scrape and `pg_up`; `phoenix-postgres-long-transaction`
 checks the oldest transaction age against
 `grafana_stack_alert_phoenix_postgres_max_transaction_seconds` (600 seconds by
 default).
 
-`templates/alerting/rules-git-mirror.yml.j2` provisions two warning rules in
-the `git-mirror-sync` group: `git-mirror-sync-stale` checks the last successful
+`templates/alerting/rules-git-mirror.yml.j2` provisions one alert and one info rule
+in the `git-mirror-sync` group: `git-mirror-sync-stale` checks the last successful
 sync age against 12 hours, and `git-mirror-sync-failed` checks the sync status.
 The group is rendered only when inventory contains a host in
 `git_mirror_group`; both rules keep `noDataState: Alerting` so a deployed mirror
@@ -115,11 +118,6 @@ GRAFANA_URL="$GRAFANA_URL" GRAFANA_API_TOKEN="$GRAFANA_API_TOKEN" \
 GRAFANA_ALERT_CRIBL_HEC_URL="$GRAFANA_ALERT_CRIBL_HEC_URL" \
 SPLUNK_HEC_TOKEN="$SPLUNK_HEC_TOKEN" \
   tests/alerts/fire-ai-alert.sh router-down
-
-GRAFANA_URL="$GRAFANA_URL" GRAFANA_API_TOKEN="$GRAFANA_API_TOKEN" \
-GRAFANA_ALERT_CRIBL_HEC_URL="$GRAFANA_ALERT_CRIBL_HEC_URL" \
-SPLUNK_HEC_TOKEN="$SPLUNK_HEC_TOKEN" \
-  tests/alerts/fire-ai-alert.sh judge-down
 
 GRAFANA_URL="$GRAFANA_URL" GRAFANA_API_TOKEN="$GRAFANA_API_TOKEN" \
 GRAFANA_ALERT_CRIBL_HEC_URL="$GRAFANA_ALERT_CRIBL_HEC_URL" \

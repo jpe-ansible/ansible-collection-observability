@@ -10,9 +10,9 @@
 ## hermes_gateway_restart_requested, hermes_cron_scheduler_*,
 ## hermes_cron_jobs_* and hermes_cron_store_* through its OpenTelemetry
 ## exporter. hermes_cron_run_outcome{agent,job,outcome} is a gauge from the
-## cribl_stream hermes_cron_to_metrics pipeline; its outcome values are
-## delivered, silent, undeliverable and failed, and only "failed" is a
-## failure — silent and undeliverable are expected, handled outcomes.
+## cribl_stream hermes_cron_to_metrics pipeline; completed records agent
+## success, while delivered, silent and undeliverable describe delivery.
+## failed, timed_out_idle and timed_out_wall are failures.
 ##
 ## Absence vs. value: hermes-gateway-down uses noDataState NoData, so a
 ## vanished hermes_gateway_up series stays quiet there; hermes-metrics-absent
@@ -56,7 +56,7 @@ groups:
         for: 5m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: >-
             Hermes gateway reports down: hermes_gateway_up is
@@ -86,7 +86,7 @@ groups:
         for: 15m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "No hermes_gateway_up series for 15m; the gateway is unobservable. Runbook: check the Hermes cron output channel."
 
@@ -113,7 +113,7 @@ groups:
         for: 10m
         noDataState: OK
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "Hermes cron scheduler heartbeat is stale. Runbook: check the Hermes cron output channel."
           description: >-
@@ -144,7 +144,7 @@ groups:
         for: 5m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: >-
             The Hermes cron store is not writable: hermes_cron_store_writable
@@ -174,7 +174,7 @@ groups:
         for: 30m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: >-
             {{ '{{' }} $values.A {{ '}}' }} Hermes cron job(s) are overdue
@@ -204,7 +204,7 @@ groups:
         for: 15m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: alert}
         annotations:
           summary: >-
             The last successful Hermes cron run was {{ '{{' }} $values.A {{ '}}' }}
@@ -234,7 +234,7 @@ groups:
               refId: B
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             hermes_cron_store_skipped_runs rose by {{ '{{' }} $values.A {{ '}}' }}
@@ -263,7 +263,7 @@ groups:
         for: 15m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
             A Hermes gateway restart has been requested for 15 minutes:
@@ -278,7 +278,7 @@ groups:
             relativeTimeRange: {from: 300, to: 0}
             datasourceUid: victoriametrics
             model:
-              expr: count(hermes_cron_run_outcome{outcome="failed"})
+              expr: count(hermes_cron_run_outcome{outcome=~"failed|timed_out_idle|timed_out_wall"})
               instant: true
               refId: A
           - refId: B
@@ -293,9 +293,9 @@ groups:
         for: 10m
         noDataState: NoData
         execErrState: Error
-        labels: {severity: warning}
+        labels: {severity: info}
         annotations:
           summary: >-
-            {{ '{{' }} $values.A {{ '}}' }} Hermes cron run series report
-            outcome="failed" (hermes_cron_run_outcome). Runbook: check the
+            {{ '{{' }} $values.A {{ '}}' }} Hermes cron run series report a
+            failed or timed-out outcome (hermes_cron_run_outcome). Runbook: check the
             Hermes cron output channel.

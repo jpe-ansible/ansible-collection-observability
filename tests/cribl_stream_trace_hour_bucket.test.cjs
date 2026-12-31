@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Execute the Langfuse trace-hour Code function extracted from the pipeline.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

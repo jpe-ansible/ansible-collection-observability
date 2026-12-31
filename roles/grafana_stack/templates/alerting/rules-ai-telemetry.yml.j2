@@ -65,7 +65,7 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-code}
+        labels: {severity: alert, stream: claude-code}
         annotations:
           summary: "Claude Code has emitted no token telemetry for 6 hours."
 
@@ -92,7 +92,7 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-code}
+        labels: {severity: alert, stream: claude-code}
         annotations:
           summary: "Claude Code has emitted no cost telemetry for 6 hours."
 
@@ -128,7 +128,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: >-
             Claude JSONL ETL has pushed nothing for 6 hours. Check whether
@@ -158,7 +158,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: >-
             No Claude JSONL cache-creation telemetry for 6 hours; the 5m/1h
@@ -187,7 +187,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: codex}
+        labels: {severity: alert, stream: codex}
         annotations:
           summary: "Codex has emitted no turn telemetry for 3 days."
 
@@ -222,6 +222,43 @@ groups:
         for: 1h
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: "Claude JSONL ETL series exist but their total has not advanced in 6 hours."
+{% if cribl_stream_trace_archive_cold_enabled | default(false) | string | lower == 'true' %}
+
+  - orgId: 1
+    name: trace-archive
+    folder: {{ grafana_stack_alert_folder }}
+    interval: 5m
+    rules:
+      - uid: trace-archive-cold-failing
+        title: Cold trace archive drops or fails
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                sum by (host) (sum_over_time(cribl_logstream_total_dropped_events{output="s3:trace_archive_cold"}[1h])) > 0
+                or
+                max by (host) (min_over_time(cribl_logstream_health_outputs{output="s3:trace_archive_cold"}[30m])) > 0
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: alert, stream: trace-archive}
+        annotations:
+          summary: "{{ '{{' }} $labels.host {{ '}}' }} drops traces for the cold archive or cannot send them. Repair: observability."
+{% endif %}

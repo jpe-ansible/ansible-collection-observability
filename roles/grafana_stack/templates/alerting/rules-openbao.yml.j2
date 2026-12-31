@@ -66,7 +66,7 @@ groups:
         for: 1m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "OpenBao Raft Autopilot reports an unhealthy cluster or member."
 
@@ -93,7 +93,7 @@ groups:
         for: 1m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "OpenBao Raft failure tolerance fell below two."
 
@@ -120,7 +120,7 @@ groups:
         for: 1m
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: "OpenBao leader changed more than once in 15 minutes."
 {% endif %}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import subprocess
 from urllib.parse import parse_qs, urlsplit
@@ -69,6 +70,20 @@ def _compose(**overrides) -> dict:
     return yaml.safe_load(template.render(**context))
 
 
+def test_redis_password_is_only_in_its_configuration_and_the_client_environment():
+    password = "fixture-redis-password"
+    redis = _compose(langfuse_docker_redis_auth=password)["services"]["redis"]
+    assert redis.pop("environment") == {"REDISCLI_AUTH": password}
+    assert password not in str(redis)
+    assert f"{_defaults()['langfuse_docker_data_dir']}/redis.conf:{redis['command'][1]}:ro" in redis["volumes"]
+
+    config = jinja2.Environment()
+    config.filters["to_json"] = json.dumps
+    template = config.from_string((ROLE / "templates/redis.conf.j2").read_text(encoding="utf-8"))
+    lines = template.render(langfuse_docker_redis_auth=password).splitlines()
+    assert lines[0] == f"requirepass {json.dumps(password)}"
+
+
 def test_role_arguments_have_no_environment_specific_defaults_and_match_required_values():
     defaults = _defaults()
     options = yaml.safe_load(
@@ -133,7 +148,9 @@ def test_rendered_compose_uses_caller_inputs_and_keeps_required_services_healthy
     worker = services["langfuse-worker"]["environment"]
     web = services["langfuse-web"]
 
-    assert set(services) == {"postgres", "clickhouse", "redis", "langfuse-worker", "langfuse-worker-2", "langfuse-web"}
+    assert set(services) == {
+        "postgres", "clickhouse", "redis", "redis-exporter", "langfuse-worker", "langfuse-worker-2", "langfuse-web",
+    }
     assert services["redis"]["stop_grace_period"] == "5m"
     assert web["ports"] == ["31847:3000"]
     assert web["environment"]["NEXTAUTH_URL"] == "https://langfuse.example.invalid"
@@ -154,6 +171,17 @@ def test_rendered_compose_uses_caller_inputs_and_keeps_required_services_healthy
             "clickhouse": {"condition": "service_healthy"},
             "redis": {"condition": "service_healthy"},
         }
+
+
+def test_redis_exporter_reports_the_length_of_both_ingestion_queues():
+    services = _compose(langfuse_docker_redis_exporter_port=39121)["services"]
+    exporter = services["redis-exporter"]
+    assert exporter["ports"] == ["39121:9121"]
+    assert exporter["environment"]["REDIS_ADDR"] == "redis://redis:6379"
+    assert exporter["environment"]["REDIS_PASSWORD"] == services["langfuse-worker"]["environment"]["REDIS_AUTH"]
+    assert exporter["environment"]["REDIS_EXPORTER_CHECK_SINGLE_KEYS"].split(",") == [
+        f"bull:{queue}:{state}" for queue in ("ingestion-queue", "otel-ingestion-queue") for state in ("wait", "failed")
+    ]
 
 
 def test_external_storage_and_extra_workers_keep_web_credentials_private():
@@ -218,7 +246,7 @@ def test_secret_files_reject_invalid_or_changed_inputs_without_replacement(tmp_p
     command = ["ansible-playbook", "-i", "localhost,", "-c", "local", str(play)]
     if case == "missing":
         command.append("--check")
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)
     assert result.returncode == (0 if case in {"match", "missing"} else 2), result.stdout
     if case == "missing":
         assert "changed=1" in result.stdout
@@ -266,7 +294,7 @@ def test_embedded_upgrades_require_a_stopped_private_archive_before_the_first_ho
     archive = modules.index("community.general.archive")
     assert modules.index("ansible.builtin.assert") < stop < archive < modules.index("ansible.builtin.include_tasks")
     assert tasks[stop][modules[stop]]["state"] == "stopped"
-    assert "ansible.builtin.assert" in modules[stop+1:archive]
+    assert "ansible.builtin.assert" in modules[stop + 1:archive]
     assert tasks[archive][modules[archive]]["mode"] == "0600"
     assert tasks[archive]["when"] == tasks[stop]["when"]
     assert not any(task.get("failed_when") is False for task in tasks)

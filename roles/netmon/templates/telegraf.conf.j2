@@ -89,5 +89,5 @@
   [outputs.http.headers]
     Content-Type = "application/json"
 {% if netmon_hec_token | default('') | length > 0 %}
-    Authorization = "Splunk {{ netmon_hec_token }}"
+    Authorization = "Splunk ${HEC_TOKEN}"
 {% endif %}

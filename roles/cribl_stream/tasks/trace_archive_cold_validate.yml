@@ -1,0 +1,26 @@
+---
+- name: Require complete cold trace archive settings
+  ansible.builtin.assert:
+    that:
+      - cribl_stream_trace_archive_cold_bucket | trim | length > 0
+      - cribl_stream_trace_archive_cold_region | trim | length > 0
+      - cribl_stream_trace_archive_cold_relay_port | int in range(1024, 65536)
+      - cribl_stream_trace_archive_cold_relay_port | int != cribl_stream_api_url | urlsplit('port') | int
+      - cribl_stream_trace_archive_cold_relay_access_key_id | trim | length == 20
+      - cribl_stream_trace_archive_cold_relay_secret_access_key | trim | length == 40
+      - cribl_stream_trace_archive_cold_crypt_password | trim | length > 0
+      - cribl_stream_trace_archive_cold_crypt_salt | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_role_id | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_secret_id | trim | length > 0
+      - cribl_stream_trace_archive_cold_openbao_role_path is match('^[A-Za-z0-9._/-]+$')
+    fail_msg: >-
+      The cold trace archive needs every setting, relay keys of 20 and 40
+      characters, and a relay port other than the port of Stream's own API.
+    quiet: true
+
+# On a shared disk, waiting cold files could fill it and block the first archive.
+- name: Require a separate filesystem for the cold staging folder
+  ansible.builtin.command:
+    argv: [mountpoint, -q, "{{ cribl_stream_install_dir }}/state/outputs/staging-cold"]
+  changed_when: false
+  check_mode: false

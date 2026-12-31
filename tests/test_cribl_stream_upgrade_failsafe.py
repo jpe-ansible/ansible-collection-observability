@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The Cribl Stream upgrade never leaves the node stopped.
 
 jacobpevans.observability.cribl_stream tasks/upgrade.yml stops the service, replaces the binary

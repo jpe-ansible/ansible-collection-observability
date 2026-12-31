@@ -22,7 +22,10 @@
 <30>Nov 20 00:20:38 hermes-example hermes[123456]: 2026-11-20 00:20:37,688 ERROR cron.scheduler: Job 'job-example' failed: TypeError: helper() missing 1 required positional argument: 'job_name'
 <133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,688 ERROR cron.scheduler: Job 'job-example' failed: TypeError: helper() missing 1 required positional argument: 'job_name'
 # Upstream v0.23.0 failure messages that must also count as failed (one sample each).
-<133>Nov 20 01:00:00 hermes-example hermes-file 2026-11-20 01:00:00,000 ERROR cron.scheduler: Job 'job-idle-example' idle for 600s (inactivity limit 600s) | last_activity=tool call | iteration=3/25 | tool=bash
+<133>Nov 20 01:00:00 hermes-example hermes-file 2026-11-20 01:00:00,000 ERROR cron.scheduler: Job 'job-idle-example' idle for 600s (inactivity limit 600s; activity re-read at raise: 600s) | last_activity=tool call | iteration=3/25 | tool=bash
+<133>Nov 20 01:00:01 hermes-example hermes-file 2026-11-20 01:00:01,000 ERROR cron.scheduler: Job 'job-idle-example' failed: TimeoutError: Cron job 'job-idle-example' idle for 600s (limit 600s) — last activity: tool call
+<133>Nov 20 01:01:00 hermes-example hermes-file 2026-11-20 01:01:00,000 ERROR cron.scheduler: Job 'job-wall-example' exceeded aggregate wall clock 900s (limit 900s)
+<133>Nov 20 01:01:01 hermes-example hermes-file 2026-11-20 01:01:01,000 ERROR cron.scheduler: Job 'job-wall-example' failed: TimeoutError: Cron job 'job-wall-example' exceeded aggregate wall clock 901s (limit 900s) after 12 API call(s); last activity 1s before the kill: tool call; session cron-session-example
 <133>Nov 20 01:01:00 hermes-example hermes-file 2026-11-20 01:01:00,000 ERROR cron.scheduler: Error processing job 111111111111: RuntimeError: agent crashed
 <133>Nov 20 01:02:00 hermes-example hermes-file 2026-11-20 01:02:00,000 ERROR cron.scheduler: Job '222222222222': Restart-safe cron worker dispatch failed: FileNotFoundError: worker binary missing
 <133>Nov 20 01:03:00 hermes-example hermes-file 2026-11-20 01:03:00,000 ERROR cron.scheduler: Job '333333333333': Restart-safe cron worker failed after handoff: ConnectionError: handoff lost
@@ -49,6 +52,8 @@
 # The markup guard output is the logger.error template in tasks/patches_retry_and_markup.yml.
 <131>Nov 20 02:04:00 hermes-example hermes-file 2026-11-20 02:04:00,000 ERROR cron.scheduler: Job 'job-example': final response contained unparsed tool-call markup — delivery suppressed
 <133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,689 INFO cron.scheduler: Job 'job-example' completed successfully
+<133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,690 INFO cron.scheduler: Job 'job-local-example' completed successfully
+<133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,691 INFO cron.scheduler: Job 'a1b2c3d4e5f6': delivered to slack:C0EXAMPLE via live adapter thread=- message_id=1234567890.000004
 <133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,690 ERROR cron.scheduler: Job 'job-example' session ended without a final assistant message (lifecycle=empty) — booking run as cron_incomplete_no_delivery
 <133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,691 INFO cron.scheduler: Cron job 'job-example' handed to restart-safe worker pid=1234 execution=abcdef012345 dispatch=scoped
 <133>Nov 20 00:20:38 hermes-example hermes-file 2026-11-20 00:20:37,692 ERROR cron.scheduler: Traceback (most recent call last):

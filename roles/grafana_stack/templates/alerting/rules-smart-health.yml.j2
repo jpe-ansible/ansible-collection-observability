@@ -57,7 +57,7 @@ groups:
         for: {{ grafana_stack_alert_smart_for }}
         noDataState: OK
         execErrState: Error
-        labels: {severity: critical, repeat: 24h}
+        labels: {severity: alert, repeat: 24h}
         annotations:
 {% if rule.uid == 'smart-disk-unhealthy' %}
           summary: >-

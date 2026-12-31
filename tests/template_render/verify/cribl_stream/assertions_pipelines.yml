@@ -56,7 +56,7 @@
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[2].id == 'drop'"
       - "\"sourcetype === 'mlx:metrics'\" in (_cribl_stream_meta_pipeline | from_yaml).functions[2].filter"
       - "'node_memory_used_percent === undefined' in (_cribl_stream_meta_pipeline | from_yaml).functions[2].filter"
-      - "'Math.floor(_time / 10) % 6 !== 0' in (_cribl_stream_meta_pipeline | from_yaml).functions[2].filter"
+      - "'_time' not in (_cribl_stream_meta_pipeline | from_yaml).functions[2].filter"
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[3].id == 'sampling'"
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[3].filter == \"sourcetype === 'traefik:syslog'\""
       - "(_cribl_stream_meta_pipeline | from_yaml).functions[3].conf.rules | length == 1"
@@ -66,7 +66,7 @@
     fail_msg: >-
       force_splunk_meta must render a leading span Drop, then the Drop of
       the complete macOS log, then the raw
-      mlx:metrics Drop that keeps one memory sample per minute for
+      mlx:metrics Drop that keeps only memory samples for
       Splunk, then the traefik 2xx/3xx Sampling at 1 in 10, before its
       metadata eval and mask functions
 

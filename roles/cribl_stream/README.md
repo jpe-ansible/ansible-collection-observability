@@ -27,7 +27,7 @@ Keep `cribl_stream_github_actions_enabled` on. Supply `cribl_stream_github_event
 Set `cribl_stream_github_events_dlq_metric` to the VictoriaMetrics selector for
 the dead-letter queue's `ApproximateNumberOfMessagesVisible`.
 
-## Examples
+## Usage
 
 ### Basic Deployment
 
@@ -80,21 +80,37 @@ nothing else changes. Finished files wait on
 disk until the store takes them, and a full disk blocks instead of dropping.
 
 `templates/outputs/s3_archive_path.yml.j2` is the only place that writes a path,
-for this and every later object-storage destination. A path always has seven
+for this and every later object-storage destination. A path always has six
 folders, then the machine that made the event and the Cribl machine:
 
 ```text
-kind=<kind>/source=<tool>/instance=<instance>/YYYY/MM/DD/HH/<host>-<cribl machine>-<id>.json.gz
+year=YYYY/month=MM/kind=<kind>/source=<tool>/instance=<instance>/day=DD/<host>-<cribl machine>-<id>.json.gz
 ```
 
-A pipeline sets `__archive_kind`, `__archive_source`, `__archive_instance` and
-`__archive_host`, and `__archive_time` when the event's own time is not `_time`.
-Use `all` for a level the source does not have; a missing label becomes
-`unknown`. Times are UTC.
+A pipeline sets `__archive_kind`, `__archive_source`, `__archive_instance`
+and `__archive_host`; `__archive_time` holds event time when it differs from
+`_time`. Missing source or host becomes `unknown`; an event without an instance
+identity uses `all`. Times are UTC.
 
 To replay stored spans, collect the files with the `Cribl` event breaker, set
 `__otlp` to `({type: 'traces', version: '1.3.1', extracted: true})` and send them
 to any OTLP destination.
+
+Set `cribl_stream_trace_archive_cold_enabled: true` to add an encrypted copy
+through a local rclone S3 relay. It uses the same paths and pipelines and writes
+to an existing bucket in `DEEP_ARCHIVE`. The relay listens only on loopback, runs
+under its own system user and gets short-lived AWS credentials through its own
+OpenBao login. Set every
+`cribl_stream_trace_archive_cold_*` value without a default; the relay key ID has
+20 characters, its secret 40, and crypt password and salt are rclone-obscured.
+
+Exactly one archive blocks. While the first archive is on, the cold copy drops
+events when more than 100 finished files of one worker process wait or its disk
+is full; with the first archive off, the cold copy blocks. A dropping or failing
+cold copy raises the alert `trace-archive-cold-failing`. Its staging folder,
+`state/outputs/staging-cold`, must be its own mount and normally holds a day
+of files. Disabling the copy removes the relay, its login and the output, and
+keeps files that were not uploaded.
 
 ### LLM span metrics (beta)
 
@@ -246,13 +262,13 @@ describes that lifecycle.
 The HEC input sends Grafana alert envelopes to `grafana_alerts_ntfy`. The
 pipeline creates one readable notification per envelope with the state, place,
 summary, time and links for up to five shown alerts. Its topic is `critical` if
-any shown alert is critical, `info` when all shown alerts are info, and `alert`
-for other severities or unreadable events. The title is the name of the alert,
+any shown alert is critical, `info` for alerts that open no ticket and for
+recoveries, and `alert` for the rest and for unreadable events. The title is the name of the alert,
 and the tag `observability` names the area; the ticket bridge finds the ticket by
 both. The tag `white_check_mark` marks a full recovery and closes the ticket. A
 `warning` without the label `ntfy: "true"` carries `no-zammad` and opens no ticket.
 
-Critical Nautobot drift events use the same pipeline and the `alert` topic.
+Critical Nautobot drift events use the same pipeline and the `observability` topic.
 Their message includes the missing and extra counts, up to five names from each
 list, and the tag drift count. Other drift severities and unreadable drift
 events do not produce hub notifications.

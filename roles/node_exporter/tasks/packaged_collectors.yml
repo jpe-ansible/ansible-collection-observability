@@ -34,7 +34,7 @@
 - name: Run only the apt collector timer on guests
   when:
     - not ansible_check_mode
-    - ansible_facts.virtualization_type | default('') != 'docker'
+    - ansible_facts['service_mgr'] == 'systemd'
   block:
     - name: Disable and stop the hardware timers the package provides
       ansible.builtin.systemd_service:

@@ -99,18 +99,18 @@ to any OTLP destination.
 Set `cribl_stream_trace_archive_cold_enabled: true` to add an encrypted copy
 through a local rclone S3 relay. It uses the same paths and pipelines and writes
 to an existing bucket in `DEEP_ARCHIVE`. The relay listens only on loopback, runs
-under its own system user and reads short-lived AWS credentials through its own
-OpenBao login, which needs only the AWS role path. Set every
+under its own system user and gets short-lived AWS credentials through its own
+OpenBao login. Set every
 `cribl_stream_trace_archive_cold_*` value without a default; the relay key ID has
 20 characters, its secret 40, and crypt password and salt are rclone-obscured.
 
 Exactly one archive blocks. While the first archive is on, the cold copy drops
 events when more than 100 finished files of one worker process wait or its disk
 is full; with the first archive off, the cold copy blocks. A dropping or failing
-cold copy raises the Grafana alert `trace-archive-cold-failing`. Its staging
-folder, `state/outputs/staging-cold`, must be a mount of its own and holds a
-whole day of files in normal use. Disabling the copy removes the relay, its
-login and the output, and keeps files that were not uploaded.
+cold copy raises the alert `trace-archive-cold-failing`. Its staging folder,
+`state/outputs/staging-cold`, must be its own mount and normally holds a day
+of files. Disabling the copy removes the relay, its login and the output, and
+keeps files that were not uploaded.
 
 ### LLM span metrics (beta)
 

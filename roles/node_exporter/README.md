@@ -73,7 +73,7 @@ doppler run -- ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 | `node_exporter_install_dir` | `/opt/node_exporter` | Versioned install root. |
 | `node_exporter_textfile_collector_enabled` | `true` | Enable the textfile collector. |
 | `node_exporter_textfile_collector_dir` | `/var/lib/node_exporter/textfile_collector` | Drop `*.prom` files here to expose custom metrics. |
-| `node_exporter_package_metrics_enabled` | `true` | Manage apt metrics on Debian family guests only. |
+| `node_exporter_package_metrics_enabled` | `true` | Collect apt metrics on Debian family guests. `false` leaves an installed collector unread. |
 | `node_exporter_package_metrics_dir` | `/var/lib/prometheus/node-exporter` | Additional directory to read for the packaged apt collector. |
 | `node_exporter_extra_args` | `[]` | Extra CLI flags appended to `ExecStart`. |
 

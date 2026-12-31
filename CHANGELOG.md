@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.1...v0.36.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** name the run in the job duration metric ([#263](https://github.com/jpe-ansible/ansible-collection-observability/issues/263)) ([519899d](https://github.com/jpe-ansible/ansible-collection-observability/commit/519899ddd5338e28b0bdcc5274224c213fd83d9e))
+
 ## [0.36.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.0...v0.36.1) (2026-12-31)
 
 

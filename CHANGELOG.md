@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.41.0...v0.41.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** send Langfuse one trace update per new set of values ([#210](https://github.com/jpe-ansible/ansible-collection-observability/issues/210)) ([8f504f9](https://github.com/jpe-ansible/ansible-collection-observability/commit/8f504f9b7a1fcf38a033fd4af522d9aa724b5876))
+
 ## [0.41.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.40.0...v0.41.0) (2026-12-31)
 
 

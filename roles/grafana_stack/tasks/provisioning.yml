@@ -102,7 +102,6 @@
     - rules-pve-headroom
     - rules-smart-health
     - rules-capacity
-    - rules-guest-packages
     - rules-hindsight
     - rules-phoenix
     - rules-ai

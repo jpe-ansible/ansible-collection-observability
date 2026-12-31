@@ -1,3 +1,3 @@
 ---
 minor_changes:
-  - node_exporter and grafana_stack - Collect package metrics and alert on overdue upgrades and stale lists on guests.
+  - node_exporter - Collect the pending package upgrades and the age of the package lists on guests.

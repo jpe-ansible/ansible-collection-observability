@@ -95,7 +95,7 @@
             == [0]
           - _restart_rule.for == '15m'
           - _restart_rule.labels.severity == 'info'
-          - "'count(hermes_cron_run_outcome{outcome=\"failed\"})' in _failures_expr"
+          - "'count(hermes_cron_run_outcome{outcome=~\"failed|timed_out_idle|timed_out_wall\"})' in _failures_expr"
           - _failures_rule.data[1].model.conditions[0].evaluator.params
             == [0]
           - _failures_rule.for == '10m'

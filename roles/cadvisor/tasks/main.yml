@@ -21,11 +21,18 @@
     mode: "0644"
   notify: Restart cadvisor
 
+# A preview of a first install has no compose file that Compose could read.
+- name: Check for the cAdvisor compose file
+  ansible.builtin.stat:
+    path: "{{ cadvisor_data_dir }}/docker-compose.yml"
+  register: cadvisor_compose_file
+
 - name: Deploy cAdvisor via docker compose
   community.docker.docker_compose_v2:
     project_src: "{{ cadvisor_data_dir }}"
     state: present
   register: cadvisor_compose
+  when: not ansible_check_mode or cadvisor_compose_file.stat.exists
 
 - name: Verify cAdvisor metrics endpoint
   ansible.builtin.uri:

@@ -29,3 +29,25 @@
     fail_msg: >-
       openbao audit _time must come from the record's own "time" field (and
       keep the header time when there is none). Got {{ _audit_time_eval.stdout }}.
+
+- name: Evaluate the sourcetype of the secret-age report and of an audit record
+  ansible.builtin.command:
+    argv:
+      - node
+      - -e
+      - >-
+        const f = new Function('source', 'sourcetype', 'return ' + process.argv[1]);
+        console.log(JSON.stringify([
+        f('openbao-secret-age', 'openbao:audit'), f('openbao-audit', 'openbao:audit')]))
+      - >-
+        {{ ((_cribl_stream_ai_pipeline | from_yaml).functions
+           | selectattr('filter', 'search', 'in_ai_openbao_audit') | first).conf.add
+           | selectattr('name', 'equalto', 'sourcetype') | map(attribute='value') | first }}
+  register: _secret_age_sourcetype
+  changed_when: false
+
+- name: Assert only the secret-age report leaves the audit sourcetype
+  ansible.builtin.assert:
+    that:
+      - (_secret_age_sourcetype.stdout | from_json) == ['openbao:secret_age', 'openbao:audit']
+    fail_msg: "Got {{ _secret_age_sourcetype.stdout }}."

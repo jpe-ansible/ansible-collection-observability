@@ -38,7 +38,7 @@ groups:
         for: {{ grafana_stack_alert_pve_quorum_for }}
         noDataState: Alerting
         execErrState: Error
-        labels: {severity: critical}
+        labels: {severity: alert}
         annotations:
           summary: >-
             PVE cluster quorum is lost or fewer than

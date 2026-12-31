@@ -1,5 +1,83 @@
 # Changelog
 
+## [0.37.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.3...v0.37.0) (2026-12-31)
+
+
+### Features
+
+* **grafana_stack:** alert on a failed Mac deployment ([#264](https://github.com/jpe-ansible/ansible-collection-observability/issues/264)) ([7616fb3](https://github.com/jpe-ansible/ansible-collection-observability/commit/7616fb3623431871dda524d18b6957905d38f977))
+
+## [0.36.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.2...v0.36.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cadvisor:** let a check run pass before the first install ([#267](https://github.com/jpe-ansible/ansible-collection-observability/issues/267)) ([44411ba](https://github.com/jpe-ansible/ansible-collection-observability/commit/44411bac590e3731c56824fb1a24f7d036440182))
+
+## [0.36.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.1...v0.36.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** name the run in the job duration metric ([#263](https://github.com/jpe-ansible/ansible-collection-observability/issues/263)) ([519899d](https://github.com/jpe-ansible/ansible-collection-observability/commit/519899ddd5338e28b0bdcc5274224c213fd83d9e))
+
+## [0.36.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.0...v0.36.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** give the secret-age report its own sourcetype ([#255](https://github.com/jpe-ansible/ansible-collection-observability/issues/255)) ([df4c598](https://github.com/jpe-ansible/ansible-collection-observability/commit/df4c5989ea5987bc6fd0302b27b2fd537a6c2a91))
+
+## [0.36.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.3...v0.36.0) (2026-12-30)
+
+
+### Features
+
+* **grafana_stack:** alert on subscription use per account ([#254](https://github.com/jpe-ansible/ansible-collection-observability/issues/254)) ([d315cf8](https://github.com/jpe-ansible/ansible-collection-observability/commit/d315cf842bd39256a5434c5d7d254703fe85a8dd))
+
+## [0.35.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.2...v0.35.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **pve_syslog_forwarder:** read recent task logs without a pause ([#251](https://github.com/jpe-ansible/ansible-collection-observability/issues/251)) ([9fec1fe](https://github.com/jpe-ansible/ansible-collection-observability/commit/9fec1fe7512720603665bf136bbdf72ded4e5844))
+
+## [0.35.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.1...v0.35.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **clickhouse:** read a stopped server's version before an upgrade ([#247](https://github.com/jpe-ansible/ansible-collection-observability/issues/247)) ([9ae47b2](https://github.com/jpe-ansible/ansible-collection-observability/commit/9ae47b2c244e44a2e261a408e60a117ebc1043e9))
+
+## [0.35.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.0...v0.35.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **grafana_stack:** count an agent week as reset only near zero ([#242](https://github.com/jpe-ansible/ansible-collection-observability/issues/242)) ([b8d098d](https://github.com/jpe-ansible/ansible-collection-observability/commit/b8d098daa1208197bca958a0a95f1a197196d587))
+
+## [0.35.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.34.0...v0.35.0) (2026-12-29)
+
+
+### Features
+
+* **alerts:** send fewer messages below critical ([#239](https://github.com/jpe-ansible/ansible-collection-observability/issues/239)) ([c2375f8](https://github.com/jpe-ansible/ansible-collection-observability/commit/c2375f8d6ec9b44e0a8a2e02a6c0c49ea4a000e1))
+
+## [0.34.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.7...v0.34.0) (2026-12-29)
+
+
+### Features
+
+* **cribl_stream:** add authkey values to the redaction rules ([#235](https://github.com/jpe-ansible/ansible-collection-observability/issues/235)) ([da5d6d1](https://github.com/jpe-ansible/ansible-collection-observability/commit/da5d6d16c16fc70044a5238d5a5ec29625f3d289))
+* **grafana_stack:** give every alert rule one of three levels ([#193](https://github.com/jpe-ansible/ansible-collection-observability/issues/193)) ([8f8071a](https://github.com/jpe-ansible/ansible-collection-observability/commit/8f8071af5b737f5173bab6574eb5febcaded0eb5))
+
+
+### Bug Fixes
+
+* **clickhouse_docker:** pass the client's passwords by environment and input ([#232](https://github.com/jpe-ansible/ansible-collection-observability/issues/232)) ([db3c98b](https://github.com/jpe-ansible/ansible-collection-observability/commit/db3c98b82e9920224487fdc2257bdc0eceeebf1d))
+* **netmon:** give Telegraf its collector token by the environment ([#234](https://github.com/jpe-ansible/ansible-collection-observability/issues/234)) ([2e050f7](https://github.com/jpe-ansible/ansible-collection-observability/commit/2e050f7057c6516fcdfd9db411c3dc39e693a994))
+* **observability:** keep files with credentials readable by their owner only ([#231](https://github.com/jpe-ansible/ansible-collection-observability/issues/231)) ([1a1bb65](https://github.com/jpe-ansible/ansible-collection-observability/commit/1a1bb6573fb7a0bab6710cd3cbda327f206bc9f0))
+
 ## [0.33.7](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.33.6...v0.33.7) (2026-12-29)
 
 

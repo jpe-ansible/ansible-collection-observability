@@ -65,7 +65,7 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-code}
+        labels: {severity: alert, stream: claude-code}
         annotations:
           summary: "Claude Code has emitted no token telemetry for 6 hours."
 
@@ -92,7 +92,7 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-code}
+        labels: {severity: alert, stream: claude-code}
         annotations:
           summary: "Claude Code has emitted no cost telemetry for 6 hours."
 
@@ -128,7 +128,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: >-
             Claude JSONL ETL has pushed nothing for 6 hours. Check whether
@@ -158,7 +158,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: >-
             No Claude JSONL cache-creation telemetry for 6 hours; the 5m/1h
@@ -187,7 +187,7 @@ groups:
         for: 30m
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: codex}
+        labels: {severity: alert, stream: codex}
         annotations:
           summary: "Codex has emitted no turn telemetry for 3 days."
 
@@ -222,7 +222,7 @@ groups:
         for: 1h
         noDataState: OK
         execErrState: Error
-        labels: {severity: warning, stream: claude-jsonl-etl}
+        labels: {severity: alert, stream: claude-jsonl-etl}
         annotations:
           summary: "Claude JSONL ETL series exist but their total has not advanced in 6 hours."
 {% if cribl_stream_trace_archive_cold_enabled | default(false) | string | lower == 'true' %}

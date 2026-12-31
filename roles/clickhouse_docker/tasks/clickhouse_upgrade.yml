@@ -30,10 +30,11 @@
   ansible.builtin.command:
     cmd: >-
       docker compose -f {{ clickhouse_docker_data_dir }}/docker-compose.yml
-      exec -T {{ clickhouse_docker_service }}
+      exec -T -e CLICKHOUSE_PASSWORD {{ clickhouse_docker_service }}
       clickhouse-client --user {{ clickhouse_docker_app_user }}
-      --password {{ clickhouse_docker_app_password }}
       --query "SELECT version()"
+  environment:
+    CLICKHOUSE_PASSWORD: "{{ clickhouse_docker_app_password }}"
   register: clickhouse_docker_hop_version
   changed_when: false
   retries: 30

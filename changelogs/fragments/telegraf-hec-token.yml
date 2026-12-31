@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - netmon, unifi_metrics - Pass the collector token to Telegraf by the container environment.

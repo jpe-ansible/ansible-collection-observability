@@ -292,7 +292,7 @@
     dest: "{{ cribl_stream_install_dir }}/local/cribl/inputs.yml"
     owner: "{{ cribl_stream_user }}"
     group: "{{ cribl_stream_group }}"
-    mode: "0644"
+    mode: "0600"
   no_log: true
   notify: Restart cribl stream
   tags:

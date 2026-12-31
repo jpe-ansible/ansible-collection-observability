@@ -29,5 +29,9 @@ services:
     network_mode: {{ unifi_metrics_telegraf_network_mode }}
     depends_on:
       - unpoller
+{% if unifi_metrics_hec_token | default('') | length > 0 %}
+    environment:
+      HEC_TOKEN: "{{ unifi_metrics_hec_token }}"
+{% endif %}
     volumes:
       - {{ unifi_metrics_data_dir }}/telegraf.conf:/etc/telegraf/telegraf.conf:ro

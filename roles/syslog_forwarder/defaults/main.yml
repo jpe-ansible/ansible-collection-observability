@@ -74,7 +74,7 @@ syslog_forwarder_program_routes: >-
 # the catch-all forward to Cribl/Splunk. Each input's `tag` becomes the
 # $programname on the emitted messages (so a program route above can also split
 # it onto a family port). Empty by default — set per group_vars for guests with
-# a file-only logger (e.g. qbittorrent-nox).
+# a file-only logger.
 # Format: [{file: <abs path>, tag: <programname>, <imfile param>: <value>, ...}].
 # Keys beyond file/tag are optional imfile input parameters, rendered quoted
 # and only when set — file/tag render positionally, and the ruleset stays the

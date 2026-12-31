@@ -23,7 +23,15 @@ def test_the_rules_read_the_job_metric_and_reach_the_right_channel():
         expression = rules[uid]["data"][0]["model"]["expr"]
         assert "count_over_time" in expression
         assert metric in expression
+    # Each run counts once, however often a sample of it arrives.
+    assert rules["github-actions-pr-failure-ratio"]["data"][0]["model"]["expr"].count("by (org, repo, run_id)") == 3
     assert {uid for uid, rule in rules.items() if rule["labels"].get("ntfy") == "true"} == {
         "github-actions-pr-failure-ratio", "github-actions-open-pr-count-high"}
-    assert {rule["labels"]["severity"] for rule in rules.values()} == {"warning"}
+    assert {uid: rule["labels"]["severity"] for uid, rule in rules.items()} == {
+        "github-actions-queue-p95": "info",
+        "github-actions-pr-failure-ratio": "alert",
+        "github-actions-stalled-pr": "info",
+        "github-actions-open-pr-count-high": "info",
+        "github-actions-scheduled-ci-failure": "info",
+    }
     assert {rule["data"][0]["datasourceUid"] for rule in rules.values()} == {"victoriametrics"}

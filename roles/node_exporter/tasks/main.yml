@@ -136,6 +136,13 @@
   tags:
     - node_exporter
 
+- name: Configure the packaged apt collector
+  ansible.builtin.import_tasks: packaged_collectors.yml
+  when:
+    - node_exporter_package_metrics_enabled | bool
+    - ansible_facts['os_family'] == 'Debian'
+  tags: [node_exporter]
+
 - name: Detect if running inside a system container
   # systemd-detect-virt --container: exit 0 = inside a container, exit 1 = not.
   ansible.builtin.command: systemd-detect-virt --container

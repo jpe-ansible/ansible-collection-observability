@@ -1,0 +1,58 @@
+---
+- name: Create the packaged apt collector output directory
+  ansible.builtin.file:
+    path: "{{ node_exporter_package_metrics_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Debian 12 installs its own exporter with the collectors. This role's unit owns the port.
+- name: Mask the exporter unit of the distribution
+  ansible.builtin.file:
+    src: /dev/null
+    dest: /etc/systemd/system/prometheus-node-exporter.service
+    state: link
+
+- name: Install the packaged collectors without hardware tools
+  ansible.builtin.apt:
+    name: prometheus-node-exporter-collectors
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Let apt-daily refresh the lists that the collector reads
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/02periodic-package-lists
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Run only the apt collector timer on guests
+  when:
+    - not ansible_check_mode
+    - ansible_facts.virtualization_type | default('') != 'docker'
+  block:
+    - name: Disable and stop the hardware timers the package provides
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: false
+        state: stopped
+      loop:
+        - prometheus-node-exporter-ipmitool-sensor.timer
+        - prometheus-node-exporter-mellanox-hca-temp.timer
+        - prometheus-node-exporter-nvme.timer
+        - prometheus-node-exporter-smartmon.timer
+      register: node_exporter_timer
+      failed_when: >-
+        node_exporter_timer is failed and
+        'Could not find the requested service' not in node_exporter_timer.msg
+
+    - name: Enable and start the apt collector timer
+      ansible.builtin.systemd_service:
+        name: prometheus-node-exporter-apt.timer
+        enabled: true
+        state: started

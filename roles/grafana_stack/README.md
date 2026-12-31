@@ -94,6 +94,9 @@ a Slack channel ID to send only those two alerts to the `ai-news-slack` contact
 point; it defaults to empty, which leaves them on the existing general alert
 route.
 
+`templates/alerting/rules-guest-packages.yml.j2` alerts when a guest has pending
+upgrades for 14 days or its package lists stay over seven days old for a day.
+
 `templates/alerting/rules-phoenix.yml.j2` provisions one alert and one info rule in
 the `phoenix-database` group: `phoenix-postgres-exporter-down` checks the
 `phoenix_postgres` scrape and `pg_up`; `phoenix-postgres-long-transaction`

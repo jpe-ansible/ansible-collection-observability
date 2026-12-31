@@ -90,6 +90,16 @@ argument_specs:
         type: path
         default: /var/lib/node_exporter/textfile_collector
 
+      node_exporter_package_metrics_enabled:
+        description: Collect pending upgrades and package list age on Debian family guests.
+        type: bool
+        default: true
+
+      node_exporter_package_metrics_dir:
+        description: Directory the exporter reads for the packaged apt collector's metrics.
+        type: path
+        default: /var/lib/prometheus/node-exporter
+
       node_exporter_extra_args:
         description: >-
           Additional command-line flags appended verbatim to the service

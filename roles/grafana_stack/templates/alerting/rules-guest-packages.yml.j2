@@ -1,0 +1,52 @@
+## Grafana evaluates current package metrics and tracks the duration of each condition.
+apiVersion: 1
+
+groups:
+{% if grafana_stack_prometheus_url | trim | length > 0 %}
+  - orgId: 1
+    name: guest-packages
+    folder: {{ grafana_stack_alert_folder }}
+    interval: {{ grafana_stack_alert_eval_interval }}
+    rules:
+{% for rule in [
+     {'uid': 'guest-pending-upgrades-overdue', 'title': 'Guest package upgrades overdue', 'for': '14d',
+      'expr': 'sum by (guest) (apt_upgrades_pending{job="guest_node_exporter"}) > 0',
+      'summary': 'has had pending package upgrades for more than 14 days.',
+      'description': 'Check the weekly guest upgrade job for its group.'},
+     {'uid': 'guest-package-lists-stale', 'title': 'Guest package lists stale', 'for': '1d',
+      'expr': 'time() - max by (guest) (apt_package_cache_timestamp_seconds{job="guest_node_exporter"}) > 604800',
+      'summary': 'has package lists older than seven days.',
+      'description': 'The pending upgrade count is unreliable. Check the apt-daily timer.'}
+   ] %}
+      - uid: {{ rule.uid }}
+        title: {{ rule.title }}
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: {{ grafana_stack_community_datasource_uid }}
+            model:
+              expr: >-
+                {{ rule.expr }}
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: {{ rule.for }}
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: alert}
+        annotations:
+          summary: >-
+            Guest {{ '{{' }} $labels.guest {{ '}}' }} {{ rule.summary }}
+          description: >-
+            {{ rule.description }}
+{% endfor %}
+{% endif %}

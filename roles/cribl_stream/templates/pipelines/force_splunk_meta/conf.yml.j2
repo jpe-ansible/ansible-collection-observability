@@ -31,12 +31,11 @@ functions:
     disabled: false
     conf: {}
   # Raw Mac Edge system metrics: Splunk's only reader is the serving-host
-  # memory alert, which averages node_memory_used_percent. Keep those events,
-  # one 10 s poll in six (one per minute); per-process footprint and every
-  # other mlx:metrics event still reach both metric stores through the MLX
-  # metrics pack leg.
+  # memory alert, which averages node_memory_used_percent. Keep those events;
+  # per-process footprint and every other mlx:metrics event still reach both
+  # metric stores through the MLX metrics pack leg.
   - id: drop
-    filter: "sourcetype === 'mlx:metrics' && (node_memory_used_percent === undefined || Math.floor(_time / 10) % 6 !== 0)"
+    filter: "sourcetype === 'mlx:metrics' && node_memory_used_percent === undefined"
     disabled: false
     conf: {}
   # Traefik access logs: both proxy alerts read only 5xx (openbao 502/503

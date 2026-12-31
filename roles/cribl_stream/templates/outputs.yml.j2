@@ -12,6 +12,19 @@ outputs:
 
 {% endif %}
 {% if cribl_stream_trace_archive_enabled | default(false) | bool %}
+{% set cribl_stream_trace_archive_output_id = 'trace_archive' %}
+{% include 'outputs/trace_archive.yml.j2' %}
+
+{% endif %}
+{% if cribl_stream_trace_archive_cold_enabled | default(false) | bool %}
+{% set cribl_stream_trace_archive_output_id = 'trace_archive_cold' %}
+{% set cribl_stream_trace_archive_endpoint = 'http://127.0.0.1:' ~ cribl_stream_trace_archive_cold_relay_port %}
+{% set cribl_stream_trace_archive_region = cribl_stream_trace_archive_cold_region %}
+{% set cribl_stream_trace_archive_bucket = cribl_stream_trace_archive_cold_bucket %}
+{% set cribl_stream_trace_archive_access_key_id = cribl_stream_trace_archive_cold_relay_access_key_id %}
+{% set cribl_stream_trace_archive_secret_access_key = cribl_stream_trace_archive_cold_relay_secret_access_key %}
+{% set cribl_stream_trace_archive_file_seconds = 86400 %}
+{% set cribl_stream_trace_archive_file_mb = 1024 %}
 {% include 'outputs/trace_archive.yml.j2' %}
 
 {% endif %}

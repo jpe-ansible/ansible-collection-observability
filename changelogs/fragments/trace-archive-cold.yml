@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - cribl_stream - Add an optional encrypted long-term copy of the trace archive through a local rclone relay.
+  - cribl_stream - Start every archive path with year and month; stored files keep their old path.
+  - grafana_stack - Alert when the long-term copy of the trace archive drops or cannot send files.

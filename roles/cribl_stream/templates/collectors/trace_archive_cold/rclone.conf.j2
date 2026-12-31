@@ -1,0 +1,15 @@
+[s3]
+type = s3
+provider = AWS
+env_auth = true
+region = {{ cribl_stream_trace_archive_cold_region }}
+storage_class = DEEP_ARCHIVE
+no_check_bucket = true
+
+[crypt]
+type = crypt
+remote = s3:
+filename_encryption = off
+directory_name_encryption = false
+password = {{ cribl_stream_trace_archive_cold_crypt_password }}
+password2 = {{ cribl_stream_trace_archive_cold_crypt_salt }}

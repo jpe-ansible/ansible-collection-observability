@@ -40,6 +40,9 @@
     cribl_stream_trace_archive_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('trace_archive', {}) }}
+    cribl_stream_trace_archive_cold_live: >-
+      {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
+          | default({}, true)).get('outputs', {}).get('trace_archive_cold', {}) }}
     cribl_stream_pr_reconcile_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('pr_reconcile', {}) }}
@@ -81,6 +84,23 @@
       {{ (lookup('ansible.builtin.template', 'outputs/trace_archive.yml.j2')
           | from_yaml).trace_archive }}
   when: cribl_stream_trace_archive_enabled | bool
+  no_log: true
+
+- name: Render the managed cold trace archive output settings for drift detection
+  vars:
+    cribl_stream_trace_archive_output_id: trace_archive_cold
+    cribl_stream_trace_archive_endpoint: "http://127.0.0.1:{{ cribl_stream_trace_archive_cold_relay_port }}"
+    cribl_stream_trace_archive_region: "{{ cribl_stream_trace_archive_cold_region }}"
+    cribl_stream_trace_archive_bucket: "{{ cribl_stream_trace_archive_cold_bucket }}"
+    cribl_stream_trace_archive_access_key_id: "{{ cribl_stream_trace_archive_cold_relay_access_key_id }}"
+    cribl_stream_trace_archive_secret_access_key: "{{ cribl_stream_trace_archive_cold_relay_secret_access_key }}"
+    cribl_stream_trace_archive_file_mb: 1024
+    cribl_stream_trace_archive_file_seconds: 86400
+  ansible.builtin.set_fact:
+    cribl_stream_trace_archive_cold_expected: >-
+      {{ (lookup('ansible.builtin.template', 'outputs/trace_archive.yml.j2')
+          | from_yaml).trace_archive_cold }}
+  when: cribl_stream_trace_archive_cold_enabled | bool
   no_log: true
 
 - name: Deploy Cribl Stream outputs configuration
@@ -134,6 +154,12 @@
                | items2dict) != cribl_stream_trace_archive_expected)
       or (not cribl_stream_trace_archive_enabled | bool
           and 'trace_archive' in cribl_stream_outputs_live_ids)
+      or (cribl_stream_trace_archive_cold_enabled | bool
+          and (cribl_stream_trace_archive_cold_live | dict2items
+               | selectattr('key', 'in', cribl_stream_trace_archive_cold_expected)
+               | items2dict) != cribl_stream_trace_archive_cold_expected)
+      or (not cribl_stream_trace_archive_cold_enabled | bool
+          and 'trace_archive_cold' in cribl_stream_outputs_live_ids)
       or 'langfuse_otlp' not in cribl_stream_outputs_live_ids
       or cribl_stream_langfuse_live.get('endpoint', '') != cribl_stream_langfuse_url
       or cribl_stream_langfuse_live.get('username', '') != cribl_stream_langfuse_public_key
@@ -200,3 +226,11 @@
     path: "{{ cribl_stream_install_dir }}/local/cribl/pipelines/grafana_alerts_slack"
     state: absent
   notify: Restart cribl stream
+
+- name: Deploy the cold trace archive relay
+  ansible.builtin.import_tasks: trace_archive_cold.yml
+  when: cribl_stream_trace_archive_cold_enabled | bool
+
+- name: Retire the cold trace archive relay when it is disabled
+  ansible.builtin.import_tasks: trace_archive_cold_disabled.yml
+  when: not cribl_stream_trace_archive_cold_enabled | bool

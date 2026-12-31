@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.2...v0.36.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cadvisor:** let a check run pass before the first install ([#267](https://github.com/jpe-ansible/ansible-collection-observability/issues/267)) ([44411ba](https://github.com/jpe-ansible/ansible-collection-observability/commit/44411bac590e3731c56824fb1a24f7d036440182))
+
 ## [0.36.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.1...v0.36.2) (2026-12-31)
 
 

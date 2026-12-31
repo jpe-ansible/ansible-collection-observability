@@ -1,5 +1,5 @@
 ## Managed by Ansible (grafana_stack role) — do not edit by hand.
-## Grafana unified-alerting file provisioning: operator workstation load.
+## Grafana unified-alerting file provisioning: operator workstation load and Mac deployments.
 ## Only the load series of the workstations carry the label `host`.
 ---
 apiVersion: 1
@@ -36,3 +36,37 @@ groups:
         labels: {severity: info}
         annotations:
           summary: "Operator workstation {{ '{{' }} $labels.host {{ '}}' }}: load is missing or exceeded {{ grafana_stack_alert_workstation_load5 }} for 10m."
+
+      # comin deploys the Mac configuration. One lost fetch is normal, so a fetch must fail for an hour.
+      # Missing metrics count as a fault on the primary Mac only.
+      - uid: comin-deployment-failed
+        title: Mac deployment failed or not reported
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                max by (accelerator) (
+                  {__name__=~"comin_last_(eval|build|deployment)_failed"},
+                  min_over_time(comin_last_fetch_failed[1h]),
+                  1 - max_over_time(up{job="comin",accelerator="mac-primary"}[15m])
+                )
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: alert}
+        annotations:
+          summary: "comin on {{ '{{' }} $labels.accelerator {{ '}}' }} failed to fetch, evaluate, build or deploy, or its metrics are gone. Its log is /var/log/comin.log."

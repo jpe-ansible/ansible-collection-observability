@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.39.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.38.0...v0.39.0) (2026-12-31)
+
+
+### Features
+
+* **cribl_stream:** add an encrypted archive of all traces in the cheapest storage class ([#214](https://github.com/jpe-ansible/ansible-collection-observability/issues/214)) ([1acffa0](https://github.com/jpe-ansible/ansible-collection-observability/commit/1acffa026a3197b0c2c94f71e9342ca47572ca61))
+
+
+### Bug Fixes
+
+* **cribl_stream:** keep every poll of the Mac metrics ([#272](https://github.com/jpe-ansible/ansible-collection-observability/issues/272)) ([df7ca8f](https://github.com/jpe-ansible/ansible-collection-observability/commit/df7ca8ffafa9a29cd4d556139c937d25fe350e54))
+* **langfuse_docker:** give Redis its password by a protected configuration file ([#233](https://github.com/jpe-ansible/ansible-collection-observability/issues/233)) ([22e4659](https://github.com/jpe-ansible/ansible-collection-observability/commit/22e46593d8730c4eaa7cd1a72daa33b1888dd740))
+
 ## [0.38.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.37.0...v0.38.0) (2026-12-31)
 
 

@@ -1,0 +1,34 @@
+[Unit]
+Description=Cribl trace archive relay
+After=network-online.target {{ cribl_stream_trace_archive_cold_agent_service }}
+Wants=network-online.target
+Before=cribl.service
+
+[Service]
+Type=simple
+User={{ cribl_stream_trace_archive_cold_user }}
+Group={{ cribl_stream_trace_archive_cold_user }}
+EnvironmentFile={{ cribl_stream_trace_archive_cold_dir }}/relay.env
+Environment=AWS_CONFIG_FILE={{ cribl_stream_trace_archive_cold_dir }}/aws-config
+ExecStart=/usr/bin/rclone serve s3 --config {{ cribl_stream_trace_archive_cold_dir }}/rclone.conf --addr 127.0.0.1:{{ cribl_stream_trace_archive_cold_relay_port }} --vfs-cache-mode off crypt:
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

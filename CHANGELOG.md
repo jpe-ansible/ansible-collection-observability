@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.40.0...v0.41.0) (2026-12-31)
+
+
+### Features
+
+* **cribl_stream:** record finished and timed-out Hermes runs ([#280](https://github.com/jpe-ansible/ansible-collection-observability/issues/280)) ([2619790](https://github.com/jpe-ansible/ansible-collection-observability/commit/2619790996b22a3a7d89af9a8fc3a1577fad7f66))
+
 ## [0.40.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.39.0...v0.40.0) (2026-12-31)
 
 

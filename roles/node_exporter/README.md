@@ -23,7 +23,12 @@ shared collection.
    `/usr/local/bin/node_exporter` — only rewritten on a version bump.
 4. Optionally creates the textfile-collector directory so scripts can publish
    custom metrics by dropping `*.prom` files.
-5. Deploys a hardened systemd unit and enables/starts the service.
+5. On Debian family guests, installs `prometheus-node-exporter-collectors` without
+   recommended hardware tools and masks the distribution's own exporter unit.
+   Only the apt collector timer runs. It reads the package lists that
+   `apt-daily` refreshes daily and reports their timestamp and the number of
+   pending upgrades.
+6. Deploys a hardened systemd unit and enables/starts the service.
 
 Re-runs are no-ops; bumping `node_exporter_version` (plus checksum) rolls the
 fleet forward on the next converge. Inside a system container
@@ -68,6 +73,8 @@ doppler run -- ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
 | `node_exporter_install_dir` | `/opt/node_exporter` | Versioned install root. |
 | `node_exporter_textfile_collector_enabled` | `true` | Enable the textfile collector. |
 | `node_exporter_textfile_collector_dir` | `/var/lib/node_exporter/textfile_collector` | Drop `*.prom` files here to expose custom metrics. |
+| `node_exporter_package_metrics_enabled` | `true` | Collect apt metrics on Debian family guests. `false` leaves an installed collector unread. |
+| `node_exporter_package_metrics_dir` | `/var/lib/prometheus/node-exporter` | Additional directory to read for the packaged apt collector. |
 | `node_exporter_extra_args` | `[]` | Extra CLI flags appended to `ExecStart`. |
 
 ## Verification

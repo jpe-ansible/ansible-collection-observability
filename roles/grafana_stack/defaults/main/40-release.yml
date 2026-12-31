@@ -3,7 +3,7 @@
 # jpe-siem-observability/grafana-dashboards. The role extracts its dashboards/*.json
 # into the provisioned dashboard directory.
 # renovate: datasource=github-releases depName=jpe-siem-observability/grafana-dashboards
-grafana_stack_dashboards_version: "v1.79.1"
+grafana_stack_dashboards_version: "v1.80.0"
 grafana_stack_dashboards_url: >-
   {{ 'https://github.com/jpe-siem-observability/grafana-dashboards/archive/refs/tags/'
      ~ grafana_stack_dashboards_version ~ '.tar.gz' }}

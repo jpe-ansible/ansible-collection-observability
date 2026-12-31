@@ -16,7 +16,9 @@ def _provision() -> dict:
 
 def test_agent_reader_is_readonly_and_limited_to_the_llm_database():
     task = _provision()
-    sql = jinja2.Template(task["ansible.builtin.command"]["cmd"]).render(_defaults() | {CIDR: "192.0.2.0/24"})
+    sql = jinja2.Template(task["ansible.builtin.command"]["stdin"]).render(
+        _defaults() | {CIDR: "192.0.2.0/24"}
+    )
     sql = " ".join(sql.split())
 
     assert sql.count("HOST IP '192.0.2.0/24'") == 2

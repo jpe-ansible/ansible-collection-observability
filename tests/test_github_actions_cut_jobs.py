@@ -212,7 +212,8 @@ def test_repeated_completed_job_polls_keep_one_completion_sample():
     }
     assert len(rows) == 18
     assert len(sample_keys) == 1
-    assert dimensions == ["org", "repo", "workflow", "runner_class", "event", "conclusion", "job_id", "job"]
+    assert dimensions == ["org", "repo", "workflow", "runner_class", "event", "conclusion", "run_id", "job_id", "job"]
+    assert rows[0]["run_id"] == "61503"
     assert rows[0]["job"] == job["name"]
     assert rows[0]["value"] == 615
     assert rows[0]["completed_at"] == completed.isoformat()

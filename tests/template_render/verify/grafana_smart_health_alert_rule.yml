@@ -33,7 +33,7 @@
           - >-
             _smart_group.rules | map(attribute='execErrState') | unique | list == ['Error']
           - >-
-            _smart_group.rules | map(attribute='labels') | map(attribute='severity') | unique | list == ['critical']
+            _smart_group.rules | map(attribute='labels') | map(attribute='severity') | unique | list == ['alert']
           - >-
             _smart_group.rules
             | map(attribute='data') | map('last') | map(attribute='model')
@@ -55,7 +55,7 @@
             'max by (instance, disk, type)' in _smart_exprs[1]
         fail_msg: >-
           SMART alert expressions and thresholds must match the metric contract,
-          and each rule must use the role duration, critical severity, and explicit error behavior.
+          and each rule must use the role duration, alert severity, and explicit error behavior.
       vars:
         _smart_exprs: >-
           {{ _smart_group.rules | map(attribute='data') | map('first')

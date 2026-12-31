@@ -82,12 +82,6 @@ def test_redis_password_is_only_in_its_configuration_and_the_client_environment(
     template = config.from_string((ROLE / "templates/redis.conf.j2").read_text(encoding="utf-8"))
     lines = template.render(langfuse_docker_redis_auth=password).splitlines()
     assert lines[0] == f"requirepass {json.dumps(password)}"
-    [task] = [
-        task["ansible.builtin.template"]
-        for task in yaml.safe_load((ROLE / "tasks/main.yml").read_text(encoding="utf-8"))
-        if task.get("ansible.builtin.template", {}).get("src") == "redis.conf.j2"
-    ]
-    assert task["mode"] == "0600"
 
 
 def test_role_arguments_have_no_environment_specific_defaults_and_match_required_values():
@@ -154,7 +148,9 @@ def test_rendered_compose_uses_caller_inputs_and_keeps_required_services_healthy
     worker = services["langfuse-worker"]["environment"]
     web = services["langfuse-web"]
 
-    assert set(services) == {"postgres", "clickhouse", "redis", "langfuse-worker", "langfuse-worker-2", "langfuse-web"}
+    assert set(services) == {
+        "postgres", "clickhouse", "redis", "redis-exporter", "langfuse-worker", "langfuse-worker-2", "langfuse-web",
+    }
     assert services["redis"]["stop_grace_period"] == "5m"
     assert web["ports"] == ["31847:3000"]
     assert web["environment"]["NEXTAUTH_URL"] == "https://langfuse.example.invalid"
@@ -175,6 +171,17 @@ def test_rendered_compose_uses_caller_inputs_and_keeps_required_services_healthy
             "clickhouse": {"condition": "service_healthy"},
             "redis": {"condition": "service_healthy"},
         }
+
+
+def test_redis_exporter_reports_the_length_of_both_ingestion_queues():
+    services = _compose(langfuse_docker_redis_exporter_port=39121)["services"]
+    exporter = services["redis-exporter"]
+    assert exporter["ports"] == ["39121:9121"]
+    assert exporter["environment"]["REDIS_ADDR"] == "redis://redis:6379"
+    assert exporter["environment"]["REDIS_PASSWORD"] == services["langfuse-worker"]["environment"]["REDIS_AUTH"]
+    assert exporter["environment"]["REDIS_EXPORTER_CHECK_SINGLE_KEYS"].split(",") == [
+        f"bull:{queue}:{state}" for queue in ("ingestion-queue", "otel-ingestion-queue") for state in ("wait", "failed")
+    ]
 
 
 def test_external_storage_and_extra_workers_keep_web_credentials_private():

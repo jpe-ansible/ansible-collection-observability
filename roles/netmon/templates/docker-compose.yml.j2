@@ -21,6 +21,10 @@ services:
       - {{ cap }}
 {% endfor %}
 {% endif %}
+{% if netmon_hec_token | default('') | length > 0 %}
+    environment:
+      HEC_TOKEN: "{{ netmon_hec_token }}"
+{% endif %}
     volumes:
       - {{ netmon_data_dir }}/telegraf.conf:/etc/telegraf/telegraf.conf:ro
 {% if netmon_uplink_kind == 'satellite' %}

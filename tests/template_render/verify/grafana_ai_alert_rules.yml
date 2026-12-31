@@ -95,7 +95,7 @@
         that:
           - _ai_rules | map(attribute='uid') | list
             == ['llm-router-down', 'llm-router-fallback-rate-high',
-                'llm-judge-failing', 'hermes-llm-failures', 'zdr-key-non-zdr-model',
+                'hermes-llm-failures', 'zdr-key-non-zdr-model',
                 'agent-launch-rate-limited', 'agent-launch-failures', 'agent-launch-none-ok',
                 'qwencloud-rate-limited', 'agent-launch-telemetry-silent', 'agent-delegation-stopped']
           - ('api_key_alias=~`litellm\\-local\\-workstation|hindsight`') in _zdr_expr
@@ -118,17 +118,17 @@
         _hermes_rule: >-
           {{ _ai_rules | selectattr('uid', 'equalto', 'hermes-llm-failures') | first }}
 
-    - name: Assert the launch rules page critical for a stopped spawn and warn for rate limits
+    - name: Assert the launch rules page alert for a stopped spawn and info for rate limits
       ansible.builtin.assert:
         that:
-          - _stopped_rule.labels.severity == 'critical'
+          - _stopped_rule.labels.severity == 'alert'
           - _stopped_rule.data | map(attribute='datasourceUid') | list
             == ['victoriametrics', 'prometheus', '__expr__']
           - _stopped_rule.data[2].model.expression == '$A > 0 && $U > 0'
           - "'outcome=\"stopped\"' in _stopped_rule.data[0].model.expr"
           - "'sum_over_time(agent_launch_events{' in _stopped_rule.data[0].model.expr"
           - "'increase(agent_launch_events' not in _stopped_rule.data[0].model.expr"
-          - _limited_rule.labels.severity == 'warning'
+          - _limited_rule.labels.severity == 'info'
           - "'rate_limited|quota_exhausted' in _limited_rule.data[0].model.expr"
           - "'sum_over_time(agent_launch_events{' in _limited_rule.data[0].model.expr"
           - "'increase(agent_launch_events' not in _limited_rule.data[0].model.expr"
@@ -165,6 +165,17 @@
         _workstation_rule: >-
           {{ _workstation_rules | selectattr('uid', 'equalto', 'workstation-load5-high') | first }}
 
+    - name: Assert the Mac deployment rule reads every failure metric and the silence of the primary Mac only
+      ansible.builtin.assert:
+        that:
+          - "'comin_last_(eval|build|deployment)_failed' in _comin_expr"
+          - "'min_over_time(comin_last_fetch_failed[1h])' in _comin_expr"
+          - _comin_expr is search('up\{job="comin",accelerator="mac-primary"\}')
+      vars:
+        _comin_expr: >-
+          {{ (_workstation_rules | selectattr('uid', 'equalto', 'comin-deployment-failed')
+              | first).data[0].model.expr }}
+
     - name: Render without a Prometheus datasource
       ansible.builtin.set_fact:
         _ai_rules_no_prom: "{{ (lookup('ansible.builtin.template', _rules_template) | from_yaml).groups[0].rules }}"
@@ -175,23 +186,9 @@
       ansible.builtin.assert:
         that:
           - _ai_rules_no_prom | map(attribute='uid') | list
-            == ['llm-judge-failing', 'hermes-llm-failures', 'zdr-key-non-zdr-model',
+            == ['hermes-llm-failures', 'zdr-key-non-zdr-model',
                 'agent-launch-rate-limited', 'agent-launch-failures', 'agent-launch-none-ok',
                 'qwencloud-rate-limited', 'agent-launch-telemetry-silent']
-
-    - name: Assert the judge rule reads the Edge process metric
-      ansible.builtin.assert:
-        that:
-          - >-
-            'absent_over_time(judge_process_start_time_seconds{telemetry_role="judge",process_set="judge"}[5m])'
-            in _judge_expr
-          - "_judge_for == '1m'"
-          - "_judge_summary == 'The judge process has not reported from Cribl Edge for 6 minutes.'"
-      vars:
-        _judge_rule: "{{ _ai_rules | selectattr('uid', 'equalto', 'llm-judge-failing') | first }}"
-        _judge_expr: "{{ _judge_rule.data[0].model.expr }}"
-        _judge_for: "{{ _judge_rule.for }}"
-        _judge_summary: "{{ _judge_rule.annotations.summary }}"
 
     - name: Render the Cribl HEC contact point with fixture values
       ansible.builtin.set_fact:
@@ -209,6 +206,7 @@
         grafana_stack_alert_cribl_hec_token: fixture-hec-token-not-real
         grafana_stack_alert_slack_bot_token: fixture-slack-bot-token-not-real
         grafana_stack_alert_slack_critical_channel_id: fixture-critical-channel-id
+        grafana_stack_ai_news_slack_channel: fixture-ai-news
 
     - name: Assert the contact point routes to Stream with an env-backed HEC credential
       ansible.builtin.assert:

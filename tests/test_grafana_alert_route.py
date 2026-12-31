@@ -44,14 +44,14 @@ def _outputs():
     )
 
 
-def _grafana(*severities):
+def _grafana(*severities, status="firing", **more):
     alerts = []
     for severity in severities:
-        labels = {"alertname": "Alert"}
+        labels = {"alertname": "Alert", **more}
         if severity is not None:
             labels["severity"] = severity
-        alerts.append({"status": "firing", "labels": labels})
-    return json.dumps({"status": "firing", "alerts": alerts})
+        alerts.append({"status": status, "labels": labels})
+    return json.dumps({"status": status, "alerts": alerts})
 
 
 def _run_pipeline(sourcetype, raw):
@@ -71,7 +71,10 @@ def _run_pipeline(sourcetype, raw):
         ("grafana:alert", _grafana("critical"), "critical"),
         ("grafana:alert", _grafana("alert"), "alert"),
         ("grafana:alert", _grafana("info"), "info"),
-        ("grafana:alert", _grafana("warning"), "alert"),
+        ("grafana:alert", _grafana("warning"), "info"),
+        ("grafana:alert", _grafana("warning", ntfy="true"), "alert"),
+        ("grafana:alert", _grafana("alert", status="resolved"), "info"),
+        ("grafana:alert", _grafana("critical", status="resolved"), "critical"),
         ("grafana:alert", _grafana("unknown"), "alert"),
         ("grafana:alert", _grafana(None), "alert"),
         ("grafana:alert", _grafana("info", "critical"), "critical"),
@@ -84,12 +87,13 @@ def _run_pipeline(sourcetype, raw):
                 "extra_in_nautobot": ["e1", "e2", "e3", "e4", "e5", "e6"],
                 "tag_drift": ["t1", "t2"],
             }),
-            "alert",
+            "observability",
         ),
         ("nautobot:drift", json.dumps({"severity": "warning"}), None),
         ("nautobot:drift", "not json", None),
     ],
-    ids=["critical", "alert", "info", "warning", "unknown", "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
+    ids=["critical", "alert", "info", "warning", "warning-with-ticket", "recovered", "recovered-critical", "unknown",
+         "missing", "mixed", "unreadable", "critical-drift", "noncritical-drift", "unreadable-drift"],
 )
 def test_alert_topic_comes_from_event_severity(sourcetype, raw, expected_topic):
     event = _run_pipeline(sourcetype, raw)
@@ -169,17 +173,61 @@ def test_the_policy_groups_per_rule_and_limits_repeats():
     template = (grafana / "templates/alerting/notification-policies.yml.j2").read_text(encoding="utf-8")
     (policy,) = _yaml(template, **{**defaults, "grafana_stack_alert_repeat_interval": "30m"})["policies"]
     assert (policy["group_by"], policy["group_wait"], policy["group_interval"], policy["repeat_interval"]) == (
-        ["alertname", "grafana_folder"], "30s", "1h", "30m")
+        ["alertname", "grafana_folder"], "15m", "12h", "30m")
     routes = [
-        (route["object_matchers"], route["receiver"], route.get("group_interval"), route["repeat_interval"])
+        (route["object_matchers"], route["receiver"], route.get("group_wait"), route.get("group_interval"),
+         route["repeat_interval"])
         for route in policy["routes"]
     ]
     assert routes == [
-        ([["repeat", "=", "5d"]], "cribl-alerts", None, "5d"),
-        ([["repeat", "=", "1h"]], "homelab-status-slack", None, "1h"),
-        ([["severity", "=", "warning"]], "cribl-alerts", None, "24h"),
-        ([["severity", "=", "info"]], "cribl-alerts", None, "24h"),
-        ([["repeat", "=", "30m"]], "critical-slack", "15m", "30m"),
-        ([["repeat", "=", "24h"]], "critical-slack", "15m", "24h"),
-        ([["severity", "=", "critical"]], "critical-slack", "15m", "4h"),
+        ([["repeat", "=", "5d"]], "cribl-alerts", None, None, "5d"),
+        ([["repeat", "=", "1h"]], "homelab-status-slack", "30s", "1h", "1h"),
+        ([["severity", "=", "alert"]], "cribl-alerts", None, None, "24h"),
+        ([["severity", "=", "info"]], "cribl-alerts", None, None, "24h"),
+        ([["repeat", "=", "30m"]], "critical-slack", "30s", "15m", "30m"),
+        ([["repeat", "=", "24h"]], "critical-slack", "30s", "15m", "24h"),
+        ([["severity", "=", "critical"]], "critical-slack", "30s", "15m", "4h"),
     ]
+
+
+@pytest.mark.parametrize("channel", ["example-channel-id", ""], ids=["enabled", "disabled"])
+def test_ai_reset_alerts_use_the_opt_in_slack_route_only(channel):
+    grafana = ROLES / "grafana_stack"
+    defaults = yaml.safe_load((grafana / "defaults/main/00-core.yml").read_text(encoding="utf-8"))
+    values = {**defaults, "grafana_stack_ai_news_slack_channel": channel}
+    contactpoints = _yaml(
+        (grafana / "templates/alerting/contactpoints.yml.j2").read_text(encoding="utf-8"), **values
+    )["contactPoints"]
+    (policy,) = _yaml(
+        (grafana / "templates/alerting/notification-policies.yml.j2").read_text(encoding="utf-8"), **values
+    )["policies"]
+    rules = _yaml(
+        (grafana / "templates/alerting/rules-ai-efficiency.yml.j2").read_text(encoding="utf-8"),
+        **defaults,
+    )["groups"][0]["rules"]
+    ai_contactpoints = [point for point in contactpoints if point["name"] == "ai-news-slack"]
+    ai_routes = [route for route in policy["routes"] if route["receiver"] == "ai-news-slack"]
+
+    if not channel:
+        assert ai_contactpoints == ai_routes == []
+        assert all(rule["labels"]["repeat"] == "5d" for rule in rules if rule["uid"] in {
+            "codex-limit-reset", "agent-week-reset",
+        })
+        assert policy["routes"][0]["receiver"] == "cribl-alerts"
+        return
+
+    (contactpoint,) = ai_contactpoints
+    (route,) = ai_routes
+    assert contactpoint["receivers"][0]["type"] == "slack"
+    assert contactpoint["receivers"][0]["disableResolveMessage"] is True
+    assert contactpoint["receivers"][0]["settings"]["recipient"] == channel
+    assert contactpoint["receivers"][0]["settings"]["token"] == "${GRAFANA_ALERT_SLACK_BOT_TOKEN}"
+    assert route == {
+        "receiver": "ai-news-slack",
+        "object_matchers": [["alertname", "=~", "^(Our Codex limit was reset|Agent week was reset)$"]],
+        "repeat_interval": "5d",
+    }
+    assert policy["routes"][0] == route
+    matcher = route["object_matchers"][0]
+    matched = [rule["title"] for rule in rules if re.fullmatch(matcher[2], rule["title"])]
+    assert matched == ["Our Codex limit was reset", "Agent week was reset"]

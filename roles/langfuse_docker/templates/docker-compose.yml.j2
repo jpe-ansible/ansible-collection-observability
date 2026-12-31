@@ -81,6 +81,20 @@ services:
       timeout: 10s
       retries: 10
 
+  {{ langfuse_docker_redis_exporter_service }}:
+    image: {{ langfuse_docker_redis_exporter_image }}
+    restart: {{ langfuse_docker_restart_policy }}
+    logging: *langfuse_docker_logging
+    depends_on:
+      {{ langfuse_docker_redis_service }}:
+        condition: service_healthy
+    ports:
+      - "{{ langfuse_docker_redis_exporter_port }}:{{ langfuse_docker_redis_exporter_internal_port }}"
+    environment:
+      REDIS_ADDR: "redis://{{ langfuse_docker_redis_service }}:{{ langfuse_docker_redis_internal_port }}"
+      REDIS_PASSWORD: "{{ langfuse_docker_redis_auth }}"
+      REDIS_EXPORTER_CHECK_SINGLE_KEYS: "{{ langfuse_docker_redis_exporter_keys | join(',') }}"
+
   langfuse-worker:
     image: {{ langfuse_docker_worker_image }}
     container_name: {{ langfuse_docker_worker_container_name }}

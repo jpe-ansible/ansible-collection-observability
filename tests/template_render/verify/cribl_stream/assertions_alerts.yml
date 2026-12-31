@@ -1,6 +1,7 @@
 ---
 - name: Assert Grafana and Nautobot alert delivery uses the notification hub
   vars:
+    grafana_stack_ai_news_slack_channel: ""
     _cribl_stream_grafana_functions: >-
       {{ (_cribl_stream_grafana_alerts_pipeline | from_yaml).functions }}
     _cribl_stream_policy: >-
@@ -16,7 +17,7 @@
       - "'severity === ' in _cribl_stream_grafana_functions[1].filter"
       - "'critical' in _cribl_stream_grafana_functions[1].filter"
       - _cribl_stream_grafana_functions[2].filter == "sourcetype === 'nautobot:drift'"
-      - '"topic: ''alert''" in _cribl_stream_grafana_functions[2].conf.code'
+      - '"topic: ''observability''" in _cribl_stream_grafana_functions[2].conf.code'
       - "'grafana:alert' in _cribl_stream_grafana_functions[3].filter"
       - "'grafana:alert:canary' in _cribl_stream_grafana_functions[3].filter"
       - "'levels.includes' in _cribl_stream_grafana_functions[3].conf.code"
@@ -24,15 +25,15 @@
       - "'alert' in _cribl_stream_grafana_functions[3].conf.code"
       - _cribl_stream_grafana_functions | length == 4
       - _cribl_stream_policy.group_by == ['alertname', 'grafana_folder']
-      - _cribl_stream_policy.group_wait == '30s'
-      - _cribl_stream_policy.group_interval == '1h'
+      - _cribl_stream_policy.group_wait == '15m'
+      - _cribl_stream_policy.group_interval == '12h'
       - _cribl_stream_policy.repeat_interval == grafana_stack_alert_repeat_interval
       - _cribl_stream_policy.routes[0].object_matchers == [['repeat', '=', '5d']]
       - _cribl_stream_policy.routes[0].repeat_interval == '5d'
       - _cribl_stream_policy.routes[1].object_matchers == [['repeat', '=', '1h']]
       - _cribl_stream_policy.routes[1].receiver == 'homelab-status-slack'
       - _cribl_stream_policy.routes[1].repeat_interval == '1h'
-      - _cribl_stream_policy.routes[2].object_matchers == [['severity', '=', 'warning']]
+      - _cribl_stream_policy.routes[2].object_matchers == [['severity', '=', 'alert']]
       - _cribl_stream_policy.routes[2].repeat_interval == '24h'
       - _cribl_stream_policy.routes[3].object_matchers == [['severity', '=', 'info']]
       - _cribl_stream_policy.routes[3].repeat_interval == '24h'
@@ -49,5 +50,5 @@
       - _cribl_stream_policy.routes[6].repeat_interval == '4h'
     fail_msg: >-
       Grafana and critical Nautobot alerts must use the notification hub;
-      alerts group per rule and folder; warning and info repeat at most daily
+      alerts group per rule and folder; alert and info repeat at most daily
       and critical goes to the critical channel at most every four hours.

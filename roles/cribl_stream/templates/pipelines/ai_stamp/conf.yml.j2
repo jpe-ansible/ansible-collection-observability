@@ -108,6 +108,9 @@ functions:
           value: >-
             Date.parse((String(_raw).match(/openbao-audit: \{"time":"([^"]+)"/) || [])[1]) / 1000
             || _time
+        # The secret-age report shares this input and is no audit record.
+        - name: sourcetype
+          value: "source == 'openbao-secret-age' ? 'openbao:secret_age' : sourcetype"
   # Agent session events carry opaque encrypted reasoning blobs (base64,
   # often tens of KB each). They cannot be read in Splunk, so this leg keeps
   # a marker in their place; the ClickHouse connection on the same input

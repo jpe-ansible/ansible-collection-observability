@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.3...v0.37.0) (2026-12-31)
+
+
+### Features
+
+* **grafana_stack:** alert on a failed Mac deployment ([#264](https://github.com/jpe-ansible/ansible-collection-observability/issues/264)) ([7616fb3](https://github.com/jpe-ansible/ansible-collection-observability/commit/7616fb3623431871dda524d18b6957905d38f977))
+
 ## [0.36.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.2...v0.36.3) (2026-12-31)
 
 

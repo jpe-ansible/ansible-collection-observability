@@ -1,7 +1,7 @@
 """Render and execute the Langfuse pipeline with router caller attributes."""
 import unittest
 
-from test_cribl_litellm_trace_contract import enrich
+from test_cribl_litellm_trace_contract import enrich, render
 
 
 class CallerAttribution(unittest.TestCase):
@@ -65,6 +65,18 @@ class CallerAttribution(unittest.TestCase):
             self.assertEqual((child['user.name'], child['gen_ai.conversation.id']), ('user-1', 'session-1'))
             self.assertIn('tag-1', child['langfuse.tags'])
             self.assertEqual(child['langfuse.observation.metadata.client'], 'client-1')
+
+    def test_trace_metadata_values_participate_in_the_suppression_key(self):
+        suppress = next(step for step in render('otel_traces')['functions'] if step['id'] == 'suppress')
+        key_expr = suppress['conf']['keyExpr']
+        self.assertIn("key.startsWith('langfuse.trace.metadata.')", key_expr)
+        self.assertIn('.sort()', key_expr)
+        self.assertIn('.map(key => [key, attributes[key]])', key_expr)
+
+    def test_returned_values_can_be_sent_after_the_suppression_window_expires(self):
+        suppress = next(step for step in render('otel_traces')['functions'] if step['id'] == 'suppress')
+        self.assertEqual(suppress['conf']['allow'], 1)
+        self.assertEqual(suppress['conf']['suppressPeriodSec'], 60)
 
 
 if __name__ == '__main__':

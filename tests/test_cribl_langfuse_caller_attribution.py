@@ -1,7 +1,7 @@
 """Render and execute the Langfuse pipeline with router caller attributes."""
 import unittest
 
-from test_cribl_litellm_trace_contract import enrich
+from test_cribl_litellm_trace_contract import enrich, render
 
 
 class CallerAttribution(unittest.TestCase):
@@ -45,6 +45,38 @@ class CallerAttribution(unittest.TestCase):
             self.assertEqual(attrs['langfuse.user.id'], 'agent-a')
             self.assertCountEqual(attrs['langfuse.trace.tags'],
                                   ['existing', 'agent-a', 'interactive', 'shared-model'])
+
+    def test_only_a_repeated_child_span_gives_up_its_trace_attributes(self):
+        attrs = {'user.id': 'user-1', 'session.id': 'session-1', 'tag.tags': ['tag-1'],
+                 'langfuse.trace.name': 'trace-1', 'langfuse.trace.metadata.client': 'client-1'}
+
+        def update_keys(**fields):
+            event = enrich('otel_traces', dict(attrs), **fields)
+            self.assertNotIn('suppress', event)
+            return event['attributes'], {
+                key for key in event['attributes'] if key.startswith('langfuse.trace.')
+                or key in ('langfuse.user.id', 'langfuse.session.id', 'user.id', 'session.id', 'tag.tags')}
+
+        for fields in ({'suppress': 1}, {'suppress': 0, 'parentSpanId': '2' * 16}):
+            self.assertIn('langfuse.trace.name', update_keys(**fields)[1])
+        for parent in ('parentSpanId', 'parent_span_id'):
+            child, keys = update_keys(suppress=1, **{parent: '2' * 16})
+            self.assertEqual(keys, set())
+            self.assertEqual((child['user.name'], child['gen_ai.conversation.id']), ('user-1', 'session-1'))
+            self.assertIn('tag-1', child['langfuse.tags'])
+            self.assertEqual(child['langfuse.observation.metadata.client'], 'client-1')
+
+    def test_trace_metadata_values_participate_in_the_suppression_key(self):
+        suppress = next(step for step in render('otel_traces')['functions'] if step['id'] == 'suppress')
+        key_expr = suppress['conf']['keyExpr']
+        self.assertIn("key.startsWith('langfuse.trace.metadata.')", key_expr)
+        self.assertIn('.sort()', key_expr)
+        self.assertIn('.map(key => [key, attributes[key]])', key_expr)
+
+    def test_returned_values_can_be_sent_after_the_suppression_window_expires(self):
+        suppress = next(step for step in render('otel_traces')['functions'] if step['id'] == 'suppress')
+        self.assertEqual(suppress['conf']['allow'], 1)
+        self.assertEqual(suppress['conf']['suppressPeriodSec'], 60)
 
 
 if __name__ == '__main__':

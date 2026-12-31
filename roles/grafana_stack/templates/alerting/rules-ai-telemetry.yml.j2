@@ -260,5 +260,5 @@ groups:
         execErrState: Error
         labels: {severity: alert, stream: trace-archive}
         annotations:
-          summary: "{{ '{{' }} $labels.host {{ '}}' }} drops traces for the cold archive or cannot send them. The first archive still has the files. Repair: observability."
+          summary: "{{ '{{' }} $labels.host {{ '}}' }} drops traces for the cold archive or cannot send them. Repair: observability."
 {% endif %}

@@ -180,13 +180,17 @@ def test_sanitized_hermes_lines_produce_contract_events_after_native_suppress():
 
     assert Counter((event["agent"], event["job"], event["outcome"]) for event in outcomes) == {
         ("hermes-example/root", "cdef01234567", "delivered"): 1,
+        ("hermes-example/root", "a1b2c3d4e5f6", "delivered"): 1,
         ("hermes-example/root", "def012345678", "silent"): 1,
         ("hermes-example/unknown", "ef0123456789", "silent"): 1,
         ("hermes-example/unknown", "f0123456789a", "undeliverable"): 1,
         ("hermes-example/unknown", "bcdef0123456", "delivered"): 1,
         ("hermes-example/profile-example", "0123456789ab", "delivered"): 1,
         ("hermes-example/root", "job-example", "failed"): 1,
-        ("hermes-example/root", "job-idle-example", "failed"): 1,
+        ("hermes-example/root", "job-example", "completed"): 1,
+        ("hermes-example/root", "job-local-example", "completed"): 1,
+        ("hermes-example/root", "job-idle-example", "timed_out_idle"): 1,
+        ("hermes-example/root", "job-wall-example", "timed_out_wall"): 1,
         ("hermes-example/root", "111111111111", "failed"): 1,
         ("hermes-example/root", "222222222222", "failed"): 1,
         ("hermes-example/root", "333333333333", "failed"): 1,
@@ -200,7 +204,7 @@ def test_sanitized_hermes_lines_produce_contract_events_after_native_suppress():
         ("hermes-example/root", "job-blocked-example", "failed"): 1,
         ("hermes-example/root", "job-scanner-example", "failed"): 1,
     }
-    assert len(outcomes) == 20
+    assert len(outcomes) == 24
     assert len(starts) == 2
     assert {
         (event["agent"], event["job_id"], event["job_name"])
@@ -249,14 +253,13 @@ def test_sanitized_hermes_lines_produce_contract_events_after_native_suppress():
     ignored = [
         event
         for event in output["events"]
-        if "completed successfully" in event["hermes_message"]
-        or "session ended without a final assistant message" in event["hermes_message"]
+        if "session ended without a final assistant message" in event["hermes_message"]
         or "handed to restart-safe worker" in event["hermes_message"]
         or event["hermes_message"].startswith("Traceback")
         or event["hermes_message"].startswith("RuntimeError:")
     ]
     assert all(event["hermes_metric_event"] == "" for event in ignored)
-    assert len(ignored) == 5
+    assert len(ignored) == 4
 
 
 def test_every_template_key_expression_is_a_javascript_template_literal():

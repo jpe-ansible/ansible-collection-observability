@@ -10,9 +10,9 @@
 ## hermes_gateway_restart_requested, hermes_cron_scheduler_*,
 ## hermes_cron_jobs_* and hermes_cron_store_* through its OpenTelemetry
 ## exporter. hermes_cron_run_outcome{agent,job,outcome} is a gauge from the
-## cribl_stream hermes_cron_to_metrics pipeline; its outcome values are
-## delivered, silent, undeliverable and failed, and only "failed" is a
-## failure — silent and undeliverable are expected, handled outcomes.
+## cribl_stream hermes_cron_to_metrics pipeline; completed records agent
+## success, while delivered, silent and undeliverable describe delivery.
+## failed, timed_out_idle and timed_out_wall are failures.
 ##
 ## Absence vs. value: hermes-gateway-down uses noDataState NoData, so a
 ## vanished hermes_gateway_up series stays quiet there; hermes-metrics-absent
@@ -278,7 +278,7 @@ groups:
             relativeTimeRange: {from: 300, to: 0}
             datasourceUid: victoriametrics
             model:
-              expr: count(hermes_cron_run_outcome{outcome="failed"})
+              expr: count(hermes_cron_run_outcome{outcome=~"failed|timed_out_idle|timed_out_wall"})
               instant: true
               refId: A
           - refId: B
@@ -296,6 +296,6 @@ groups:
         labels: {severity: info}
         annotations:
           summary: >-
-            {{ '{{' }} $values.A {{ '}}' }} Hermes cron run series report
-            outcome="failed" (hermes_cron_run_outcome). Runbook: check the
+            {{ '{{' }} $values.A {{ '}}' }} Hermes cron run series report a
+            failed or timed-out outcome (hermes_cron_run_outcome). Runbook: check the
             Hermes cron output channel.

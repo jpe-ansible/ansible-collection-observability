@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.39.0...v0.40.0) (2026-12-31)
+
+
+### Features
+
+* **node_exporter:** report pending package upgrades of guests ([#262](https://github.com/jpe-ansible/ansible-collection-observability/issues/262)) ([8ab7fbb](https://github.com/jpe-ansible/ansible-collection-observability/commit/8ab7fbbbda73ff656ce4d7f5672fa3d5e889c7c5))
+
 ## [0.39.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.38.0...v0.39.0) (2026-12-31)
 
 

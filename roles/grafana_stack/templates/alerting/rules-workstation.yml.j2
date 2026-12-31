@@ -38,7 +38,7 @@ groups:
           summary: "Operator workstation {{ '{{' }} $labels.host {{ '}}' }}: load is missing or exceeded {{ grafana_stack_alert_workstation_load5 }} for 10m."
 
       # comin deploys the Mac configuration. One lost fetch is normal, so a fetch must fail for an hour.
-      # Only the primary Mac is always on; the other one may sleep, so its missing metrics are no fault.
+      # Missing metrics count as a fault on the primary Mac only.
       - uid: comin-deployment-failed
         title: Mac deployment failed or not reported
         condition: B

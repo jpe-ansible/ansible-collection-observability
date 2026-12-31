@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.36.0...v0.36.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cribl_stream:** give the secret-age report its own sourcetype ([#255](https://github.com/jpe-ansible/ansible-collection-observability/issues/255)) ([df4c598](https://github.com/jpe-ansible/ansible-collection-observability/commit/df4c5989ea5987bc6fd0302b27b2fd537a6c2a91))
+
 ## [0.36.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.35.3...v0.36.0) (2026-12-30)
 
 

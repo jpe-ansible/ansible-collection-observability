@@ -64,6 +64,9 @@ node_exporter_textfile_collector_dir: /var/lib/node_exporter/textfile_collector
 node_exporter_package_metrics_enabled: true
 node_exporter_package_metrics_dir: /var/lib/prometheus/node-exporter
 
-# Extra CLI flags appended verbatim to the service ExecStart (e.g.
-# ["--no-collector.wifi"]).
-node_exporter_extra_args: []
+# Extra CLI flags appended verbatim to the service ExecStart. The default counts
+# the systemd units in each state (`node_systemd_units`) and leaves out the
+# series per unit, which number several hundred on each guest.
+node_exporter_extra_args:
+  - --collector.systemd
+  - --collector.systemd.unit-exclude=.+

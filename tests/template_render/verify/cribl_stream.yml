@@ -56,6 +56,8 @@
       {{ _cribl_stream_defaults.cribl_stream_prometheus_splunk_downsample_minutes }}
     cribl_stream_otel_splunk_rollup_window_sec: >-
       {{ _cribl_stream_defaults.cribl_stream_otel_splunk_rollup_window_sec }}
+    cribl_stream_otel_infra_services: >-
+      {{ _cribl_stream_defaults.cribl_stream_otel_infra_services }}
     tofu_data:
       containers:
         guest_lxc_fixture:

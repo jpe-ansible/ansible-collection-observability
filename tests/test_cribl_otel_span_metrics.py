@@ -118,7 +118,7 @@ def test_original_input_fans_to_metrics_before_unchanged_trace_legs(namespace):
         {"output": splunk + ("otel_traces" if namespace else ""),
          "pipeline": "otel_traces_to_splunk"},
         {"output": splunk + ("ai_usage" if namespace else ""), "pipeline": "otel_logs"},
-        {"output": splunk + ("llm" if namespace else ""), "pipeline": "otel_metrics_to_splunk"},
+        {"output": "splunk_hec", "pipeline": "otel_metrics_to_splunk"},
         {"output": "victoriametrics_otlp", "pipeline": "otel_metrics_to_victoriametrics"},
     ]
 

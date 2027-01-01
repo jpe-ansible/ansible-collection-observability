@@ -75,15 +75,11 @@
         pipeline: otel_logs
 {% endif %}
       # Extracted OTel metrics stay native metric events.
-      # Splunk gets the llm_metrics metric index; VictoriaMetrics receives
-      # OTLP and applies its configured Prometheus name conversion.
-{% if (cribl_stream_hec_namespace | default('')) | length > 0 %}
-      - output: splunk_hec_llm
-        pipeline: otel_metrics_to_splunk
-{% else %}
+      # The pipeline picks the Splunk index by service, so this leg uses the
+      # base output; VictoriaMetrics receives OTLP and applies its configured
+      # Prometheus name conversion.
       - output: splunk_hec
         pipeline: otel_metrics_to_splunk
-{% endif %}
       - output: victoriametrics_otlp
         pipeline: otel_metrics_to_victoriametrics
     pqEnabled: {{ cribl_stream_pq_enabled | lower }}

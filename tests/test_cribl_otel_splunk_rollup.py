@@ -15,7 +15,7 @@ def test_rollup_renders_once_after_leading_drop_with_default_window():
     pipeline = render(PIPELINE)
     ids = _step_ids(pipeline)
     assert ids.count("rollup_metrics") == 1
-    assert ids.index("rollup_metrics") == ids.index("drop") + 1
+    assert ids.index("rollup_metrics") == ids.index("drop") + 2
     rollup = pipeline["functions"][ids.index("rollup_metrics")]
     assert rollup["conf"] == {"dimensions": ["*"], "timeWindow": "300s", "gaugeRollup": "last"}
 

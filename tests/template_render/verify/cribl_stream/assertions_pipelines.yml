@@ -88,7 +88,7 @@
 - name: Assert OTLP metrics pipelines isolate metrics and preserve names
   ansible.builtin.assert:
     that:
-      - "(_cribl_stream_otel_metrics_splunk_pipeline | from_yaml).functions | length == 5"
+      - "(_cribl_stream_otel_metrics_splunk_pipeline | from_yaml).functions | length == 6"
       - "(_cribl_stream_otel_metrics_splunk_pipeline | from_yaml).functions[0].id == 'drop'"
       - "\"__otlp.type !== 'metrics'\" in _cribl_stream_otel_metrics_splunk_pipeline"
       - "\"index || 'llm_metrics'\" in _cribl_stream_otel_metrics_splunk_pipeline"
@@ -97,7 +97,7 @@
       - "\"__otlp.type !== 'metrics'\" in _cribl_stream_otel_metrics_victoriametrics_pipeline"
     fail_msg: >-
       both OTLP metric routes must drop non-metrics; the Splunk leg stamps
-      only its LLM metric index and sourcetype, while the VictoriaMetrics
+      only its index by service and its sourcetype, while the VictoriaMetrics
       leg leaves original metric names and dimensions unchanged
 
 - name: Assert otel_traces parses as YAML and keeps the trace-only drop first

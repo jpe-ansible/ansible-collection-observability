@@ -39,6 +39,10 @@
             mirror)
               printf '%s\n' '  pool: mirror' ' state: DEGRADED' \
                 ' scan: scrub repaired 1000 in 00:10:00 with 2 errors on Mon Oct  5 10:00:00 2026' \
+                'config:' '' '  NAME        STATE     READ WRITE CKSUM' \
+                '  mirror      DEGRADED     0     0     0' '    mirror-0  DEGRADED     0     0     0' \
+                '      sda     ONLINE       0     0     0' '      sdb     FAULTED      3     0     0  too many errors' \
+                '  spares' '    sdz       AVAIL' '' \
                 'errors: No known data errors'
               ;;
             *) exit 1 ;;

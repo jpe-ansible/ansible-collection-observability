@@ -34,6 +34,8 @@ printf '# HELP pve_zpool_scan_end_time_seconds Unix time when the most recent sc
 printf '# TYPE pve_zpool_scan_end_time_seconds gauge\n'
 printf '# HELP pve_zpool_health Current ZFS pool health state.\n'
 printf '# TYPE pve_zpool_health gauge\n'
+printf '# HELP pve_zpool_device_state Current state of each device in the pool tree.\n'
+printf '# TYPE pve_zpool_device_state gauge\n'
 
 if ! POOLS=$(run "$ZPOOL" list -H -o name); then
   SUCCESS=0
@@ -88,6 +90,13 @@ AWK_PROGRAM_EOF
   printf 'pve_zpool_scan_errors{pool="%s"} %s\n' "$POOL" "$SCAN_ERRORS"
   printf 'pve_zpool_scan_end_time_seconds{pool="%s"} %s\n' "$POOL" "$SCAN_END_TIME"
   printf 'pve_zpool_health{pool="%s",state="%s"} 1\n' "$POOL" "$STATE"
+  DEVICE_PROGRAM=$(cat <<'DEVICE_PROGRAM_EOF'
+    /^[[:space:]]*NAME[[:space:]]+STATE/ { table = 1; next }
+    !NF || /^errors:/ { table = 0 }
+    table && NF >= 2 { printf "pve_zpool_device_state{pool=\"%s\",device=\"%s\",state=\"%s\"} 1\n", pool, $1, $2 }
+DEVICE_PROGRAM_EOF
+  )
+  run "$AWK" -v pool="$POOL" "$DEVICE_PROGRAM" <<< "$STATUS" || SUCCESS=0
 done <<< "$POOLS"
 
 printf 'pve_textfile_success{script="%s"} %s\n' "$SCRIPT_NAME" "$SUCCESS"

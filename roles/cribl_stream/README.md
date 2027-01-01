@@ -278,14 +278,15 @@ priority, tags and click link as JSON to the configured notification hub.
 
 ### Vikunja task events
 
-`cribl_stream_vikunja_task_events_enabled` defaults to false. When enabled, the
-HTTP source accepts one Basic sign-on built from `VIKUNJA_TASK_EVENTS_PASSWORD`, routes compact
-project task events to a dedicated Splunk HEC destination, keeps event time,
-actor, task and project IDs, and trims task titles and comment text to 200
-characters. `service_ports.vikunja_task_events` supplies the listener port. The
-pipeline's suppress function turns the 20 MiB daily cap into an hourly event
-count (cap / 24 / 2,048 bytes per event) and drops events past it. The count
-is per worker process.
+With `cribl_stream_vikunja_task_events_enabled` (default false), the HTTP source on
+`service_ports.vikunja_task_events` takes Basic sign-on from
+`cribl_stream_vikunja_task_events_password` (default: `VIKUNJA_TASK_EVENTS_PASSWORD`).
+Its own Splunk HEC destination gets time, actor, task and project IDs and 200
+characters of title and comment. A suppress function drops events over the
+20 MiB daily cap, counted hourly per worker process at 2,048 bytes each.
+
+A Slack webhook URL in `cribl_stream_vikunja_task_activity_slack_url` posts each event
+as one line: mark, linked title, change, actor.
 
 ## Tasks
 

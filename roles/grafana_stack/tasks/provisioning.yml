@@ -113,6 +113,7 @@
     - rules-workstation
     - rules-pve-quorum
     - rules-hermes
+    - rules-task-feed
 
 - name: Compute the alerting render checksum
   ansible.builtin.set_fact:

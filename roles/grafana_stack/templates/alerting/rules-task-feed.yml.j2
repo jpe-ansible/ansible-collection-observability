@@ -1,0 +1,41 @@
+## Managed by Ansible (grafana_stack role) — do not edit by hand.
+## The task tracker's event feed through Cribl Stream went silent.
+---
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: task-feed
+    folder: {{ grafana_stack_alert_folder }}
+    interval: {{ grafana_stack_alert_eval_interval }}
+    rules:
+      # The 30-day clause arms the rule with the feed's first event, so it stays quiet where the feed is off.
+      - uid: vikunja-task-feed-silent
+        title: Task event feed silent
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: victoriametrics
+            model:
+              expr: >-
+                sum(sum_over_time(cribl_logstream_total_in_events{input=~"(http:)?vikunja_task_events"}[30d])) > 0
+                unless
+                sum(sum_over_time(cribl_logstream_total_in_events{input=~"(http:)?vikunja_task_events"}[24h])) > 0
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange: {from: 0, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: alert}
+        annotations:
+          summary: "No task event reached Cribl Stream for 24 hours."

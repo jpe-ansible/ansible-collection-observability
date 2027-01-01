@@ -1,9 +1,11 @@
 ---
 cribl_stream_vikunja_task_events_enabled: false
+# The password the sender signs in with; an inventory may take it from its secret store.
+cribl_stream_vikunja_task_events_password: "{{ lookup('ansible.builtin.env', 'VIKUNJA_TASK_EVENTS_PASSWORD') }}"
 cribl_stream_vikunja_task_events_header_value: >-
   {{ 'Basic ' ~ (((vikunja_task_events_basic_user
      | default('vikunja-task-events', true)) ~ ':'
-     ~ (lookup('ansible.builtin.env', 'VIKUNJA_TASK_EVENTS_PASSWORD')
+     ~ (cribl_stream_vikunja_task_events_password
         | default(undef(hint='VIKUNJA_TASK_EVENTS_PASSWORD must be set when the task event source is on'), true)))
      | b64encode) }}
 cribl_stream_vikunja_task_events_daily_cap_bytes: 20971520
@@ -14,6 +16,13 @@ cribl_stream_vikunja_task_events_hourly_event_cap: >-
      // (cribl_stream_vikunja_task_events_max_event_bytes | int) }}
 cribl_stream_vikunja_task_events_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['vikunja_task_events'] }}
+
+# A Slack incoming-webhook URL. When set, each task event also posts one line there.
+cribl_stream_vikunja_task_activity_slack_url: ""
+# The tracker's address; each line links its task under /tasks/<id>.
+cribl_stream_vikunja_task_activity_base_url: "https://vikunja.{{ ingress_domain }}"
+# A regular expression; comments of matching usernames post no line. The tracker starts bot usernames with "bot-".
+cribl_stream_vikunja_task_activity_muted_commenters: "^bot-"
 
 cribl_stream_vikunja_task_events_index: vikunja
 cribl_stream_vikunja_task_events_sourcetype: vikunja:task:event

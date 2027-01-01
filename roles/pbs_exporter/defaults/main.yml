@@ -1,0 +1,24 @@
+---
+# Backup server exporter, deployed beside prometheus_stack. Read-only: it
+# sends GET requests to the one endpoint below and to nothing else. The image
+# is pinned by tag and digest.
+pbs_exporter_image: >-
+  ghcr.io/natrontech/pbs-exporter:v0.11.0@sha256:e4b2b42174322993500ea7dcaf3d5c733a085a9d5656d7ec2cc9db0e76c75b89
+pbs_exporter_container_name: pbs-exporter
+pbs_exporter_port: 10019
+pbs_exporter_data_dir: /opt/pbs-exporter
+
+# Address of the backup server API, supplied by inventory. The exporter takes
+# its endpoint from a request parameter when this is unset, so the role refuses
+# to deploy without it.
+pbs_exporter_endpoint: ""
+pbs_exporter_verify_ssl: true
+
+# Read-only audit token of the backup server, as `user@realm!tokenname` and its
+# secret. Empty means it is not provisioned, and the role deploys nothing.
+pbs_exporter_token_id: >-
+  {{ bao_apps_secrets.pbs_exporter_token_id
+     | default(lookup('env', 'PBS_EXPORTER_TOKEN_ID'), true) }}
+pbs_exporter_token_secret: >-
+  {{ bao_apps_secrets.pbs_exporter_token_secret
+     | default(lookup('env', 'PBS_EXPORTER_TOKEN_SECRET'), true) }}

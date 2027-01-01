@@ -17,6 +17,7 @@ Ansible collection for metrics, logs and status services. Galaxy name: `jacobpev
 | [node_exporter](roles/node_exporter/README.md) | Prometheus node exporter service | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |
 | [ntfy_docker](roles/ntfy_docker/README.md) | ntfy push server | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |
 | [ntfy_unit_failure](roles/ntfy_unit_failure/README.md) | Systemd unit failure alert hook | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |
+| [pbs_exporter](roles/pbs_exporter/README.md) | Backup server exporter | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |
 | [phoenix_docker](roles/phoenix_docker/README.md) | Arize Phoenix with PostgreSQL | Debian 12 |
 | [prometheus_pve_exporter](roles/prometheus_pve_exporter/README.md) | Proxmox metrics exporter | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |
 | [prometheus_stack](roles/prometheus_stack/README.md) | Prometheus and blackbox exporter | Debian 12, Debian 13; Ubuntu 22.04, Ubuntu 24.04 |

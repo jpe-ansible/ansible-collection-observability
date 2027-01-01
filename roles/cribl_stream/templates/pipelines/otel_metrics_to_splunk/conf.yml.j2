@@ -10,18 +10,6 @@ functions:
     filter: "!__otlp || __otlp.type !== 'metrics'"
     disabled: false
     conf: {}
-  # Metrics of services that are not LLM services take their own index. Every
-  # other event keeps an LLM index and never one its sender chose. Runs before
-  # the rollup, while the event still carries its resource.
-  - id: eval
-    filter: "true"
-    disabled: false
-    conf:
-      add:
-        - name: index
-          value: >-
-            /^({{ cribl_stream_otel_infra_services | join('|') }})$/.test((__e.resource && __e.resource.attributes || {})['service.name'])
-            ? 'netmon_metrics' : ['llm', 'llm_metrics'].includes(index) ? index : 'llm_metrics'
 {% if cribl_stream_otel_splunk_rollup_window_sec | int > 0 %}
   # Splunk receives one rolled-up sample per series per window, with gauges
   # reduced to their last value. The metrics-store leg keeps every point.
@@ -35,12 +23,17 @@ functions:
       gaugeRollup: last
 {% endif %}
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/agent_tags.yml.j2') }}
+  # Metrics of services that are not LLM services take their own index. Every
+  # other event keeps an LLM index and never one its sender chose. The service
+  # name is read as the dimension that the rollup keeps.
   - id: eval
     filter: "true"
     disabled: false
     conf:
       add:
         - name: index
-          value: "index || 'llm_metrics'"
+          value: >-
+            /^({{ cribl_stream_otel_infra_services | join('|') }})$/.test(__e['service.name'])
+            ? 'netmon_metrics' : ['llm', 'llm_metrics'].includes(index) ? index : 'llm_metrics'
         - name: sourcetype
           value: "sourcetype || 'otel:metrics'"

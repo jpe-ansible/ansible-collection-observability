@@ -15,7 +15,8 @@ def test_rollup_renders_once_after_leading_drop_with_default_window():
     pipeline = render(PIPELINE)
     ids = _step_ids(pipeline)
     assert ids.count("rollup_metrics") == 1
-    assert ids.index("rollup_metrics") == ids.index("drop") + 2
+    assert ids.index("rollup_metrics") == ids.index("drop") + 1
+    assert [add["name"] for add in pipeline["functions"][-1]["conf"]["add"]] == ["index", "sourcetype"]
     rollup = pipeline["functions"][ids.index("rollup_metrics")]
     assert rollup["conf"] == {"dimensions": ["*"], "timeWindow": "300s", "gaugeRollup": "last"}
 
@@ -36,8 +37,8 @@ def test_zero_window_renders_no_rollup():
     ],
 )
 def test_index_follows_the_service_and_never_the_sender(service, sent, index):
-    resource = {"attributes": {"service.name": service}} if service else None
-    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, resource=resource, index=sent)
+    fields = {"service.name": service} if service else {}
+    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, index=sent, **fields)
     assert event["index"] == index
 
 

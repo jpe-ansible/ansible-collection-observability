@@ -26,12 +26,18 @@ def test_zero_window_renders_no_rollup():
 
 
 @pytest.mark.parametrize(
-    ("service", "index"),
-    [("claude-code", "llm_metrics"), ("RustFS", "netmon_metrics"), (None, "llm_metrics")],
+    ("service", "sent", "index"),
+    [
+        ("claude-code", None, "llm_metrics"),
+        ("RustFS", None, "netmon_metrics"),
+        (None, None, "llm_metrics"),
+        ("claude-code", "llm", "llm"),
+        ("claude-code", "netmon_metrics", "llm_metrics"),
+    ],
 )
-def test_index_follows_the_service(service, index):
+def test_index_follows_the_service_and_never_the_sender(service, sent, index):
     resource = {"attributes": {"service.name": service}} if service else None
-    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, resource=resource)
+    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, resource=resource, index=sent)
     assert event["index"] == index
 
 

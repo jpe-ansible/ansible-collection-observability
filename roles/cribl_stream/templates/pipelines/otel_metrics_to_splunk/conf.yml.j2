@@ -6,15 +6,18 @@ streamtags: []
 groups: {}
 asyncFuncTimeout: 1000
 functions:
-  # Metrics of services that are not LLM services take their own index. Runs
-  # first, while the event still carries its resource.
+  # Metrics of services that are not LLM services take their own index. Every
+  # other event keeps an LLM index and never one its sender chose. Runs first,
+  # while the event still carries its resource.
   - id: eval
-    filter: "/^({{ cribl_stream_otel_infra_services | join('|') }})$/.test((__e.resource && __e.resource.attributes || {})['service.name'])"
+    filter: "true"
     disabled: false
     conf:
       add:
         - name: index
-          value: "'netmon_metrics'"
+          value: >-
+            /^({{ cribl_stream_otel_infra_services | join('|') }})$/.test((__e.resource && __e.resource.attributes || {})['service.name'])
+            ? 'netmon_metrics' : ['llm', 'llm_metrics'].includes(index) ? index : 'llm_metrics'
   - id: drop
     filter: "!__otlp || __otlp.type !== 'metrics'"
     disabled: false

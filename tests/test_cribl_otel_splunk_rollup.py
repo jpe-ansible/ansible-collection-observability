@@ -1,7 +1,7 @@
 """Splunk leg of the OTLP metrics pipeline rolls up to the configured window."""
 import pytest
 
-from test_cribl_litellm_trace_contract import render
+from test_cribl_litellm_trace_contract import enrich, render
 
 
 PIPELINE = "otel_metrics_to_splunk"
@@ -23,6 +23,16 @@ def test_rollup_renders_once_after_leading_drop_with_default_window():
 def test_zero_window_renders_no_rollup():
     pipeline = render(PIPELINE, cribl_stream_otel_splunk_rollup_window_sec=0)
     assert "rollup_metrics" not in _step_ids(pipeline)
+
+
+@pytest.mark.parametrize(
+    ("service", "index"),
+    [("claude-code", "llm_metrics"), ("RustFS", "netmon_metrics"), (None, "llm_metrics")],
+)
+def test_index_follows_the_service(service, index):
+    resource = {"attributes": {"service.name": service}} if service else None
+    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, resource=resource)
+    assert event["index"] == index
 
 
 PROMETHEUS_PIPELINE = "prometheus_to_netmon"

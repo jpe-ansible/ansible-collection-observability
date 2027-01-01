@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.42.0...v0.43.0) (2027-01-01)
+
+
+### Features
+
+* **node_exporter:** count the systemd units in each state ([#291](https://github.com/jpe-ansible/ansible-collection-observability/issues/291)) ([2eb9104](https://github.com/jpe-ansible/ansible-collection-observability/commit/2eb9104d505a124d31be11e0dc3efdec61a4a71b))
+
 ## [0.42.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.41.1...v0.42.0) (2027-01-01)
 
 

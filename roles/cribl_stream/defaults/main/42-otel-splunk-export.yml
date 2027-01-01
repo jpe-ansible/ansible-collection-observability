@@ -41,5 +41,9 @@ cribl_stream_otel_splunk_safe_log_attributes:
   - route
   - run_id
 
+# OTLP service names that are not LLM services. Splunk indexes their metrics as netmon_metrics.
+cribl_stream_otel_infra_services:
+  - RustFS
+
 # Time window in seconds for the Splunk-bound OTLP metrics rollup; 0 disables it.
 cribl_stream_otel_splunk_rollup_window_sec: 300

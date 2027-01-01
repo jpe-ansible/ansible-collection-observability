@@ -23,12 +23,17 @@ functions:
       gaugeRollup: last
 {% endif %}
 {{ lookup('ansible.builtin.template', cribl_stream_role_dir ~ '/templates/pipelines/agent_tags.yml.j2') }}
+  # Metrics of services that are not LLM services take their own index. Every
+  # other event keeps an LLM index and never one its sender chose. The service
+  # name is read as the dimension that the rollup keeps.
   - id: eval
     filter: "true"
     disabled: false
     conf:
       add:
         - name: index
-          value: "index || 'llm_metrics'"
+          value: >-
+            /^({{ cribl_stream_otel_infra_services | join('|') }})$/.test(__e['service.name'])
+            ? 'netmon_metrics' : ['llm', 'llm_metrics'].includes(index) ? index : 'llm_metrics'
         - name: sourcetype
           value: "sourcetype || 'otel:metrics'"

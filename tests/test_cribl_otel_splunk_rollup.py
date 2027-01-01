@@ -1,7 +1,7 @@
 """Splunk leg of the OTLP metrics pipeline rolls up to the configured window."""
 import pytest
 
-from test_cribl_litellm_trace_contract import render
+from test_cribl_litellm_trace_contract import enrich, render
 
 
 PIPELINE = "otel_metrics_to_splunk"
@@ -16,6 +16,7 @@ def test_rollup_renders_once_after_leading_drop_with_default_window():
     ids = _step_ids(pipeline)
     assert ids.count("rollup_metrics") == 1
     assert ids.index("rollup_metrics") == ids.index("drop") + 1
+    assert [add["name"] for add in pipeline["functions"][-1]["conf"]["add"]] == ["index", "sourcetype"]
     rollup = pipeline["functions"][ids.index("rollup_metrics")]
     assert rollup["conf"] == {"dimensions": ["*"], "timeWindow": "300s", "gaugeRollup": "last"}
 
@@ -23,6 +24,22 @@ def test_rollup_renders_once_after_leading_drop_with_default_window():
 def test_zero_window_renders_no_rollup():
     pipeline = render(PIPELINE, cribl_stream_otel_splunk_rollup_window_sec=0)
     assert "rollup_metrics" not in _step_ids(pipeline)
+
+
+@pytest.mark.parametrize(
+    ("service", "sent", "index"),
+    [
+        ("claude-code", None, "llm_metrics"),
+        ("RustFS", None, "netmon_metrics"),
+        (None, None, "llm_metrics"),
+        ("claude-code", "llm", "llm"),
+        ("claude-code", "netmon_metrics", "llm_metrics"),
+    ],
+)
+def test_index_follows_the_service_and_never_the_sender(service, sent, index):
+    fields = {"service.name": service} if service else {}
+    event = enrich(PIPELINE, {}, __otlp={"type": "metrics"}, index=sent, **fields)
+    assert event["index"] == index
 
 
 PROMETHEUS_PIPELINE = "prometheus_to_netmon"

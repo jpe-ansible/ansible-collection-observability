@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.41.1...v0.42.0) (2027-01-01)
+
+
+### Features
+
+* **cribl_stream:** index OTLP metrics of non-LLM services apart from LLM metrics ([#288](https://github.com/jpe-ansible/ansible-collection-observability/issues/288)) ([8aa09b1](https://github.com/jpe-ansible/ansible-collection-observability/commit/8aa09b1da5ae017dfb5abd74ac89ab87827a66f9))
+
 ## [0.41.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.41.0...v0.41.1) (2026-12-31)
 
 

@@ -16,9 +16,5 @@ pbs_exporter_verify_ssl: true
 
 # Read-only audit token of the backup server, as `user@realm!tokenname` and its
 # secret. Empty means it is not provisioned, and the role deploys nothing.
-pbs_exporter_token_id: >-
-  {{ bao_apps_secrets.pbs_exporter_token_id
-     | default(lookup('env', 'PBS_EXPORTER_TOKEN_ID'), true) }}
-pbs_exporter_token_secret: >-
-  {{ bao_apps_secrets.pbs_exporter_token_secret
-     | default(lookup('env', 'PBS_EXPORTER_TOKEN_SECRET'), true) }}
+pbs_exporter_token_id: "{{ bao_apps_secrets.pbs_exporter_token_id | default('') }}"
+pbs_exporter_token_secret: "{{ bao_apps_secrets.pbs_exporter_token_secret | default('') }}"

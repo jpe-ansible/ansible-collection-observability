@@ -7,8 +7,7 @@ its backups.
 ## Credentials
 
 The role reads `pbs_exporter_token_id` (`user@realm!tokenname`) and `pbs_exporter_token_secret` from the
-`bao_apps_secrets` map, with the environment variables `PBS_EXPORTER_TOKEN_ID` and `PBS_EXPORTER_TOKEN_SECRET` as
-the fallback. The token needs read-only audit rights on the backup server and nothing else. The role stores the
+`bao_apps_secrets` map. The token needs read-only audit rights on the backup server and nothing else. The role stores the
 rendered environment file as root-only (`0600`) and skips deployment while the token is absent.
 
 ## Endpoint
@@ -53,5 +52,5 @@ time() - max by (vmid) (
 | `pbs_exporter_data_dir` | `/opt/pbs-exporter` | Compose project and protected environment file. |
 | `pbs_exporter_endpoint` | Inventory supplied | Address of the backup server API. |
 | `pbs_exporter_verify_ssl` | `true` | Verify the backup server's TLS certificate. |
-| `pbs_exporter_token_id` | OpenBao field or environment fallback | Identity of the read-only API token. |
-| `pbs_exporter_token_secret` | OpenBao field or environment fallback | Secret of the read-only API token. |
+| `pbs_exporter_token_id` | OpenBao field | Identity of the read-only API token. |
+| `pbs_exporter_token_secret` | OpenBao field | Secret of the read-only API token. |

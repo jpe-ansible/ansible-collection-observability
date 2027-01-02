@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - pve_node_exporter - Preview a new exporter release in check mode without the archive that only a real run downloads.

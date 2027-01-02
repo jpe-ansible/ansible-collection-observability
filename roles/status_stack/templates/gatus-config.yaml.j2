@@ -251,3 +251,7 @@ external-endpoints:
         success-threshold: 1
         minimum-reminder-interval: 24h
 {% endfor %}
+  # Accepts a push to prove which token is live: no heartbeat, no alert.
+  - name: probe
+    group: rotation
+    token: "{{ status_stack_deadman_token }}"

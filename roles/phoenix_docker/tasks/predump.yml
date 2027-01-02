@@ -48,6 +48,7 @@
     - name: Check for a Phoenix pre-change dump file
       ansible.builtin.stat:
         path: "{{ phoenix_docker_postgres_data_dir }}/{{ phoenix_docker_predump_work_name }}"
+        get_checksum: false
       register: phoenix_docker_predump_work_stat
 
     - name: Check for a completed Phoenix pre-change dump marker
@@ -112,6 +113,7 @@
     - name: Check for a Phoenix pre-change dump file after cleanup
       ansible.builtin.stat:
         path: "{{ phoenix_docker_postgres_data_dir }}/{{ phoenix_docker_predump_work_name }}"
+        get_checksum: false
       register: phoenix_docker_predump_work_after_cleanup_stat
 
     - name: Validate the completed Phoenix pre-change dump
@@ -170,6 +172,7 @@
     - name: Inspect the saved Phoenix database dump
       ansible.builtin.stat:
         path: "{{ phoenix_docker_dump_dir }}/{{ phoenix_docker_predump_filename }}"
+        get_checksum: false
       register: phoenix_docker_predump_final_stat
       when: phoenix_docker_predump_done_stat.stat.exists | default(false)
 

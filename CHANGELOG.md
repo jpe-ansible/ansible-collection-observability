@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.47.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.46.0...v0.47.0) (2027-01-02)
+
+
+### Features
+
+* **pbs_exporter:** trust a server by its certificate fingerprint ([#306](https://github.com/jpe-ansible/ansible-collection-observability/issues/306)) ([0fd6fba](https://github.com/jpe-ansible/ansible-collection-observability/commit/0fd6fba0441ec58aa971296f6efc9f0f34e089c0))
+
+
+### Bug Fixes
+
+* end async steps as soon as their work is done ([#305](https://github.com/jpe-ansible/ansible-collection-observability/issues/305)) ([a948e1c](https://github.com/jpe-ansible/ansible-collection-observability/commit/a948e1c786985b89c4f5902ecb226d926eebd7f9))
+* **phoenix_docker:** leave the database directory to the PostgreSQL image ([#304](https://github.com/jpe-ansible/ansible-collection-observability/issues/304)) ([387cb87](https://github.com/jpe-ansible/ansible-collection-observability/commit/387cb873f195462ffca6f5e2527c6d1eba714bc0))
+
 ## [0.46.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.45.0...v0.46.0) (2027-01-02)
 
 

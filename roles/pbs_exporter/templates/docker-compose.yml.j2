@@ -9,3 +9,7 @@ services:
       - "{{ pbs_exporter_port }}:{{ pbs_exporter_port }}"
     env_file:
       - "{{ pbs_exporter_data_dir }}/exporter.env"
+{% if pbs_exporter_fingerprint %}
+    volumes:
+      - "{{ pbs_exporter_data_dir }}/server.pem:/server.pem:ro"
+{% endif %}

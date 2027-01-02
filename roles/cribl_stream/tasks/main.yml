@@ -85,6 +85,7 @@
     name: "{{ cribl_stream_required_packages }}"
     state: present
     update_cache: true
+    cache_valid_time: 3600
   when: >-
     cribl_stream_package_status.rc != 0 or
     cribl_stream_package_status.stdout_lines != ['installed'] * (cribl_stream_required_packages | length)

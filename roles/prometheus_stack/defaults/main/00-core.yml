@@ -97,14 +97,9 @@ prometheus_stack_blackbox_jobs:
     interval: 15s
     targets: >-
       {{ prometheus_stack_anycast_targets | map('regex_replace', '^', 'https://') | list
-         + ([prometheus_stack_git_mirror_urls.public ~ '/dryvist/docs.git/info/refs?service=git-upload-pack']
+         + ([prometheus_stack_git_mirror_urls.public ~ '/JacobPEvans/docs.git/info/refs?service=git-upload-pack']
             if prometheus_stack_git_mirror_urls.get('public', '') | length > 0 else [])
          + ['https://homebox.' ~ ingress_domain ~ '/api/v1/status'] }}
-  - module: http_401_tls
-    interval: 15s
-    targets: >-
-      {{ [prometheus_stack_git_mirror_urls.all ~ '/dryvist/docs.git/info/refs?service=git-upload-pack']
-         if prometheus_stack_git_mirror_urls.get('all', '') | length > 0 else [] }}
   - module: dns_udp
     interval: 15s
     targets: "{{ prometheus_stack_anycast_targets }}"
@@ -297,13 +292,6 @@ prometheus_stack_blackbox_modules:
     http:
       preferred_ip_protocol: "{{ prometheus_stack_ip_protocol }}"
       fail_if_not_ssl: true
-  http_401_tls:
-    prober: http
-    timeout: "{{ prometheus_stack_probe_timeout }}"
-    http:
-      preferred_ip_protocol: "{{ prometheus_stack_ip_protocol }}"
-      fail_if_not_ssl: true
-      valid_status_codes: [401]
   dns_udp:
     prober: dns
     timeout: "{{ prometheus_stack_probe_timeout }}"

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.47.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.1...v0.47.2) (2027-01-02)
+
+
+### Performance
+
+* **phoenix:** check the dump file without reading it ([#311](https://github.com/jpe-ansible/ansible-collection-observability/issues/311)) ([f12cb7b](https://github.com/jpe-ansible/ansible-collection-observability/commit/f12cb7bc22a3ff65ef0ae4d4066a21fe73158fab))
+
 ## [0.47.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.0...v0.47.1) (2027-01-02)
 
 

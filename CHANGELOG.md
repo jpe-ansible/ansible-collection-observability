@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.47.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.2...v0.47.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **clickhouse_docker:** let the first check run with the collector pass ([#317](https://github.com/jpe-ansible/ansible-collection-observability/issues/317)) ([b75eaee](https://github.com/jpe-ansible/ansible-collection-observability/commit/b75eaeeb68bcfcbddf26bb8c446adb3cf8989c07))
+
 ## [0.47.2](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.1...v0.47.2) (2027-01-02)
 
 

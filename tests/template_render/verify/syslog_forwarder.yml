@@ -1,0 +1,26 @@
+---
+- name: Keep watched files out of the local syslog
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../collection_roles.yml
+    - "{{ observability_roles_dir }}/syslog_forwarder/defaults/main.yml"
+  vars:
+    ansible_managed: Test
+    tofu_data: {constants: {syslog_ports: {linux: 514}}}
+    _syslog_template: "{{ observability_roles_dir }}/syslog_forwarder/templates/10-forward-cribl.conf.j2"
+    _syslog_stop: "if $inputname == 'imfile' then stop"
+  tasks:
+    - name: Stop the lines of a watched file after the last forward action
+      ansible.builtin.assert:
+        that:
+          - _syslog_rendered.rstrip().endswith(_syslog_stop)
+      vars:
+        syslog_forwarder_imfile_inputs: [{file: /var/log/fixture.log, tag: fixture}]
+        _syslog_rendered: "{{ lookup('ansible.builtin.template', _syslog_template) }}"
+
+    - name: Leave a host without watched files unchanged
+      ansible.builtin.assert:
+        that:
+          - _syslog_stop not in lookup('ansible.builtin.template', _syslog_template)

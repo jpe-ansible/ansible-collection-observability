@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - syslog_forwarder - Forward the lines of watched files without a second copy in the local syslog.

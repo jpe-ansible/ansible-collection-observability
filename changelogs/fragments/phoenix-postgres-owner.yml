@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - phoenix_docker - Leave the owner and the mode of the PostgreSQL data directory to the image.

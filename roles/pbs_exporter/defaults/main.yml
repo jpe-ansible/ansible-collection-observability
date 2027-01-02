@@ -13,6 +13,9 @@ pbs_exporter_data_dir: /opt/pbs-exporter
 # to deploy without it.
 pbs_exporter_endpoint: ""
 pbs_exporter_verify_ssl: true
+# SHA-256 fingerprint of a self-signed server certificate. When set, the
+# exporter trusts the served certificate only if its fingerprint matches.
+pbs_exporter_fingerprint: "{{ bao_apps_secrets.pbs_exporter_fingerprint | default('') }}"
 
 # Read-only audit token of the backup server, as `user@realm!tokenname` and its
 # secret. Empty means it is not provisioned, and the role deploys nothing.

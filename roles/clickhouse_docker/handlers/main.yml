@@ -17,4 +17,7 @@
     dependencies: false
     state: present
     recreate: always
-  when: clickhouse_docker_otelcol_enabled | bool
+  when:
+    - clickhouse_docker_otelcol_enabled | bool
+    # A check run has not written the compose file that first names the service.
+    - not ansible_check_mode

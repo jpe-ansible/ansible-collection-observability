@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.4...v0.48.0) (2027-01-02)
+
+
+### Features
+
+* **status_stack:** add a push endpoint that proves the live token ([#323](https://github.com/jpe-ansible/ansible-collection-observability/issues/323)) ([7db7da4](https://github.com/jpe-ansible/ansible-collection-observability/commit/7db7da4df456c29c2df918e97e817c5cec093c00))
+
 ## [0.47.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.3...v0.47.4) (2027-01-02)
 
 

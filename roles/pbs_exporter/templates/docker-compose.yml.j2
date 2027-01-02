@@ -1,0 +1,11 @@
+---
+services:
+  pbs-exporter:
+    image: "{{ pbs_exporter_image }}"
+    container_name: "{{ pbs_exporter_container_name }}"
+    restart: unless-stopped
+    user: "65534"
+    ports:
+      - "{{ pbs_exporter_port }}:{{ pbs_exporter_port }}"
+    env_file:
+      - "{{ pbs_exporter_data_dir }}/exporter.env"

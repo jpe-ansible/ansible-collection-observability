@@ -1,0 +1,73 @@
+---
+- name: Set whether the backup server token is provisioned
+  ansible.builtin.set_fact:
+    pbs_exporter_token_present: >-
+      {{ '!' in (pbs_exporter_token_id | default('', true))
+         and (pbs_exporter_token_secret | default('', true) | trim | length > 0) }}
+  no_log: true
+
+- name: Skip the backup server exporter when no token is provisioned
+  ansible.builtin.debug:
+    msg: pbs_exporter_token_id/_secret are empty, so the exporter is not deployed.
+  when: not pbs_exporter_token_present
+
+- name: Deploy the backup server exporter
+  when: pbs_exporter_token_present
+  block:
+    - name: Require an inventory-provided endpoint
+      ansible.builtin.assert:
+        that:
+          - pbs_exporter_endpoint | default('', true) | trim | length > 0
+        fail_msg: pbs_exporter_endpoint must be supplied by inventory.
+        quiet: true
+
+    - name: Create backup server exporter data directory
+      ansible.builtin.file:
+        path: "{{ pbs_exporter_data_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Render backup server exporter environment
+      ansible.builtin.template:
+        src: exporter.env.j2
+        dest: "{{ pbs_exporter_data_dir }}/exporter.env"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart backup server exporter
+
+    - name: Render backup server exporter docker-compose file
+      ansible.builtin.template:
+        src: docker-compose.yml.j2
+        dest: "{{ pbs_exporter_data_dir }}/docker-compose.yml"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart backup server exporter
+
+    - name: Deploy the backup server exporter with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ pbs_exporter_data_dir }}"
+        state: present
+      register: pbs_exporter_compose
+
+    - name: Verify the backup server exporter answers
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ pbs_exporter_port }}/"
+        method: GET
+        status_code: 200
+      register: pbs_exporter_health
+      retries: 10
+      delay: 5
+      until: pbs_exporter_health.status | default(0) == 200
+      changed_when: false
+      check_mode: false
+      when: >-
+        not ansible_check_mode or
+        (
+          not (pbs_exporter_compose.skipped | default(false)) and
+          (pbs_exporter_compose.actions | default([]) | length == 0)
+        )

@@ -1,0 +1,58 @@
+---
+# Argument specification for the pbs_exporter role: rendered by ansible-doc and
+# type-checked by Ansible when the role starts.
+argument_specs:
+  main:
+    short_description: Run the backup server metrics exporter as a pinned Docker container
+    description:
+      - Renders a single-container compose project that runs pbs-exporter,
+        which reports datastore usage and, per guest, the count, the time and
+        the verify state of its backups.
+      - The role skips deployment entirely while no token is provisioned.
+    options:
+      pbs_exporter_image:
+        description: Container image the exporter runs, pinned by tag and digest.
+        type: str
+        default: >-
+          ghcr.io/natrontech/pbs-exporter:v0.11.0@sha256:e4b2b42174322993500ea7dcaf3d5c733a085a9d5656d7ec2cc9db0e76c75b89
+
+      pbs_exporter_container_name:
+        description: Name the exporter container is given.
+        type: str
+        default: pbs-exporter
+
+      pbs_exporter_port:
+        description: TCP port the exporter listens on and publishes.
+        type: int
+        default: 10019
+
+      pbs_exporter_data_dir:
+        description: Directory that holds the compose file and the root-only environment file.
+        type: path
+        default: /opt/pbs-exporter
+
+      pbs_exporter_endpoint:
+        description: >-
+          Address of the backup server API, supplied from inventory; the role
+          refuses to deploy while a token is provisioned and this is empty.
+        type: str
+        default: ""
+
+      pbs_exporter_verify_ssl:
+        description: Whether the exporter verifies the backup server's TLS certificate.
+        type: bool
+        default: true
+
+      pbs_exporter_token_id:
+        description: >-
+          Identity of the read-only API token as user@realm!tokenname; the role
+          skips deployment while it is empty.
+        type: str
+        no_log: true
+
+      pbs_exporter_token_secret:
+        description: >-
+          Secret of the read-only API token; the role skips deployment while
+          it is empty.
+        type: str
+        no_log: true

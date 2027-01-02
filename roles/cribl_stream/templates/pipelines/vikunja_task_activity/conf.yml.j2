@@ -1,0 +1,81 @@
+---
+# Write one Slack line for each task event: mark, linked title, what changed, who did it.
+output: vikunja_task_activity_slack
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: drop
+    filter: >-
+      /^task\.comment\./.test(event_name) && !!data && !!data.doer &&
+      /{{ cribl_stream_vikunja_task_activity_muted_commenters }}/.test(data.doer.username)
+    disabled: false
+    conf: {}
+  # shortcut: an update event carries the task as it is now, not its earlier state or the changed field,
+  # so the line gives the values after the change; name the field when the tracker sends it.
+  - id: code
+    filter: "true"
+    disabled: false
+    conf:
+      code: |
+        const data = __e.data || {};
+        const task = data.task;
+        if (task && Number.isInteger(task.id)) {
+          const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const cut = (text, length) => (text.length > length ? text.slice(0, length - 1) + '…' : text);
+          const name = (user) => (user && (user.name || user.username)) || '';
+          const entity = {nbsp: ' ', quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&'};
+          const plain = (html) => String(html || '').replace(/<\/?[a-z][^>]*>/gi, ' ')
+            .replace(/&(nbsp|quot|#39|lt|gt|amp);/g, (match, key) => entity[key]).replace(/\s+/g, ' ').trim();
+          const event = String(__e.event_name);
+          const updated = event === 'task.updated';
+          // The tracker sets done_at and updated together when a task is completed.
+          const done = updated && Math.abs(Date.parse(task.updated) - Date.parse(task.done_at)) <= 5000;
+          const mark = done ? '✅' :
+            {'task.created': '🆕', 'task.deleted': '⛔', 'task.purged': '⛔', 'task.restored': '🔓'}[event] || '✏️';
+          const change = done ? 'done' : updated ? 'changed' :
+            event.replace(/^task\./, '').replace(/\./g, ' ');
+          const values = () => [
+            task.priority ? 'priority ' + task.priority : '',
+            Date.parse(task.due_date) > 0 ? 'due ' + task.due_date.slice(0, 10) : '',
+            task.percent_done ? Math.round(task.percent_done * 100) + '%' : '',
+            (task.labels || []).length ? 'labels ' + task.labels.map((label) => label.title).join(', ') : '',
+          ].filter(Boolean).join(', ');
+          const detail = done ? '' : updated ? values() :
+            data.comment ? plain(data.comment.comment) :
+            data.relation ? data.relation.relation_kind + ' ' + data.relation.other_task_id :
+            data.attachment ? (data.attachment.file || {}).name : name(data.assignee);
+          __e.repeat_key = [task.id, change, updated ? '' : detail].join(':');
+          __e.text = [
+            mark + ' <{{ cribl_stream_vikunja_task_activity_base_url }}/tasks/' + task.id + '|' +
+              escape(cut(String(task.title || 'task ' + task.id), 60)) + '>',
+            escape(cut(change + (detail ? (updated ? ', now ' : ': ') + detail : ''), 140)),
+            escape(name(data.doer)),
+          ].filter(Boolean).join(' · ');
+        }
+  # One line for repeated updates of a task; other events repeat only with the same detail.
+  - id: suppress
+    filter: "!!repeat_key"
+    disabled: false
+    conf:
+      keyExpr: repeat_key
+      numAllowed: 1
+      suppressPeriodSec: 300
+      dropEvents: true
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      keep:
+        - text
+      remove:
+        - '*'
+  # The feed's hourly event cap also bounds the channel: lines past it are dropped.
+  - id: suppress
+    filter: "true"
+    disabled: false
+    conf:
+      keyExpr: "'vikunja_task_activity'"
+      numAllowed: {{ cribl_stream_vikunja_task_events_hourly_event_cap }}
+      suppressPeriodSec: 3600
+      dropEvents: true

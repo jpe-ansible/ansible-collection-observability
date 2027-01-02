@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.44.0...v0.45.0) (2027-01-02)
+
+
+### Features
+
+* **cribl_stream:** post one Slack line for each task event ([#299](https://github.com/jpe-ansible/ansible-collection-observability/issues/299)) ([e53e267](https://github.com/jpe-ansible/ansible-collection-observability/commit/e53e2670296e97399f1adb08c70e52377130ef63))
+
 ## [0.44.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.43.0...v0.44.0) (2027-01-02)
 
 

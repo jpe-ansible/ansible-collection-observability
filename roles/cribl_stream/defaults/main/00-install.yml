@@ -29,7 +29,10 @@ cribl_stream_pipelines: >-
       else cribl_stream_base_pipelines | reject('equalto', 'otel_traces_arize') | list)
      + (['otel_traces_to_collector'] if cribl_stream_otel_collector_enabled | bool else [])
      + (['pr_reconcile', 'pr_reconcile_auth'] if cribl_stream_github_events_enabled | default(false) | bool else [])
-     + (['vikunja_task_events'] if cribl_stream_vikunja_task_events_enabled | default(false) | bool else []) }}
+     + (['vikunja_task_events'] if cribl_stream_vikunja_task_events_enabled | default(false) | bool else [])
+     + (['vikunja_task_activity']
+        if cribl_stream_vikunja_task_events_enabled | default(false) | bool
+           and cribl_stream_vikunja_task_activity_slack_url | default('') | length > 0 else []) }}
 
 cribl_stream_base_pipelines:
   - ipfix

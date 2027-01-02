@@ -55,6 +55,9 @@
     cribl_stream_victoriametrics_otlp_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('victoriametrics_otlp', {}) }}
+    cribl_stream_vikunja_task_activity_live: >-
+      {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
+          | default({}, true)).get('outputs', {}).get('vikunja_task_activity_slack', {}) }}
     cribl_stream_ntfy_alerts_live: >-
       {{ ((cribl_stream_outputs_live.stdout | default('') | from_yaml)
           | default({}, true)).get('outputs', {}).get('ntfy_grafana_alerts', {}) }}
@@ -206,6 +209,11 @@
          != ((lookup('ansible.builtin.template', 'outputs.yml.j2') | from_yaml)
              .outputs.ntfy_grafana_alerts.customSourceExpression)
       or 'slack_grafana_alerts' in cribl_stream_outputs_live_ids
+      or (cribl_stream_vikunja_task_events_enabled | default(false) | bool)
+         != ('vikunja_task_events_splunk' in cribl_stream_outputs_live_ids)
+      or cribl_stream_vikunja_task_activity_live.get('url', '')
+         != (cribl_stream_vikunja_task_activity_slack_url | default('')
+             if cribl_stream_vikunja_task_events_enabled | default(false) | bool else '')
       or ((cribl_stream_clickhouse_url | default('')) | length > 0
           and ((cribl_stream_clickhouse_tables
                 | map('regex_replace', '^', 'clickhouse_llm_') | list)

@@ -19,5 +19,5 @@
     recreate: always
   when:
     - clickhouse_docker_otelcol_enabled | bool
-    # A check run has not written the compose file that first names the service.
-    - not ansible_check_mode
+    # A check run leaves a changed compose file unwritten, so the service may be unknown.
+    - not (ansible_check_mode and clickhouse_docker_compose_file is changed)

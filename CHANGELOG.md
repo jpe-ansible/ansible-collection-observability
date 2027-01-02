@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.47.4](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.3...v0.47.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **prometheus_stack:** probe only what the git mirror serves ([#320](https://github.com/jpe-ansible/ansible-collection-observability/issues/320)) ([2e465ea](https://github.com/jpe-ansible/ansible-collection-observability/commit/2e465ea8a00824ef0fc5a3b932d0c0455f16e88e))
+
 ## [0.47.3](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.2...v0.47.3) (2027-01-02)
 
 

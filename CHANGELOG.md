@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.47.1](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.47.0...v0.47.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **pve_node_exporter:** preview a new release in check mode ([#313](https://github.com/jpe-ansible/ansible-collection-observability/issues/313)) ([6b31f2a](https://github.com/jpe-ansible/ansible-collection-observability/commit/6b31f2a4d7f459bfe280440703698c91df768d6e))
+* read the package index once per hour in install steps ([#309](https://github.com/jpe-ansible/ansible-collection-observability/issues/309)) ([2298b1b](https://github.com/jpe-ansible/ansible-collection-observability/commit/2298b1bb9a8d1829281d4c53f2fef06ccafcde1f))
+* **syslog_forwarder:** keep watched files out of the local syslog ([#310](https://github.com/jpe-ansible/ansible-collection-observability/issues/310)) ([9b443d5](https://github.com/jpe-ansible/ansible-collection-observability/commit/9b443d51b202f19b1f42bd30917e342f7e114bc0))
+
 ## [0.47.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.46.0...v0.47.0) (2027-01-02)
 
 

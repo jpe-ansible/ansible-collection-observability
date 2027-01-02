@@ -1,0 +1,58 @@
+{% if cribl_stream_vikunja_task_events_enabled | default(false) | bool %}
+  # Dedicated HEC output for the capped task-event feed.
+  vikunja_task_events_splunk:
+    id: vikunja_task_events_splunk
+    type: splunk_hec
+    disabled: false
+    url: "{{ cribl_stream_splunk_hec_url }}"
+    token: "{{ (('splunk-hec-' ~ cribl_stream_vikunja_task_events_index) | to_uuid(cribl_stream_hec_namespace)) if (cribl_stream_hec_namespace | default('')) | length > 0 else cribl_stream_splunk_hec_token }}"
+    pipeline: "{{ cribl_stream_splunk_hec_post_processing_pipeline }}"
+    concurrency: 5
+    maxPayloadSizeKB: 4096
+    maxPayloadEvents: 0
+    compress: true
+    rejectUnauthorized: {{ cribl_stream_splunk_hec_tls_verify | lower }}
+    timeoutSec: 30
+    flushPeriodSec: 1
+    useRoundRobinDns: false
+    failedRequestLoggingMode: none
+    safeHeaders: []
+    onBackpressure: drop
+{% if cribl_stream_vikunja_task_activity_slack_url | default('') | length > 0 %}
+  # One Slack line per task event; the pipeline writes it to the field text.
+  vikunja_task_activity_slack:
+    id: vikunja_task_activity_slack
+    type: webhook
+    disabled: false
+    url: "{{ cribl_stream_vikunja_task_activity_slack_url }}"
+    method: POST
+    format: custom
+    customSourceExpression: >-
+      typeof text === 'string' && text.length > 0 ? JSON.stringify({text}) : null
+    customContentType: application/json
+    customEventDelimiter: "\n"
+    customPayloadExpression: "`${events}`"
+    customDropWhenNull: true
+    maxPayloadEvents: 1
+    compress: false
+    rejectUnauthorized: true
+    timeoutSec: 30
+    flushPeriodSec: 1
+    concurrency: 1
+    responseHonorRetryAfterHeader: true
+    responseRetrySettings:
+      - httpStatus: 429
+        initialBackoff: 1000
+        backoffRate: 2
+        maxBackoff: 10000
+    failedRequestLoggingMode: none
+    safeHeaders: []
+    onBackpressure: queue
+    pqMode: error
+    pqPath: "$CRIBL_HOME/state/queues"
+    pqMaxFileSize: "1 MB"
+    pqMaxSize: "100 MB"
+    pqCompress: none
+    pqOnBackpressure: drop
+{% endif %}
+{%- endif %}

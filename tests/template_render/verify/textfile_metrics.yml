@@ -15,6 +15,13 @@
         'pve_zpool_health{pool="mirror",state="DEGRADED"} 1'
         in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
       - >-
+        (lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
+         | regex_findall('pve_zpool_device_state.pool="mirror",device="[^"]+",state="[^"]+"'))
+        == ['mirror",state="DEGRADED', 'mirror-0",state="DEGRADED', 'sda",state="ONLINE',
+            'sdb",state="FAULTED', 'sdz",state="AVAIL']
+           | map('regex_replace', '^', 'pve_zpool_device_state{pool="mirror",device="')
+           | map('regex_replace', '$', '"') | list
+      - >-
         'pve_zpool_scan_end_time_seconds{pool="mirror"} 1791194400'
         in lookup('ansible.builtin.file', render_tmp ~ '/output/zpool_status.prom')
       - >-

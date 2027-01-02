@@ -47,6 +47,7 @@ and limits dataset metrics to root pool datasets, pool roots, first-level childr
 | `pve_zpool_scan_errors` | `pool` | Errors reported by the most recent scan. |
 | `pve_zpool_scan_end_time_seconds` | `pool` | Unix time when the most recent scan ended, or zero. |
 | `pve_zpool_health` | `pool`, `state` | Current ZFS pool health state. |
+| `pve_zpool_device_state` | `pool`, `device`, `state` | State of each device. A hot spare in use has two rows: its vdev state, and `INUSE` as a spare. |
 | `pve_zpool_read_ops` | `pool` | Read operations per second. |
 | `pve_zpool_write_ops` | `pool` | Write operations per second. |
 | `pve_zpool_read_bytes` | `pool` | Read bytes per second. |

@@ -228,6 +228,7 @@
     owner: root
     group: root
     mode: "0600"  # contains the app credential
+  register: clickhouse_docker_compose_file
   no_log: true
   tags: otel_collector
 

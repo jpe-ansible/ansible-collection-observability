@@ -21,6 +21,7 @@
     name: rsyslog
     state: present
     update_cache: true
+    cache_valid_time: 3600
   register: syslog_forwarder_rsyslog_install
 
 # rsyslog's Debian unit enables systemd sandboxing (PrivateDevices,

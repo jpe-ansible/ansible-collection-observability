@@ -76,12 +76,12 @@ LINK = "<https://tasks.example.test/tasks/4242|Rotate the backup key>"
 
 def _activity(event_name, **data):
     """Run one webhook event through the activity pipeline's drop filter and code; None when dropped."""
-    drop, code, repeat, *_ = _yaml(
+    drop, code, repeat = _yaml(
         ACTIVITY.read_text(encoding="utf-8"),
         cribl_stream_vikunja_task_activity_base_url="https://tasks.example.test",
         cribl_stream_vikunja_task_activity_muted_commenters="^bot-",
         cribl_stream_vikunja_task_events_hourly_event_cap=426,
-    )["functions"]
+    )["functions"][:3]
     assert (drop["id"], code["id"], repeat["id"]) == ("drop", "code", "suppress")
     assert (repeat["conf"]["keyExpr"], repeat["conf"]["numAllowed"]) == ("repeat_key", 1)
     event = {"event_name": event_name, "time": "2027-01-01T12:00:00Z", "data": data}

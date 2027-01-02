@@ -16,6 +16,10 @@ rendered environment file as root-only (`0600`) and skips deployment while the t
 only. Without a configured endpoint it would take the address from a request parameter, so the role refuses to
 deploy without one.
 
+For a server with a self-signed certificate, set `pbs_exporter_fingerprint` to its SHA-256 fingerprint. The role
+compares it with the certificate the server presents, stops when they differ, and otherwise lets the exporter trust
+that certificate. TLS verification stays on.
+
 ## Usage
 
 ```yaml
@@ -52,5 +56,6 @@ time() - max by (vmid) (
 | `pbs_exporter_data_dir` | `/opt/pbs-exporter` | Compose project and protected environment file. |
 | `pbs_exporter_endpoint` | Inventory supplied | Address of the backup server API. |
 | `pbs_exporter_verify_ssl` | `true` | Verify the backup server's TLS certificate. |
+| `pbs_exporter_fingerprint` | OpenBao field | SHA-256 fingerprint of a self-signed server certificate. |
 | `pbs_exporter_token_id` | OpenBao field | Identity of the read-only API token. |
 | `pbs_exporter_token_secret` | OpenBao field | Secret of the read-only API token. |

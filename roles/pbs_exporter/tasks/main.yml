@@ -29,6 +29,42 @@
         group: root
         mode: "0755"
 
+    - name: Trust the backup server's own certificate
+      when: pbs_exporter_fingerprint | length > 0
+      block:
+        - name: Read the certificate the backup server serves
+          ansible.builtin.command:
+            argv: [openssl, s_client, -connect, "{{ pbs_exporter_endpoint | urlsplit('netloc') }}"]
+            stdin: Q
+          register: pbs_exporter_served
+          changed_when: false
+          check_mode: false
+
+        - name: Read its fingerprint
+          ansible.builtin.command:
+            argv: [openssl, x509, -fingerprint, -sha256]
+            stdin: "{{ pbs_exporter_served.stdout }}"
+          register: pbs_exporter_certificate
+          changed_when: false
+          check_mode: false
+
+        - name: Require the published fingerprint
+          ansible.builtin.assert:
+            that: pbs_exporter_certificate.stdout_lines[0].split('=')[1] | lower == pbs_exporter_fingerprint | lower
+            fail_msg: >-
+              The backup server serves a certificate that does not match pbs_exporter_fingerprint. If the server renewed
+              it, publish the new fingerprint and run again.
+            quiet: true
+
+        - name: Store the certificate for the exporter
+          ansible.builtin.copy:
+            content: "{{ pbs_exporter_certificate.stdout_lines[1:] | join('\n') }}\n"
+            dest: "{{ pbs_exporter_data_dir }}/server.pem"
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Restart backup server exporter
+
     - name: Render backup server exporter environment
       ansible.builtin.template:
         src: exporter.env.j2

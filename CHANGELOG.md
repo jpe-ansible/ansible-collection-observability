@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.45.0...v0.46.0) (2027-01-02)
+
+
+### Features
+
+* **pbs_exporter:** add a role for the backup server exporter ([#297](https://github.com/jpe-ansible/ansible-collection-observability/issues/297)) ([c6e5e5d](https://github.com/jpe-ansible/ansible-collection-observability/commit/c6e5e5d8a321f40312cc76d5fa67eeb0b7f298de))
+
 ## [0.45.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.44.0...v0.45.0) (2027-01-02)
 
 

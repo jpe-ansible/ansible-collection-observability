@@ -57,7 +57,8 @@ def test_only_the_certificate_with_the_published_fingerprint_is_trusted(tmp_path
         del store["ansible.builtin.copy"][key]
     del store["notify"]
     openssl = tmp_path / "openssl"
-    openssl.write_text("#!/bin/sh\nprintf 'sha256 Fingerprint=AB:CD\\nserved certificate\\n'\n", encoding="utf-8")
+    openssl.write_text(
+        "#!/bin/sh\ncat >/dev/null\nprintf 'sha256 Fingerprint=AB:CD\\nserved certificate\\n'\n", encoding="utf-8")
     openssl.chmod(0o755)
     playbook = tmp_path / "playbook.yml"
     playbook.write_text(yaml.safe_dump([{

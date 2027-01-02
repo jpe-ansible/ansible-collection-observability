@@ -9,6 +9,7 @@
       - atop
     state: present
     update_cache: true
+    cache_valid_time: 3600
   when: proxmox_monitoring_enable_sysstat or proxmox_monitoring_enable_atop
 
 - name: Configure atop log generations

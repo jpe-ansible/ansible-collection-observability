@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.43.0...v0.44.0) (2027-01-02)
+
+
+### Features
+
+* **pve_textfile_collectors:** export the state of each pool device ([#295](https://github.com/jpe-ansible/ansible-collection-observability/issues/295)) ([b2c68ca](https://github.com/jpe-ansible/ansible-collection-observability/commit/b2c68ca2d0038aa38d677e234e8773c55092e9f2))
+
 ## [0.43.0](https://github.com/jpe-ansible/ansible-collection-observability/compare/v0.42.0...v0.43.0) (2027-01-01)
 
 

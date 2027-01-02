@@ -13,4 +13,4 @@
     recreate: always
   timeout: 900
   async: 900
-  poll: 10
+  poll: 1

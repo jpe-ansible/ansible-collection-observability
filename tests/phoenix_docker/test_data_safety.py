@@ -172,3 +172,8 @@ def test_a_live_policy_without_a_day_limit_counts_as_zero(desired, patch):
     current = {"json": {"data": {"defaultProjectTraceRetentionPolicy": policy}}}
     assert _allowed(PATCH["when"], ansible_check_mode=False, phoenix_docker_retention_current=current,
                     phoenix_docker_retention_days=desired) is patch
+
+
+def test_the_role_never_sets_the_owner_of_the_database_directory():
+    paths = [ENV.from_string(d["path"]).render(DEFAULTS) for d in DEFAULTS["phoenix_docker_directories"]]
+    assert paths == [DEFAULTS["phoenix_docker_data_dir"]]
